@@ -26,15 +26,26 @@ The app is at http://localhost:5310; Vite passes `/api` through to the API on po
 
 Other scripts: `npm run build`, `npm run lint`, `npm test`, `npm run test:e2e -w @sage/api`.
 
-### Database migrations
+### Code layout
 
-The schema changes only through migrations (no auto-sync), and pending migrations run when the API starts.
+Folders follow Photo Lab: one folder per domain, tests next to the code.
+
+- `apps/api/src/<domain>/` holds that domain's entities, and later its module, service and controller (`tasks/`, `goals/`, `categories/`, `users/`…).
+- `apps/api/src/database/` holds the data source, base entities, column types, naming strategy and migrations.
+- `packages/shared/src/` holds the vocabulary, API schemas and pure logic used by both sides.
+- `apps/web/src/` has `screens/`, `components/`, `lib/` and `theme/` (`tokens`, `components`, `index`).
+
+### Database
+
+Tables and columns are snake_case. Owned rows (categories, tags, goals, tasks, affirmations) extend `OwnedEntity`, which adds `householdId`, `ownerUserId` (empty = shared with the household), `version`, `deletedAt` (Archive) and `coldStoredAt`. Rows that hang off a task extend `HouseholdScopedEntity`.
+
+The schema changes only through migrations (no auto-sync), and pending migrations run when the API starts. After changing an entity:
 
 ```bash
-npm run migration:generate -- src/database/migrations/AddTasks
+npm run migration:generate -w @sage/api -- src/database/migrations/AddSomething
 ```
 
-`migration:run`, `migration:revert` and `migration:show` are in `apps/api`.
+Then add the new class to `apps/api/src/database/migrations/index.ts`. A test fails if a migration isn't listed there, or if the migrations and entities don't match.
 
 ## Docker (home server)
 

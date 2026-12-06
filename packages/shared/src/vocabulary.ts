@@ -3,12 +3,16 @@
  * Both the API and the web app use these values, so they never drift apart.
  */
 
+const values = <T extends Record<string, string>>(o: T) =>
+  Object.values(o) as T[keyof T][];
+
 export const TaskStatus = {
   Open: 'open',
   Done: 'done',
   OnHold: 'onHold',
 } as const;
 export type TaskStatus = (typeof TaskStatus)[keyof typeof TaskStatus];
+export const TASK_STATUSES = values(TaskStatus);
 
 export const Priority = {
   High: 'high',
@@ -16,6 +20,7 @@ export const Priority = {
   Low: 'low',
 } as const;
 export type Priority = (typeof Priority)[keyof typeof Priority];
+export const PRIORITIES = values(Priority);
 
 export const RepeatMode = {
   None: 'none',
@@ -25,6 +30,7 @@ export const RepeatMode = {
   Interval: 'interval',
 } as const;
 export type RepeatMode = (typeof RepeatMode)[keyof typeof RepeatMode];
+export const REPEAT_MODES = values(RepeatMode);
 
 export const RepeatUnit = {
   Day: 'day',
@@ -33,6 +39,62 @@ export const RepeatUnit = {
   Year: 'year',
 } as const;
 export type RepeatUnit = (typeof RepeatUnit)[keyof typeof RepeatUnit];
+export const REPEAT_UNITS = values(RepeatUnit);
+
+export const GoalStatus = {
+  Active: 'active',
+  OnHold: 'onHold',
+  Achieved: 'achieved',
+} as const;
+export type GoalStatus = (typeof GoalStatus)[keyof typeof GoalStatus];
+export const GOAL_STATUSES = values(GoalStatus);
+
+export const UserRole = {
+  Adult: 'adult',
+  Child: 'child',
+} as const;
+export type UserRole = (typeof UserRole)[keyof typeof UserRole];
+export const USER_ROLES = values(UserRole);
+
+/** Phase 2: asking another household member to take on a task. */
+export const TaskRequestStatus = {
+  Asked: 'asked',
+  Accepted: 'accepted',
+  Declined: 'declined',
+  Withdrawn: 'withdrawn',
+} as const;
+export type TaskRequestStatus =
+  (typeof TaskRequestStatus)[keyof typeof TaskRequestStatus];
+export const TASK_REQUEST_STATUSES = values(TaskRequestStatus);
+
+export const AffirmationBucket = {
+  Greeting: 'greeting',
+  Encouragement: 'encouragement',
+  Rest: 'rest',
+  Celebration: 'celebration',
+  Reminder: 'reminder',
+} as const;
+export type AffirmationBucket =
+  (typeof AffirmationBucket)[keyof typeof AffirmationBucket];
+export const AFFIRMATION_BUCKETS = values(AffirmationBucket);
+
+export const TimeOfDay = {
+  Morning: 'morning',
+  Afternoon: 'afternoon',
+  Evening: 'evening',
+  LateNight: 'lateNight',
+} as const;
+export type TimeOfDay = (typeof TimeOfDay)[keyof typeof TimeOfDay];
+export const TIMES_OF_DAY = values(TimeOfDay);
+
+export const Season = {
+  Spring: 'spring',
+  Summer: 'summer',
+  Autumn: 'autumn',
+  Winter: 'winter',
+} as const;
+export type Season = (typeof Season)[keyof typeof Season];
+export const SEASONS = values(Season);
 
 export const ThemeName = {
   Meadow: 'meadow',
@@ -40,6 +102,7 @@ export const ThemeName = {
   Shoreline: 'shoreline',
 } as const;
 export type ThemeName = (typeof ThemeName)[keyof typeof ThemeName];
+export const THEME_NAMES = values(ThemeName);
 
 export interface HealthStatus {
   status: 'ok';

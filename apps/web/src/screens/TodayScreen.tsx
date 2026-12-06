@@ -3,15 +3,18 @@ import { LeafIcon } from '@phosphor-icons/react';
 import { EmptyState } from '../components/EmptyState';
 import { greetingFor } from '../lib/greeting';
 import { useServerEvents } from '../lib/useServerEvents';
-import { sage } from '../theme/palette';
-import { desktopTypeOverrides } from '../theme/theme';
+import { sage } from '../theme/tokens';
+import { desktopTypeOverrides } from '../theme';
 
-export function TodayPage() {
+export function TodayScreen() {
   const connection = useServerEvents();
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="h1" sx={{ fontSize: desktopTypeOverrides.greeting }}>
+        <Typography
+          variant="h1"
+          sx={{ fontSize: desktopTypeOverrides.greeting }}
+        >
           {greetingFor()}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>

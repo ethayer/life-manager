@@ -5,7 +5,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
-import { createSageTheme } from './theme/theme';
+import { createSageTheme } from './theme';
 
 const theme = createSageTheme();
 

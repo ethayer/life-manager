@@ -1,0 +1,34 @@
+import { Affirmation } from '../affirmations/affirmation.entity.js';
+import { Attachment } from '../attachments/attachment.entity.js';
+import { Category } from '../categories/category.entity.js';
+import { Message } from '../conversations/message.entity.js';
+import { Goal } from '../goals/goal.entity.js';
+import { Household } from '../households/household.entity.js';
+import { Tag } from '../tags/tag.entity.js';
+import { Completion } from '../tasks/entities/completion.entity.js';
+import { DayPlacement } from '../tasks/entities/day-placement.entity.js';
+import { SubTask } from '../tasks/entities/sub-task.entity.js';
+import { TaskRequest } from '../tasks/entities/task-request.entity.js';
+import { TaskTag } from '../tasks/entities/task-tag.entity.js';
+import { Task } from '../tasks/entities/task.entity.js';
+import { Passkey } from '../users/passkey.entity.js';
+import { User } from '../users/user.entity.js';
+
+/** Every entity, listed so the app, the CLI and tests load the same set. */
+export const entities = [
+  Household,
+  User,
+  Passkey,
+  Category,
+  Tag,
+  Goal,
+  Task,
+  SubTask,
+  TaskTag,
+  Completion,
+  DayPlacement,
+  TaskRequest,
+  Message,
+  Attachment,
+  Affirmation,
+];

@@ -17,7 +17,8 @@ export function useServerEvents(onEvent?: (event: ServerEvent) => void) {
       onEvent?.(JSON.parse(msg.data) as ServerEvent);
     };
     source.onopen = () => setState('live');
-    source.onerror = () => setState(navigator.onLine ? 'connecting' : 'offline');
+    source.onerror = () =>
+      setState(navigator.onLine ? 'connecting' : 'offline');
     for (const type of ['hello', 'ping', 'changed'] as const) {
       source.addEventListener(type, handle);
     }

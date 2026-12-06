@@ -1,9 +1,14 @@
 import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname } from 'node:path';
 import { DataSource, type DataSourceOptions } from 'typeorm';
 import { config } from '../config.js';
+import { entities } from './entities.js';
+import { migrations } from './migrations/index.js';
+import { SnakeNamingStrategy } from './snake-naming.strategy.js';
 
-mkdirSync(dirname(config.databasePath), { recursive: true });
+if (config.databasePath !== ':memory:') {
+  mkdirSync(dirname(config.databasePath), { recursive: true });
+}
 
 /**
  * One definition for the app and the TypeORM CLI.
@@ -19,8 +24,9 @@ export const dataSourceOptions: DataSourceOptions = {
     db.pragma('foreign_keys = ON');
     db.pragma('busy_timeout = 5000');
   },
-  entities: [resolve(import.meta.dirname, '../**/*.entity.js')],
-  migrations: [resolve(import.meta.dirname, './migrations/*.js')],
+  entities,
+  migrations,
+  namingStrategy: new SnakeNamingStrategy(),
   migrationsRun: true,
   synchronize: false,
   logging: ['error', 'warn', 'migration'],

@@ -1,0 +1,49 @@
+import type { Components, Theme } from '@mui/material/styles';
+import type { Scheme } from './index';
+
+/** Component overrides: soft shapes, soft shadows, no all-caps. */
+export function components(s: Scheme): Components<Theme> {
+  return {
+    MuiCssBaseline: {
+      styleOverrides: {
+        body: { WebkitFontSmoothing: 'antialiased' },
+        '@media (prefers-reduced-motion: reduce)': {
+          '*, *::before, *::after': {
+            transitionDuration: '0.01ms !important',
+            animationDuration: '0.01ms !important',
+          },
+        },
+      },
+    },
+    MuiPaper: {
+      styleOverrides: { rounded: { borderRadius: 20 } },
+    },
+    MuiCard: {
+      defaultProps: { elevation: 0 },
+      styleOverrides: {
+        root: {
+          borderRadius: 20,
+          boxShadow: '0 8px 32px rgba(31, 42, 31, 0.06)',
+        },
+      },
+    },
+    MuiButton: {
+      defaultProps: { disableElevation: true },
+      styleOverrides: { root: { borderRadius: 12, padding: '10px 20px' } },
+    },
+    MuiFab: {
+      styleOverrides: {
+        root: { boxShadow: '0 8px 24px rgba(31, 42, 31, 0.18)' },
+      },
+    },
+    // Sage fails contrast as text, so the selected label uses ink.
+    MuiBottomNavigationAction: {
+      styleOverrides: {
+        root: { color: s.inkSecondary, '&.Mui-selected': { color: s.ink } },
+      },
+    },
+    MuiChip: {
+      styleOverrides: { root: { borderRadius: 12 } },
+    },
+  };
+}

@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import { CloudSlashIcon } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
-import { sage } from '../theme/palette';
+import { sage } from '../theme/tokens';
 
 /** A calm note while offline, per the brief. */
 export function OfflineBanner() {
@@ -19,10 +19,20 @@ export function OfflineBanner() {
   return (
     <Box
       role="status"
-      sx={{ bgcolor: sage.blueTint, color: sage.blueText, px: 2, py: 1, display: 'flex', gap: 1, alignItems: 'center' }}
+      sx={{
+        bgcolor: sage.blueTint,
+        color: sage.blueText,
+        px: 2,
+        py: 1,
+        display: 'flex',
+        gap: 1,
+        alignItems: 'center',
+      }}
     >
       <CloudSlashIcon size={18} weight="light" />
-      <Typography variant="body2">You're offline. Changes will sync when you're back.</Typography>
+      <Typography variant="body2">
+        You're offline. Changes will sync when you're back.
+      </Typography>
     </Box>
   );
 }

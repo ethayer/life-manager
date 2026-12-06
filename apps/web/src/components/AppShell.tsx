@@ -33,7 +33,12 @@ const nav: NavItem[] = [
   { label: 'Today', path: '/', icon: SunHorizonIcon },
   { label: 'Categories', path: '/categories', icon: SquaresFourIcon },
   { label: 'Goals', path: '/goals', icon: PlantIcon },
-  { label: 'Search', path: '/search', icon: MagnifyingGlassIcon, railOnly: true },
+  {
+    label: 'Search',
+    path: '/search',
+    icon: MagnifyingGlassIcon,
+    railOnly: true,
+  },
   { label: 'Settings', path: '/settings', icon: GearSixIcon },
 ];
 
@@ -84,7 +89,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           }}
         >
           <Tooltip title="New task" placement="right">
-            <Fab color="primary" aria-label="New task" sx={{ mb: 3, borderRadius: 4 }}>
+            <Fab
+              color="primary"
+              aria-label="New task"
+              sx={{ mb: 3, borderRadius: 4 }}
+            >
               <PlusIcon size={24} />
             </Fab>
           </Tooltip>
@@ -104,7 +113,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   py: 1,
                   color: 'text.secondary',
                   fontSize: '0.75rem',
-                  ...(selected && { color: 'text.primary', bgcolor: 'background.paper' }),
+                  ...(selected && {
+                    color: 'text.primary',
+                    bgcolor: 'background.paper',
+                  }),
                 }}
               >
                 <NavIcon size={24} weight={selected ? 'duotone' : 'light'} />
@@ -159,7 +171,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               key={path}
               label={label}
               value={path}
-              icon={<NavIcon size={24} weight={current === path ? 'duotone' : 'light'} />}
+              icon={
+                <NavIcon
+                  size={24}
+                  weight={current === path ? 'duotone' : 'light'}
+                />
+              }
             />
           ))}
       </BottomNavigation>

@@ -17,8 +17,7 @@ export const config = {
   attachmentsDir:
     process.env.ATTACHMENTS_DIR ?? resolve(repoRoot, 'data/attachments'),
   /** Built web app, served by the API in production. */
-  webDistDir:
-    process.env.WEB_DIST_DIR ?? resolve(repoRoot, 'apps/web/dist'),
+  webDistDir: process.env.WEB_DIST_DIR ?? resolve(repoRoot, 'apps/web/dist'),
   version: process.env.APP_VERSION ?? 'dev',
 };
 

@@ -16,7 +16,8 @@
     "test": "npm test -w @sage/api",
     "lint": "npm run lint --workspaces --if-present",
     "migration:generate": "npm run migration:generate -w @sage/api --",
-    "migration:run": "npm run migration:run -w @sage/api"
+    "migration:run": "npm run migration:run -w @sage/api",
+    "format": "prettier --write \"apps/*/src/**/*.{ts,tsx}\" \"apps/api/test/**/*.ts\" \"packages/*/src/**/*.ts\""
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
