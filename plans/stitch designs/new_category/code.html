@@ -1,0 +1,268 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Category — Sage</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#E7EFE2',
+        'surface': '#FFFFFF',
+        'primary': '#7A9677',
+        'primary-tint': '#C1D0BD',
+        'primary-text': '#5C715A',
+        'on-primary': '#1F2A1F',
+        'ink': '#1F2A1F',
+        'ink-secondary': '#5B665B',
+        'cream': '#D7B781',
+        'cream-tint': '#F3EAD7',
+        'cream-text': '#7A6849',
+        'blue': '#91AFB0',
+        'blue-tint': '#E7EEF0',
+        'blue-text': '#5C6F70',
+        'rose': '#DAA99B',
+        'rose-tint': '#F2E2DE',
+        'rose-text': '#80635B',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'hero': ['"Newsreader"', 'sans-serif'],
+        'display': ['"Newsreader"', 'sans-serif'],
+        'title': ['"Newsreader"', 'sans-serif'],
+        'heading': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'small': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'hero': ['4rem', { lineHeight: '1.08', fontWeight: '400' }],
+        'hero-mobile': ['2rem', { lineHeight: '1.15', fontWeight: '400' }],
+        'display': ['2rem', { lineHeight: '1.2', fontWeight: '400' }],
+        'title': ['1.75rem', { lineHeight: '1.25', fontWeight: '400' }],
+        'heading': ['1.25rem', { lineHeight: '1.3', fontWeight: '500' }],
+        'label': ['0.9375rem', { lineHeight: '1.4', fontWeight: '500' }],
+        'body': ['1rem', { lineHeight: '1.5', fontWeight: '400' }],
+        'small': ['0.8125rem', { lineHeight: '1.4', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-background text-ink font-body antialiased selection:bg-primary/20">
+  <div class="min-h-[884px] max-w-md mx-auto relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Background Categories list (peeking behind the bottom sheet) -->
+    <main aria-hidden="true" class="flex-1 px-md pt-lg pb-28 flex flex-col gap-lg">
+      <header class="flex items-baseline justify-between pt-sm">
+        <span data-design-text-token="display" class="font-display text-display text-ink">Categories</span>
+        <span data-design-text-token="small" class="font-small text-small text-ink">Edit</span>
+      </header>
+      <div class="w-full bg-surface text-ink rounded-lg p-md shadow-sm flex items-center gap-md">
+        <span class="w-10 h-10 rounded-full bg-primary-tint flex items-center justify-center shrink-0">
+          <i class="ph ph-plus text-xl text-primary-text"></i>
+        </span>
+        <span data-design-text-token="body" class="font-body text-body text-ink">New category</span>
+      </div>
+    </main>
+
+    <!-- Scrim -->
+    <div class="fixed inset-0 max-w-md mx-auto bg-ink/25 z-20" aria-hidden="true"></div>
+
+    <!-- Bottom sheet -->
+    <section role="dialog" aria-modal="true" aria-labelledby="sheet-title" class="fixed bottom-0 inset-x-0 max-w-md mx-auto z-30 bg-surface text-ink rounded-t-lg shadow-lg px-lg pt-sm pb-lg flex flex-col gap-md">
+      <!-- Sheet handle -->
+      <div class="w-10 h-1 rounded-full bg-primary-tint mx-auto" aria-hidden="true"></div>
+
+      <!-- Sheet title -->
+      <header class="flex items-center justify-between">
+        <h1 id="sheet-title" data-design-text-token="title" class="font-title text-title text-ink text-balance">
+          New category
+        </h1>
+      </header>
+
+      <!-- Large icon preview + live name -->
+      <div class="flex flex-col items-center gap-xs py-xs">
+        <span id="preview-circle" class="w-16 h-16 rounded-full bg-primary-tint flex items-center justify-center transition-colors duration-200">
+          <i id="preview-icon" class="ph-duotone ph-plant text-3xl text-primary-text" aria-hidden="true"></i>
+        </span>
+        <span id="preview-name" data-design-text-token="body" class="font-body text-body text-ink">
+          Garden
+        </span>
+      </div>
+
+      <!-- Name input -->
+      <div class="flex flex-col gap-xs">
+        <label for="category-name" data-design-text-token="small" class="font-small text-small text-ink-secondary">
+          Name
+        </label>
+        <input id="category-name" type="text" value="Garden" placeholder="Category name" class="w-full rounded-sm border border-primary-tint bg-background/40 text-ink px-md py-sm font-body text-body focus:border-primary focus:ring-primary">
+      </div>
+
+      <!-- Icon picker (16 Phosphor duotone icons) -->
+      <div class="flex flex-col gap-sm">
+        <span data-design-text-token="small" class="font-small text-small text-ink-secondary">
+          Icon
+        </span>
+        <div role="radiogroup" aria-label="Category icon" class="grid grid-cols-8 gap-xs">
+          <button type="button" data-icon="ph-house" aria-label="House" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-house text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-leaf" aria-label="Leaf" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-leaf text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-plant" aria-label="Plant" aria-checked="true" class="icon-option w-10 h-10 rounded-sm bg-primary-tint text-primary-text ring-2 ring-primary flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-plant text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-flower" aria-label="Flower" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-flower text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-tree" aria-label="Tree" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-tree text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-sun" aria-label="Sun" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-sun text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-moon" aria-label="Moon" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-moon text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-heart" aria-label="Heart" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-heart text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-briefcase" aria-label="Briefcase" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-briefcase text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-coins" aria-label="Coins" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-coins text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-basket" aria-label="Basket" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-basket text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-users" aria-label="Users" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-users text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-book" aria-label="Book" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-book text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-paw-print" aria-label="Paw print" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-paw-print text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-car" aria-label="Car" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-car text-xl" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-icon="ph-sparkle" aria-label="Sparkle" aria-checked="false" class="icon-option w-10 h-10 rounded-sm bg-background/60 text-ink-secondary hover:bg-background flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <i class="ph-duotone ph-sparkle text-xl" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Description WYSIWYG editor -->
+      <div class="flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-sm">
+          <label for="category-description" data-design-text-token="small" class="font-small text-small text-ink-secondary">
+            Description
+          </label>
+          <div class="inline-flex items-center gap-xs bg-background/60 rounded-sm px-xs py-xs" aria-label="Formatting">
+            <button type="button" data-cmd="bold" aria-label="Bold" class="fmt-btn p-xs rounded-sm text-ink-secondary hover:text-ink hover:bg-surface transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <i class="ph-light ph-text-b text-base" aria-hidden="true"></i>
+            </button>
+            <button type="button" data-cmd="italic" aria-label="Italic" class="fmt-btn p-xs rounded-sm text-ink-secondary hover:text-ink hover:bg-surface transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <i class="ph-light ph-text-italic text-base" aria-hidden="true"></i>
+            </button>
+            <button type="button" data-cmd="insertUnorderedList" aria-label="Bulleted list" class="fmt-btn p-xs rounded-sm text-ink-secondary hover:text-ink hover:bg-surface transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <i class="ph-light ph-list-bullets text-base" aria-hidden="true"></i>
+            </button>
+            <button type="button" data-cmd="createLink" aria-label="Insert link" class="fmt-btn p-xs rounded-sm text-ink-secondary hover:text-ink hover:bg-surface transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <i class="ph-light ph-link text-base" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+        <div id="category-description" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Category description" data-design-text-token="body" class="min-h-20 rounded-sm border border-primary-tint bg-background/40 text-ink px-md py-sm font-body text-body text-pretty focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary">Raised beds, seasonal pruning, and outdoor watering.</div>
+      </div>
+
+      <!-- Bottom action buttons -->
+      <div class="grid grid-cols-2 gap-sm pt-xs">
+        <button type="button" class="min-h-12 inline-flex items-center justify-center rounded-sm px-md py-sm font-label text-label text-ink-secondary hover:bg-background transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label">Cancel</span>
+        </button>
+
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="min-h-12 inline-flex items-center justify-center bg-primary text-on-primary rounded-sm px-md py-sm font-label text-label hover:opacity-90 transition-opacity duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label">Add category</span>
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      const nameInput = document.getElementById('category-name');
+      const previewName = document.getElementById('preview-name');
+      const previewCircle = document.getElementById('preview-circle');
+      const previewIcon = document.getElementById('preview-icon');
+
+      if (nameInput && previewName) {
+        nameInput.addEventListener('input', () => {
+          previewName.textContent = nameInput.value.trim() || 'Untitled';
+        });
+      }
+
+      const iconOptions = document.querySelectorAll('.icon-option');
+      let currentIcon = 'ph-plant';
+      iconOptions.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          iconOptions.forEach((b) => {
+            b.classList.remove('bg-primary-tint', 'text-primary-text', 'ring-2', 'ring-primary');
+            b.classList.add('bg-background/60', 'text-ink-secondary');
+            b.setAttribute('aria-checked', 'false');
+          });
+          btn.classList.remove('bg-background/60', 'text-ink-secondary');
+          btn.classList.add('bg-primary-tint', 'text-primary-text', 'ring-2', 'ring-primary');
+          btn.setAttribute('aria-checked', 'true');
+
+          const nextIcon = btn.dataset.icon;
+          if (previewIcon && nextIcon) {
+            previewIcon.classList.remove(currentIcon);
+            previewIcon.classList.add(nextIcon);
+            currentIcon = nextIcon;
+          }
+        });
+      });
+
+      const descEditor = document.getElementById('category-description');
+      document.querySelectorAll('.fmt-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cmd = btn.dataset.cmd;
+          if (!descEditor || !cmd) return;
+          descEditor.focus();
+          if (cmd === 'createLink') {
+            const url = window.prompt('Enter link URL:', 'https://');
+            if (url) document.execCommand(cmd, false, url);
+          } else {
+            document.execCommand(cmd, false, null);
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

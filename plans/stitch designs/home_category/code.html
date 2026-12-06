@@ -1,0 +1,470 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home — Sage</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#E7EFE2',
+        'surface': '#FFFFFF',
+        'primary': '#7A9677',
+        'primary-tint': '#C1D0BD',
+        'primary-text': '#5C715A',
+        'on-primary': '#1F2A1F',
+        'ink': '#1F2A1F',
+        'ink-secondary': '#5B665B',
+        'cream': '#D7B781',
+        'cream-tint': '#F3EAD7',
+        'cream-text': '#7A6849',
+        'blue': '#91AFB0',
+        'blue-tint': '#E7EEF0',
+        'blue-text': '#5C6F70',
+        'rose': '#DAA99B',
+        'rose-tint': '#F2E2DE',
+        'rose-text': '#80635B',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'hero': ['"Newsreader"', 'sans-serif'],
+        'display': ['"Newsreader"', 'sans-serif'],
+        'title': ['"Newsreader"', 'sans-serif'],
+        'heading': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'small': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'hero': ['4rem', { lineHeight: '1.08', fontWeight: '400' }],
+        'hero-mobile': ['2rem', { lineHeight: '1.15', fontWeight: '400' }],
+        'display': ['2rem', { lineHeight: '1.2', fontWeight: '400' }],
+        'title': ['1.75rem', { lineHeight: '1.25', fontWeight: '400' }],
+        'heading': ['1.25rem', { lineHeight: '1.3', fontWeight: '500' }],
+        'label': ['0.9375rem', { lineHeight: '1.4', fontWeight: '500' }],
+        'body': ['1rem', { lineHeight: '1.5', fontWeight: '400' }],
+        'small': ['0.8125rem', { lineHeight: '1.4', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-background text-ink font-body antialiased selection:bg-primary/20">
+  <div class="min-h-[884px] max-w-md mx-auto relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Main scrollable content -->
+    <main class="flex-1 px-md pt-md pb-28 flex flex-col gap-lg">
+
+      <!-- Top bar -->
+      <div class="flex items-center justify-between pt-xs">
+        <a href="#categories" class="inline-flex items-center gap-xs text-primary-text rounded-sm px-xs py-xs -ml-xs hover:bg-surface/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+          <i class="ph-light ph-arrow-left text-lg" aria-hidden="true"></i>
+          <span data-design-text-token="small" class="font-small text-small">Categories</span>
+        </a>
+
+        <button id="category-more-btn" type="button" aria-label="More options for Home" aria-expanded="false" class="w-9 h-9 rounded-full flex items-center justify-center text-ink-secondary hover:bg-surface/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+          <i class="ph-bold ph-dots-three text-xl" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- Category header -->
+      <header class="flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md min-w-0">
+          <span class="w-12 h-12 rounded-full bg-primary-tint flex items-center justify-center shrink-0">
+            <i class="ph-duotone ph-house text-2xl text-primary-text" aria-hidden="true"></i>
+          </span>
+          <div class="flex flex-col min-w-0">
+            <h1 data-design-text-token="display" class="font-display text-display text-ink text-balance">
+              Home
+            </h1>
+            <p id="open-count-copy" data-design-text-token="small" class="font-small text-small text-ink-secondary tabular-nums">
+              8 open tasks
+            </p>
+          </div>
+        </div>
+
+        <button id="filter-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-xs bg-surface border border-primary-tint text-ink rounded-sm px-sm py-xs shrink-0 hover:bg-surface/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+          <i id="filter-icon" class="ph-light ph-funnel text-base text-ink-secondary" aria-hidden="true"></i>
+          <span id="filter-label" data-design-text-token="small" class="font-small text-small text-ink">Filter</span>
+        </button>
+      </header>
+
+      <!-- Today group -->
+      <section aria-label="Today" class="flex flex-col gap-sm">
+        <h2 data-design-text-token="heading" class="font-heading text-heading text-ink px-xs">
+          Today
+        </h2>
+        <div data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col divide-y divide-background">
+          <!-- Water the garden -->
+          <div class="task-row flex items-center justify-between gap-sm py-sm first:pt-0 last:pb-0">
+            <div class="flex items-center gap-md min-w-0 flex-1">
+              <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Water the garden as done">
+                <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary peer-checked:[&amp;_i]:opacity-100">
+                  <i class="ph-bold ph-check text-xs opacity-0" aria-hidden="true"></i>
+                </span>
+              </label>
+              <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                Water the garden
+              </span>
+            </div>
+            <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50 shrink-0" aria-hidden="true"></i>
+          </div>
+
+          <!-- Change the kitty litter -->
+          <div class="task-row flex items-center justify-between gap-sm py-sm first:pt-0 last:pb-0">
+            <div class="flex items-center gap-md min-w-0 flex-1">
+              <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Change the kitty litter as done">
+                <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary peer-checked:[&amp;_i]:opacity-100">
+                  <i class="ph-bold ph-check text-xs opacity-0" aria-hidden="true"></i>
+                </span>
+              </label>
+              <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                Change the kitty litter
+              </span>
+            </div>
+            <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50 shrink-0" aria-hidden="true"></i>
+          </div>
+        </div>
+      </section>
+
+      <!-- Upcoming group -->
+      <section aria-label="Upcoming" class="flex flex-col gap-sm">
+        <h2 data-design-text-token="heading" class="font-heading text-heading text-ink px-xs">
+          Upcoming
+        </h2>
+        <div data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col divide-y divide-background">
+          <!-- Clean the gutters -->
+          <div class="task-row flex items-center justify-between gap-sm py-sm first:pt-0 last:pb-0">
+            <div class="flex items-center gap-md min-w-0 flex-1">
+              <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Clean the gutters as done">
+                <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary peer-checked:[&amp;_i]:opacity-100">
+                  <i class="ph-bold ph-check text-xs opacity-0" aria-hidden="true"></i>
+                </span>
+              </label>
+              <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                Clean the gutters
+              </span>
+            </div>
+            <div class="flex items-center gap-sm shrink-0">
+              <span data-design-text-token="small" class="font-small text-small text-ink-secondary tabular-nums">
+                Sat
+              </span>
+              <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50" aria-hidden="true"></i>
+            </div>
+          </div>
+
+          <!-- Replace air filter -->
+          <div class="task-row flex items-center justify-between gap-sm py-sm first:pt-0 last:pb-0">
+            <div class="flex items-center gap-md min-w-0 flex-1">
+              <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Replace air filter as done">
+                <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary peer-checked:[&amp;_i]:opacity-100">
+                  <i class="ph-bold ph-check text-xs opacity-0" aria-hidden="true"></i>
+                </span>
+              </label>
+              <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                Replace air filter
+              </span>
+            </div>
+            <div class="flex items-center gap-sm shrink-0">
+              <span data-design-text-token="small" class="font-small text-small text-ink-secondary tabular-nums">
+                Dec 15
+              </span>
+              <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50" aria-hidden="true"></i>
+            </div>
+          </div>
+
+          <!-- Wash the car -->
+          <div class="task-row flex items-center justify-between gap-sm py-sm first:pt-0 last:pb-0">
+            <div class="flex items-center gap-md min-w-0 flex-1">
+              <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Wash the car as done">
+                <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary peer-checked:[&amp;_i]:opacity-100">
+                  <i class="ph-bold ph-check text-xs opacity-0" aria-hidden="true"></i>
+                </span>
+              </label>
+              <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                Wash the car
+              </span>
+            </div>
+            <div class="flex items-center gap-sm shrink-0">
+              <span data-design-text-token="small" class="font-small text-small text-ink-secondary tabular-nums">
+                Dec 18
+              </span>
+              <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50" aria-hidden="true"></i>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Someday group -->
+      <section aria-label="Someday" class="flex flex-col gap-sm">
+        <h2 data-design-text-token="heading" class="font-heading text-heading text-ink px-xs">
+          Someday
+        </h2>
+        <div data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col divide-y divide-background">
+          <!-- Paint the fence -->
+          <div class="task-row flex items-center justify-between gap-sm py-sm first:pt-0 last:pb-0">
+            <div class="flex items-center gap-md min-w-0 flex-1">
+              <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Paint the fence as done">
+                <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary peer-checked:[&amp;_i]:opacity-100">
+                  <i class="ph-bold ph-check text-xs opacity-0" aria-hidden="true"></i>
+                </span>
+              </label>
+              <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                Paint the fence
+              </span>
+            </div>
+            <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50 shrink-0" aria-hidden="true"></i>
+          </div>
+
+          <!-- Organize the shed -->
+          <div class="task-row flex items-center justify-between gap-sm py-sm first:pt-0 last:pb-0">
+            <div class="flex items-center gap-md min-w-0 flex-1">
+              <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Organize the shed as done">
+                <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary peer-checked:[&amp;_i]:opacity-100">
+                  <i class="ph-bold ph-check text-xs opacity-0" aria-hidden="true"></i>
+                </span>
+              </label>
+              <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                Organize the shed
+              </span>
+            </div>
+            <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50 shrink-0" aria-hidden="true"></i>
+          </div>
+
+          <!-- Fix the squeaky door -->
+          <div class="task-row flex items-center justify-between gap-sm py-sm first:pt-0 last:pb-0">
+            <div class="flex items-center gap-md min-w-0 flex-1">
+              <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Fix the squeaky door as done">
+                <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary peer-checked:[&amp;_i]:opacity-100">
+                  <i class="ph-bold ph-check text-xs opacity-0" aria-hidden="true"></i>
+                </span>
+              </label>
+              <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                Fix the squeaky door
+              </span>
+            </div>
+            <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50 shrink-0" aria-hidden="true"></i>
+          </div>
+        </div>
+      </section>
+
+      <!-- Completed section (collapsed, lighter) -->
+      <section aria-label="Completed tasks" class="flex flex-col gap-sm pt-xs">
+        <button id="completed-toggle" type="button" aria-expanded="false" class="w-full flex items-center justify-between px-xs py-xs text-ink-secondary hover:text-ink rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+          <span data-design-text-token="heading" class="font-heading text-heading text-ink-secondary">
+            Completed
+          </span>
+          <span class="inline-flex items-center gap-xs">
+            <span data-design-text-token="small" class="font-small text-small text-ink-secondary tabular-nums">
+              3 completed
+            </span>
+            <i id="completed-caret" class="ph-light ph-caret-right text-base text-ink-secondary transition-transform duration-200" aria-hidden="true"></i>
+          </span>
+        </button>
+
+        <div id="completed-list" class="hidden bg-surface rounded-lg p-md flex-col divide-y divide-background">
+          <div class="flex items-center gap-md py-sm first:pt-0 last:pb-0">
+            <label class="inline-flex items-center gap-md cursor-pointer">
+              <input type="checkbox" checked class="sr-only peer" aria-label="Sweep the porch completed">
+              <span class="w-6 h-6 rounded-full bg-primary border-2 border-primary flex items-center justify-center text-on-primary">
+                <i class="ph-bold ph-check text-xs" aria-hidden="true"></i>
+              </span>
+              <span data-design-text-token="body" class="font-body text-body text-ink-secondary">Sweep the porch</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-md py-sm first:pt-0 last:pb-0">
+            <label class="inline-flex items-center gap-md cursor-pointer">
+              <input type="checkbox" checked class="sr-only peer" aria-label="Take out recycling completed">
+              <span class="w-6 h-6 rounded-full bg-primary border-2 border-primary flex items-center justify-center text-on-primary">
+                <i class="ph-bold ph-check text-xs" aria-hidden="true"></i>
+              </span>
+              <span data-design-text-token="body" class="font-body text-body text-ink-secondary">Take out recycling</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-md py-sm first:pt-0 last:pb-0">
+            <label class="inline-flex items-center gap-md cursor-pointer">
+              <input type="checkbox" checked class="sr-only peer" aria-label="Wipe kitchen counters completed">
+              <span class="w-6 h-6 rounded-full bg-primary border-2 border-primary flex items-center justify-center text-on-primary">
+                <i class="ph-bold ph-check text-xs" aria-hidden="true"></i>
+              </span>
+              <span data-design-text-token="body" class="font-body text-body text-ink-secondary">Wipe kitchen counters</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- More menu popover -->
+    <div id="category-more-menu" role="menu" aria-label="Category actions" class="hidden fixed z-30 w-56 bg-surface text-ink rounded-lg shadow-md border border-background p-xs flex-col">
+      <button type="button" role="menuitem" class="w-full text-left px-sm py-sm rounded-sm flex items-center gap-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+        <i class="ph-light ph-pencil-simple text-lg text-ink-secondary" aria-hidden="true"></i>
+        <span data-design-text-token="body" class="font-body text-body text-ink">Rename</span>
+      </button>
+      <button type="button" role="menuitem" class="w-full text-left px-sm py-sm rounded-sm flex items-center gap-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+        <i class="ph-light ph-palette text-lg text-ink-secondary" aria-hidden="true"></i>
+        <span data-design-text-token="body" class="font-body text-body text-ink">Change icon and color</span>
+      </button>
+      <button type="button" role="menuitem" class="w-full text-left px-sm py-sm rounded-sm flex items-center gap-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+        <i class="ph-light ph-archive text-lg text-ink-secondary" aria-hidden="true"></i>
+        <span data-design-text-token="body" class="font-body text-body text-ink">Archive</span>
+      </button>
+    </div>
+
+    <!-- Floating round sage add button above bottom bar at bottom right -->
+    <div class="fixed bottom-24 right-4 z-20 max-w-md">
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Add new task to Home" class="inline-flex items-center justify-center w-14 h-14 bg-primary-tint text-on-primary rounded-full shadow-md transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+        <i class="ph ph-plus text-2xl" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <!-- Bottom navigation bar -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 inset-x-0 z-10 max-w-md mx-auto bg-surface border-t border-background px-xs py-sm">
+      <ul class="grid grid-cols-4 items-center">
+        <li class="min-w-0">
+          <a href="#today" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-sun text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Today</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#categories" aria-current="page" class="flex flex-col items-center gap-xs py-xs text-primary-text min-w-0">
+            <i class="ph-fill ph-squares-four text-2xl text-primary" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Categories</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#goals" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-target text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Goals</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#settings" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-gear text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const moreBtn = document.getElementById('category-more-btn');
+      const moreMenu = document.getElementById('category-more-menu');
+      if (moreBtn && moreMenu) {
+        moreBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = !moreMenu.classList.contains('hidden');
+          if (isOpen) {
+            moreMenu.classList.add('hidden');
+            moreMenu.classList.remove('flex');
+            moreBtn.setAttribute('aria-expanded', 'false');
+          } else {
+            const rect = moreBtn.getBoundingClientRect();
+            moreMenu.classList.remove('hidden');
+            moreMenu.classList.add('flex');
+            moreMenu.style.top = (rect.bottom + 6) + 'px';
+            moreMenu.style.left = Math.max(16, rect.right - (moreMenu.offsetWidth || 224)) + 'px';
+            moreBtn.setAttribute('aria-expanded', 'true');
+          }
+        });
+        document.addEventListener('click', (e) => {
+          if (!moreMenu.contains(e.target) && e.target !== moreBtn) {
+            moreMenu.classList.add('hidden');
+            moreMenu.classList.remove('flex');
+            moreBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      const filterBtn = document.getElementById('filter-btn');
+      const filterIcon = document.getElementById('filter-icon');
+      const filterLabel = document.getElementById('filter-label');
+      let filterOn = false;
+      if (filterBtn && filterIcon && filterLabel) {
+        filterBtn.addEventListener('click', () => {
+          filterOn = !filterOn;
+          filterBtn.setAttribute('aria-pressed', String(filterOn));
+          if (filterOn) {
+            filterBtn.classList.remove('border-primary-tint', 'text-ink');
+            filterBtn.classList.add('border-primary', 'text-primary-text');
+            filterIcon.classList.remove('text-ink-secondary');
+            filterIcon.classList.add('text-primary-text');
+            filterLabel.classList.remove('text-ink');
+            filterLabel.classList.add('text-primary-text');
+            filterLabel.textContent = 'Filter · 1';
+          } else {
+            filterBtn.classList.remove('border-primary', 'text-primary-text');
+            filterBtn.classList.add('border-primary-tint', 'text-ink');
+            filterIcon.classList.remove('text-primary-text');
+            filterIcon.classList.add('text-ink-secondary');
+            filterLabel.classList.remove('text-primary-text');
+            filterLabel.classList.add('text-ink');
+            filterLabel.textContent = 'Filter';
+          }
+        });
+      }
+
+      const completedToggle = document.getElementById('completed-toggle');
+      const completedList = document.getElementById('completed-list');
+      const completedCaret = document.getElementById('completed-caret');
+      if (completedToggle && completedList && completedCaret) {
+        completedToggle.addEventListener('click', () => {
+          const expanded = completedToggle.getAttribute('aria-expanded') === 'true';
+          completedToggle.setAttribute('aria-expanded', String(!expanded));
+          completedList.classList.toggle('hidden', expanded);
+          completedList.classList.toggle('flex', !expanded);
+          completedCaret.classList.toggle('rotate-90', !expanded);
+        });
+      }
+
+      const checkboxes = document.querySelectorAll('.task-checkbox');
+      const openCountCopy = document.getElementById('open-count-copy');
+      checkboxes.forEach((cb) => {
+        cb.addEventListener('change', () => {
+          const row = cb.closest('.task-row');
+          const title = row ? row.querySelector('.task-title') : null;
+          if (title) {
+            title.classList.toggle('text-ink-secondary', cb.checked);
+            title.classList.toggle('text-ink', !cb.checked);
+          }
+          const remaining = Array.from(checkboxes).filter((item) => !item.checked).length;
+          if (openCountCopy) {
+            openCountCopy.textContent = remaining + (remaining === 1 ? ' open task' : ' open tasks');
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

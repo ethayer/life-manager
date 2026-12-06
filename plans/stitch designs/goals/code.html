@@ -1,0 +1,250 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Goals — Sage</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#E7EFE2',
+        'surface': '#FFFFFF',
+        'primary': '#7A9677',
+        'primary-tint': '#C1D0BD',
+        'primary-text': '#5C715A',
+        'on-primary': '#1F2A1F',
+        'ink': '#1F2A1F',
+        'ink-secondary': '#5B665B',
+        'cream': '#D7B781',
+        'cream-tint': '#F3EAD7',
+        'cream-text': '#7A6849',
+        'blue': '#91AFB0',
+        'blue-tint': '#E7EEF0',
+        'blue-text': '#5C6F70',
+        'rose': '#DAA99B',
+        'rose-tint': '#F2E2DE',
+        'rose-text': '#80635B',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'hero': ['"Newsreader"', 'sans-serif'],
+        'display': ['"Newsreader"', 'sans-serif'],
+        'title': ['"Newsreader"', 'sans-serif'],
+        'heading': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'small': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'hero': ['4rem', { lineHeight: '1.08', fontWeight: '400' }],
+        'hero-mobile': ['2rem', { lineHeight: '1.15', fontWeight: '400' }],
+        'display': ['2rem', { lineHeight: '1.2', fontWeight: '400' }],
+        'title': ['1.75rem', { lineHeight: '1.25', fontWeight: '400' }],
+        'heading': ['1.25rem', { lineHeight: '1.3', fontWeight: '500' }],
+        'label': ['0.9375rem', { lineHeight: '1.4', fontWeight: '500' }],
+        'body': ['1rem', { lineHeight: '1.5', fontWeight: '400' }],
+        'small': ['0.8125rem', { lineHeight: '1.4', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-background text-ink font-body antialiased selection:bg-primary/20">
+  <div class="min-h-[884px] max-w-md mx-auto relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Main scrollable content -->
+    <main class="flex-1 px-md pt-lg pb-28 flex flex-col gap-lg">
+
+      <!-- Header -->
+      <header class="pt-sm">
+        <h1 data-design-text-token="display" class="font-display text-display text-ink text-balance">
+          Goals
+        </h1>
+      </header>
+
+      <!-- Goal cards -->
+      <section aria-label="Your goals" class="flex flex-col gap-md">
+
+        <!-- Goal 1: Run a 5K -->
+        <a href="#run-a-5k" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-md hover:bg-surface/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+          <div class="flex items-start justify-between gap-md">
+            <div class="flex items-start gap-md min-w-0 flex-1">
+              <span class="w-10 h-10 rounded-full bg-primary-tint flex items-center justify-center shrink-0">
+                <i class="ph-duotone ph-heart text-xl text-primary-text" aria-hidden="true"></i>
+              </span>
+              <div class="flex flex-col gap-xs min-w-0">
+                <h2 data-design-text-token="heading" class="font-heading text-heading text-ink text-balance">
+                  Run a 5K
+                </h2>
+                <p data-design-text-token="small" class="font-small text-small text-ink-secondary text-pretty">
+                  To feel strong again
+                </p>
+              </div>
+            </div>
+
+            <!-- Progress ring -->
+            <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+              <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+                <circle cx="24" cy="24" r="20" fill="none" stroke="#E7EFE2" stroke-width="4"></circle>
+                <circle cx="24" cy="24" r="20" fill="none" stroke="#7A9677" stroke-width="4" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="69.81"></circle>
+              </svg>
+              <span data-design-text-token="small" class="absolute inset-0 flex items-center justify-center font-small text-small text-ink tabular-nums">
+                4/9
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-sm pt-sm border-t border-background">
+            <div class="flex items-center gap-xs min-w-0">
+              <span data-design-text-token="small" class="font-small text-small text-ink-secondary shrink-0">Next:</span>
+              <span data-design-text-token="small" class="font-small text-small text-ink truncate">Easy run, 20 minutes</span>
+            </div>
+            <span data-design-text-token="small" class="font-small text-small text-ink-secondary tabular-nums shrink-0">
+              Tue
+            </span>
+          </div>
+        </a>
+
+        <!-- Goal 2: Organize the garage -->
+        <a href="#organize-the-garage" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-md hover:bg-surface/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+          <div class="flex items-start justify-between gap-md">
+            <div class="flex items-start gap-md min-w-0 flex-1">
+              <span class="w-10 h-10 rounded-full bg-primary-tint flex items-center justify-center shrink-0">
+                <i class="ph-duotone ph-house text-xl text-primary-text" aria-hidden="true"></i>
+              </span>
+              <div class="flex flex-col gap-xs min-w-0">
+                <h2 data-design-text-token="heading" class="font-heading text-heading text-ink text-balance">
+                  Organize the garage
+                </h2>
+                <p data-design-text-token="small" class="font-small text-small text-ink-secondary text-pretty">
+                  So I can park inside this winter
+                </p>
+              </div>
+            </div>
+
+            <!-- Progress ring -->
+            <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+              <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+                <circle cx="24" cy="24" r="20" fill="none" stroke="#E7EFE2" stroke-width="4"></circle>
+                <circle cx="24" cy="24" r="20" fill="none" stroke="#7A9677" stroke-width="4" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="100.53"></circle>
+              </svg>
+              <span data-design-text-token="small" class="absolute inset-0 flex items-center justify-center font-small text-small text-ink tabular-nums">
+                1/5
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-sm pt-sm border-t border-background">
+            <div class="flex items-center gap-xs min-w-0">
+              <span data-design-text-token="small" class="font-small text-small text-ink-secondary shrink-0">Next:</span>
+              <span data-design-text-token="small" class="font-small text-small text-ink truncate">Sort the tool bench</span>
+            </div>
+            <span data-design-text-token="small" class="font-small text-small text-ink-secondary tabular-nums shrink-0">
+              Sat
+            </span>
+          </div>
+        </a>
+
+        <!-- Goal 3: Save for a trip -->
+        <a href="#save-for-a-trip" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-md hover:bg-surface/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+          <div class="flex items-start justify-between gap-md">
+            <div class="flex items-start gap-md min-w-0 flex-1">
+              <span class="w-10 h-10 rounded-full bg-primary-tint flex items-center justify-center shrink-0">
+                <i class="ph-duotone ph-coins text-xl text-primary-text" aria-hidden="true"></i>
+              </span>
+              <div class="flex flex-col gap-xs min-w-0">
+                <h2 data-design-text-token="heading" class="font-heading text-heading text-ink text-balance">
+                  Save for a trip
+                </h2>
+                <p data-design-text-token="small" class="font-small text-small text-ink-secondary text-pretty">
+                  Lisbon next spring
+                </p>
+              </div>
+            </div>
+
+            <!-- Progress ring -->
+            <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+              <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+                <circle cx="24" cy="24" r="20" fill="none" stroke="#E7EFE2" stroke-width="4"></circle>
+                <circle cx="24" cy="24" r="20" fill="none" stroke="#7A9677" stroke-width="4" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="83.77"></circle>
+              </svg>
+              <span data-design-text-token="small" class="absolute inset-0 flex items-center justify-center font-small text-small text-ink tabular-nums">
+                2/6
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-sm pt-sm border-t border-background">
+            <div class="flex items-center gap-xs min-w-0">
+              <span data-design-text-token="small" class="font-small text-small text-ink-secondary shrink-0">Next:</span>
+              <span data-design-text-token="small" class="font-small text-small text-ink truncate">Move $100 to savings</span>
+            </div>
+            <span data-design-text-token="small" class="font-small text-small text-ink-secondary tabular-nums shrink-0">
+              Dec 15
+            </span>
+          </div>
+        </a>
+
+      </section>
+
+    </main>
+
+    <!-- Floating round sage add button above bottom bar at bottom right -->
+    <div class="fixed bottom-24 right-4 z-20 max-w-md">
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Add new goal" class="inline-flex items-center justify-center w-14 h-14 bg-primary-tint text-on-primary rounded-full shadow-md transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+        <i class="ph ph-plus text-2xl" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <!-- Bottom navigation bar -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 inset-x-0 z-10 max-w-md mx-auto bg-surface border-t border-background px-xs py-sm">
+      <ul class="grid grid-cols-4 items-center">
+        <li class="min-w-0">
+          <a href="#today" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-sun text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Today</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#categories" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-squares-four text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Categories</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#goals" aria-current="page" class="flex flex-col items-center gap-xs py-xs text-primary-text min-w-0">
+            <i class="ph-fill ph-target text-2xl text-primary" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Goals</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#settings" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-gear text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+
+</body></html>

@@ -1,0 +1,711 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Today — Sage</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#E7EFE2',
+        'surface': '#FFFFFF',
+        'primary': '#7A9677',
+        'primary-tint': '#C1D0BD',
+        'primary-text': '#5C715A',
+        'on-primary': '#1F2A1F',
+        'ink': '#1F2A1F',
+        'ink-secondary': '#5B665B',
+        'cream': '#D7B781',
+        'cream-tint': '#F3EAD7',
+        'cream-text': '#7A6849',
+        'blue': '#91AFB0',
+        'blue-tint': '#E7EEF0',
+        'blue-text': '#5C6F70',
+        'rose': '#DAA99B',
+        'rose-tint': '#F2E2DE',
+        'rose-text': '#80635B',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'hero': ['"Newsreader"', 'sans-serif'],
+        'display': ['"Newsreader"', 'sans-serif'],
+        'title': ['"Newsreader"', 'sans-serif'],
+        'heading': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'small': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'hero': ['4rem', { lineHeight: '1.08', fontWeight: '400' }],
+        'hero-mobile': ['2rem', { lineHeight: '1.15', fontWeight: '400' }],
+        'display': ['2rem', { lineHeight: '1.2', fontWeight: '400' }],
+        'title': ['1.75rem', { lineHeight: '1.25', fontWeight: '400' }],
+        'heading': ['1.25rem', { lineHeight: '1.3', fontWeight: '500' }],
+        'label': ['0.9375rem', { lineHeight: '1.4', fontWeight: '500' }],
+        'body': ['1rem', { lineHeight: '1.5', fontWeight: '400' }],
+        'small': ['0.8125rem', { lineHeight: '1.4', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <style>
+    .sage-ring-progress {
+      transition: stroke-dashoffset 350ms ease-out;
+    }
+    .task-row {
+      transition: background-color 200ms ease-out, opacity 250ms ease-out;
+    }
+  </style>
+</head>
+<body class="bg-background text-ink font-body antialiased selection:bg-primary/20">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Left navigation rail (240px, white) -->
+    <aside aria-label="Primary navigation" class="w-full lg:w-60 shrink-0 bg-surface border-b lg:border-b-0 lg:border-r border-background p-md flex flex-col gap-lg">
+      <!-- App name + New task button -->
+      <div class="flex flex-col gap-md">
+        <a href="#today" class="inline-flex items-center gap-sm px-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+          <span class="w-8 h-8 bg-background rounded-sm flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+              <path d="M19.5 4.5C12.5 4.5 6.5 8.5 5 16.5C5 16.5 8.5 19.5 14 17.5C18.5 15.8 19.8 10.5 19.5 4.5Z" fill="#7A9677"></path>
+              <path d="M5.5 18.5C8.5 14.5 13 10.5 18 7" stroke="#E7EFE2" stroke-width="1.5" stroke-linecap="round"></path>
+            </svg>
+          </span>
+          <span data-design-text-token="title" class="font-title text-title font-medium text-ink">
+            Sage
+          </span>
+        </a>
+
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-sm bg-primary text-on-primary rounded-sm px-md py-sm font-label text-label transition-opacity duration-200 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <i class="ph-light ph-plus text-lg" aria-hidden="true"></i>
+          <span data-design-text-token="label">New task</span>
+        </button>
+      </div>
+
+      <!-- Primary destinations -->
+      <nav aria-label="Main sections">
+        <ul class="flex flex-col gap-xs">
+          <li>
+            <a href="#today" aria-current="page" class="flex items-center gap-sm px-sm py-sm rounded-sm bg-background text-ink font-label text-label">
+              <i class="ph-fill ph-sun text-xl text-primary" aria-hidden="true"></i>
+              <span data-design-text-token="label">Today</span>
+            </a>
+          </li>
+          <li>
+            <a href="#categories" class="flex items-center gap-sm px-sm py-sm rounded-sm text-ink-secondary hover:bg-background/60 hover:text-ink transition-colors duration-200 font-label text-label">
+              <i class="ph-light ph-squares-four text-xl" aria-hidden="true"></i>
+              <span data-design-text-token="label">Categories</span>
+            </a>
+          </li>
+          <li>
+            <a href="#goals" class="flex items-center gap-sm px-sm py-sm rounded-sm text-ink-secondary hover:bg-background/60 hover:text-ink transition-colors duration-200 font-label text-label">
+              <i class="ph-light ph-target text-xl" aria-hidden="true"></i>
+              <span data-design-text-token="label">Goals</span>
+            </a>
+          </li>
+          <li>
+            <a href="#search" class="flex items-center gap-sm px-sm py-sm rounded-sm text-ink-secondary hover:bg-background/60 hover:text-ink transition-colors duration-200 font-label text-label">
+              <i class="ph-light ph-magnifying-glass text-xl" aria-hidden="true"></i>
+              <span data-design-text-token="label">Search</span>
+            </a>
+          </li>
+          <li>
+            <a href="#settings" class="flex items-center gap-sm px-sm py-sm rounded-sm text-ink-secondary hover:bg-background/60 hover:text-ink transition-colors duration-200 font-label text-label">
+              <i class="ph-light ph-gear text-xl" aria-hidden="true"></i>
+              <span data-design-text-token="label">Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <hr class="border-t border-background">
+
+      <!-- Category list -->
+      <nav aria-label="Categories" class="flex flex-col gap-xs">
+        <span data-design-text-token="small" class="font-small text-small text-ink-secondary px-sm pb-xs">
+          Categories
+        </span>
+        <ul class="flex flex-col gap-xs">
+          <li>
+            <a href="#home" class="flex items-center gap-sm px-sm py-xs rounded-sm text-ink-secondary hover:bg-background/60 hover:text-ink transition-colors duration-200 font-small text-small">
+              <i class="ph-duotone ph-house text-lg text-primary" aria-hidden="true"></i>
+              <span data-design-text-token="small">Home</span>
+            </a>
+          </li>
+          <li>
+            <a href="#health" class="flex items-center gap-sm px-sm py-xs rounded-sm text-ink-secondary hover:bg-background/60 hover:text-ink transition-colors duration-200 font-small text-small">
+              <i class="ph-duotone ph-heart text-lg text-primary" aria-hidden="true"></i>
+              <span data-design-text-token="small">Health</span>
+            </a>
+          </li>
+          <li>
+            <a href="#work" class="flex items-center gap-sm px-sm py-xs rounded-sm text-ink-secondary hover:bg-background/60 hover:text-ink transition-colors duration-200 font-small text-small">
+              <i class="ph-duotone ph-briefcase text-lg text-primary" aria-hidden="true"></i>
+              <span data-design-text-token="small">Work</span>
+            </a>
+          </li>
+          <li>
+            <a href="#money" class="flex items-center gap-sm px-sm py-xs rounded-sm text-ink-secondary hover:bg-background/60 hover:text-ink transition-colors duration-200 font-small text-small">
+              <i class="ph-duotone ph-currency-dollar text-lg text-primary" aria-hidden="true"></i>
+              <span data-design-text-token="small">Money</span>
+            </a>
+          </li>
+          <li>
+            <a href="#people" class="flex items-center gap-sm px-sm py-xs rounded-sm text-ink-secondary hover:bg-background/60 hover:text-ink transition-colors duration-200 font-small text-small">
+              <i class="ph-duotone ph-users text-lg text-primary" aria-hidden="true"></i>
+              <span data-design-text-token="small">People</span>
+            </a>
+          </li>
+          <li>
+            <a href="#errands" class="flex items-center gap-sm px-sm py-xs rounded-sm text-ink-secondary hover:bg-background/60 hover:text-ink transition-colors duration-200 font-small text-small">
+              <i class="ph-duotone ph-bag text-lg text-primary" aria-hidden="true"></i>
+              <span data-design-text-token="small">Errands</span>
+            </a>
+          </li>
+          <li>
+            <a href="#self" class="flex items-center gap-sm px-sm py-xs rounded-sm text-ink-secondary hover:bg-background/60 hover:text-ink transition-colors duration-200 font-small text-small">
+              <i class="ph-duotone ph-leaf text-lg text-primary" aria-hidden="true"></i>
+              <span data-design-text-token="small">Self</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Center column (max 720px wide, on sage background) -->
+    <main class="flex-1 min-w-0 px-md lg:px-xl py-lg flex justify-center">
+      <div class="w-full flex flex-col gap-lg" style="max-width: 720px;">
+
+        <!-- Greeting header -->
+        <header class="flex flex-col gap-xs pt-xs">
+          <h1 data-design-text-token="display" class="font-display text-display text-ink text-balance">
+            Good morning, Emily
+          </h1>
+          <p data-design-text-token="small" class="font-small text-small text-ink-secondary">
+            Sunday, December 6
+          </p>
+        </header>
+
+        <!-- Affirmation card -->
+        <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="bg-blue text-surface rounded-lg p-md flex items-center gap-sm border-l-4 border-blue-text">
+          <i class="ph-light ph-leaf text-xl text-surface shrink-0" aria-hidden="true"></i>
+          <p data-design-text-token="body" class="font-body text-body text-surface text-pretty">
+            One thing at a time is enough.
+          </p>
+        </article>
+
+        <!-- Your day progress row -->
+        <section aria-label="Your day progress" class="flex items-center gap-md px-xs">
+          <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+            <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="20" fill="none" stroke="#FFFFFF" stroke-width="4"></circle>
+              <circle id="progress-ring" class="sage-ring-progress" cx="24" cy="24" r="20" fill="none" stroke="#7A9677" stroke-width="4" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="71.81"></circle>
+            </svg>
+            <span id="progress-ratio" data-design-text-token="small" class="absolute inset-0 flex items-center justify-center font-small text-small text-ink tabular-nums">
+              3/7
+            </span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="small" class="font-small text-small text-ink-secondary">
+              Your day
+            </span>
+            <p id="progress-copy" data-design-text-token="body" class="font-body text-body text-ink text-pretty">
+              3 of 7 done
+            </p>
+          </div>
+        </section>
+
+        <!-- Sortable main task list -->
+        <section aria-label="Today&#39;s tasks" class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between px-xs">
+            <span id="sort-status" data-design-text-token="small" class="font-small text-small text-ink-secondary">
+              Sorted by routine
+            </span>
+            <button id="sort-toggle-btn" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="font-small text-small text-primary-text rounded-sm px-xs py-xs hover:bg-surface/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+              <span data-design-text-token="small">Sort by priority</span>
+            </button>
+          </div>
+
+          <div id="task-list" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col divide-y divide-background">
+            <!-- Task 1: Pay electric bill -->
+            <div class="task-row flex items-center justify-between gap-sm py-sm px-sm rounded-sm first:pt-sm last:pb-sm hover:bg-background/40 cursor-pointer" data-task="Pay electric bill">
+              <div class="flex items-start gap-md min-w-0 flex-1">
+                <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                  <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Pay electric bill as done">
+                  <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                    <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                  </span>
+                </label>
+                <div class="flex flex-col items-start gap-xs min-w-0">
+                  <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                    Pay electric bill
+                  </span>
+                  <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-xs font-small text-small text-ink-secondary">
+                    <i class="ph-duotone ph-currency-dollar text-sm text-primary" aria-hidden="true"></i>
+                    <span data-design-text-token="small">Money</span>
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <span class="w-2 h-2 rounded-full bg-cream" title="High priority" aria-label="High priority"></span>
+                <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50" aria-hidden="true"></i>
+              </div>
+            </div>
+
+            <!-- Task 2: Water the garden (selected for right detail panel) -->
+            <div class="task-row flex items-center justify-between gap-sm py-sm px-sm rounded-sm bg-background/70 cursor-pointer" data-task="Water the garden" aria-selected="true">
+              <div class="flex items-start gap-md min-w-0 flex-1">
+                <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                  <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Water the garden as done">
+                  <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                    <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                  </span>
+                </label>
+                <div class="flex flex-col items-start gap-xs min-w-0">
+                  <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                    Water the garden
+                  </span>
+                  <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-xs font-small text-small text-ink-secondary">
+                    <i class="ph-duotone ph-house text-sm text-primary" aria-hidden="true"></i>
+                    <span data-design-text-token="small">Home</span>
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50" aria-hidden="true"></i>
+              </div>
+            </div>
+
+            <!-- Task 3: Call Mom -->
+            <div class="task-row flex items-center justify-between gap-sm py-sm px-sm rounded-sm hover:bg-background/40 cursor-pointer" data-task="Call Mom">
+              <div class="flex items-start gap-md min-w-0 flex-1">
+                <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                  <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Call Mom as done">
+                  <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                    <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                  </span>
+                </label>
+                <div class="flex flex-col items-start gap-xs min-w-0">
+                  <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                    Call Mom
+                  </span>
+                  <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-xs font-small text-small text-ink-secondary">
+                    <i class="ph-duotone ph-users text-sm text-primary" aria-hidden="true"></i>
+                    <span data-design-text-token="small">People</span>
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary tabular-nums">
+                  6:30 PM
+                </span>
+                <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50" aria-hidden="true"></i>
+              </div>
+            </div>
+
+            <!-- Task 4: Stretch for 10 minutes -->
+            <div class="task-row flex items-center justify-between gap-sm py-sm px-sm rounded-sm hover:bg-background/40 cursor-pointer" data-task="Stretch for 10 minutes">
+              <div class="flex items-start gap-md min-w-0 flex-1">
+                <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                  <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Stretch for 10 minutes as done">
+                  <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                    <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                  </span>
+                </label>
+                <div class="flex flex-col items-start gap-xs min-w-0">
+                  <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                    Stretch for 10 minutes
+                  </span>
+                  <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-xs font-small text-small text-ink-secondary">
+                    <i class="ph-duotone ph-heart text-sm text-primary" aria-hidden="true"></i>
+                    <span data-design-text-token="small">Health</span>
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50" aria-hidden="true"></i>
+              </div>
+            </div>
+
+            <!-- Task 5: Pick up prescriptions -->
+            <div class="task-row flex items-center justify-between gap-sm py-sm px-sm rounded-sm hover:bg-background/40 cursor-pointer" data-task="Pick up prescriptions">
+              <div class="flex items-start gap-md min-w-0 flex-1">
+                <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                  <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Pick up prescriptions as done">
+                  <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                    <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                  </span>
+                </label>
+                <div class="flex flex-col items-start gap-xs min-w-0">
+                  <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                    Pick up prescriptions
+                  </span>
+                  <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-xs font-small text-small text-ink-secondary">
+                    <i class="ph-duotone ph-bag text-sm text-primary" aria-hidden="true"></i>
+                    <span data-design-text-token="small">Errands</span>
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50" aria-hidden="true"></i>
+              </div>
+            </div>
+
+            <!-- Task 6: Return library books (from Thursday) -->
+            <div class="task-row flex items-center justify-between gap-sm py-sm px-sm rounded-sm hover:bg-background/40 cursor-pointer" data-task="Return library books">
+              <div class="flex items-start gap-md min-w-0 flex-1">
+                <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                  <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Return library books as done">
+                  <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                    <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                  </span>
+                </label>
+                <div class="flex flex-col items-start gap-xs min-w-0">
+                  <span data-design-text-token="body" class="task-title font-body text-body text-ink">
+                    Return library books
+                  </span>
+                  <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-xs font-small text-small text-ink-secondary">
+                    <i class="ph-duotone ph-bag text-sm text-primary" aria-hidden="true"></i>
+                    <span data-design-text-token="small">Errands</span>
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary">
+                  from Thursday
+                </span>
+                <i class="ph-light ph-dots-six-vertical text-lg text-ink-secondary/50" aria-hidden="true"></i>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Mid-list affirmation card -->
+        <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="bg-cream text-cream-text rounded-lg p-md flex items-center gap-sm border-l-4 border-cream-text">
+          <i class="ph-light ph-leaf text-xl text-cream-text shrink-0" aria-hidden="true"></i>
+          <p data-design-text-token="body" class="font-body text-body text-cream-text text-pretty">
+            You&#39;re making steady progress today.
+          </p>
+        </article>
+
+        <!-- Completed section -->
+        <section aria-label="Completed tasks" class="flex flex-col gap-sm pt-sm">
+          <h2 data-design-text-token="heading" class="font-heading text-heading text-ink-secondary px-xs">
+            Completed
+          </h2>
+          <div class="bg-surface rounded-lg p-md flex flex-col divide-y divide-background">
+            <div class="flex items-center gap-md py-sm first:pt-0 last:pb-0">
+              <label data-component-id="checkbox-checked" data-component-type="checkbox" data-component-variant="checked" class="inline-flex items-center gap-md cursor-pointer">
+                <input type="checkbox" checked class="sr-only peer" aria-label="Make the bed completed">
+                <span class="w-6 h-6 rounded-full bg-primary border-2 border-primary flex items-center justify-center text-on-primary">
+                  <i class="ph-bold ph-check text-xs" aria-hidden="true"></i>
+                </span>
+                <span data-design-text-token="body" class="font-body text-body text-ink-secondary">
+                  Make the bed
+                </span>
+              </label>
+            </div>
+
+            <div class="flex items-center gap-md py-sm first:pt-0 last:pb-0">
+              <label data-component-id="checkbox-checked" data-component-type="checkbox" data-component-variant="checked" class="inline-flex items-center gap-md cursor-pointer">
+                <input type="checkbox" checked class="sr-only peer" aria-label="Take vitamins completed">
+                <span class="w-6 h-6 rounded-full bg-primary border-2 border-primary flex items-center justify-center text-on-primary">
+                  <i class="ph-bold ph-check text-xs" aria-hidden="true"></i>
+                </span>
+                <span data-design-text-token="body" class="font-body text-body text-ink-secondary">
+                  Take vitamins
+                </span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Right detail panel (400px, white) -->
+    <aside aria-label="Task details" class="w-full lg:shrink-0 bg-surface border-t lg:border-t-0 lg:border-l border-background p-lg flex flex-col justify-between gap-lg" style="max-width: 400px;">
+      <div class="flex flex-col gap-lg">
+        <!-- Panel header -->
+        <div class="flex items-center justify-between gap-sm">
+          <span data-design-text-token="small" class="font-small text-small text-ink-secondary">
+            Task details
+          </span>
+          <div class="flex items-center gap-xs">
+            <button type="button" aria-label="Task options" class="p-xs rounded-sm text-ink-secondary hover:text-ink hover:bg-background transition-colors duration-200">
+              <i class="ph-light ph-dots-three text-lg" aria-hidden="true"></i>
+            </button>
+            <button type="button" aria-label="Close details" class="p-xs rounded-sm text-ink-secondary hover:text-ink hover:bg-background transition-colors duration-200">
+              <i class="ph-light ph-x text-lg" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Selected task title with checkbox -->
+        <div class="flex items-start gap-md">
+          <label class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+            <input type="checkbox" class="sr-only peer" aria-label="Mark Water the garden as done">
+            <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary peer-checked:[&amp;_i]:opacity-100 text-on-primary">
+              <i class="ph-bold ph-check text-xs opacity-0" aria-hidden="true"></i>
+            </span>
+          </label>
+          <h2 id="detail-title" data-design-text-token="title" class="font-title text-title text-ink text-balance">
+            Water the garden
+          </h2>
+        </div>
+
+        <!-- Field rows (matching mobile Task Detail) -->
+        <dl class="flex flex-col divide-y divide-background border-t border-b border-background">
+          <div class="flex items-center justify-between gap-sm py-sm">
+            <dt class="inline-flex items-center gap-sm font-small text-small text-ink-secondary">
+              <i class="ph-light ph-folder-simple text-lg" aria-hidden="true"></i>
+              <span data-design-text-token="small">Category</span>
+            </dt>
+            <dd>
+              <span class="inline-flex items-center gap-xs bg-background text-primary-text rounded-sm px-sm py-xs font-small text-small">
+                <i class="ph-duotone ph-house text-sm text-primary" aria-hidden="true"></i>
+                <span data-design-text-token="small">Home</span>
+              </span>
+            </dd>
+          </div>
+
+          <div class="flex items-center justify-between gap-sm py-sm">
+            <dt class="inline-flex items-center gap-sm font-small text-small text-ink-secondary">
+              <i class="ph-light ph-tag text-lg" aria-hidden="true"></i>
+              <span data-design-text-token="small">Tags</span>
+            </dt>
+            <dd class="flex items-center gap-xs">
+              <span class="inline-flex items-center bg-background text-ink-secondary rounded-sm px-sm py-xs font-small text-small">
+                <span data-design-text-token="small">outdoors</span>
+              </span>
+              <span class="inline-flex items-center bg-background text-ink-secondary rounded-sm px-sm py-xs font-small text-small">
+                <span data-design-text-token="small">morning</span>
+              </span>
+            </dd>
+          </div>
+
+          <div class="flex items-center justify-between gap-sm py-sm">
+            <dt class="inline-flex items-center gap-sm font-small text-small text-ink-secondary">
+              <i class="ph-light ph-flag text-lg" aria-hidden="true"></i>
+              <span data-design-text-token="small">Priority</span>
+            </dt>
+            <dd>
+              <div role="group" aria-label="Priority" class="inline-flex items-center bg-background rounded-sm p-xs gap-xs">
+                <button type="button" class="px-xs py-xs rounded-sm font-small text-small text-ink-secondary hover:text-ink">
+                  <span data-design-text-token="small">High</span>
+                </button>
+                <button type="button" aria-pressed="true" class="px-xs py-xs rounded-sm font-small text-small bg-surface text-ink shadow-sm">
+                  <span data-design-text-token="small">Medium</span>
+                </button>
+                <button type="button" class="px-xs py-xs rounded-sm font-small text-small text-ink-secondary hover:text-ink">
+                  <span data-design-text-token="small">Low</span>
+                </button>
+              </div>
+            </dd>
+          </div>
+
+          <div class="flex items-center justify-between gap-sm py-sm">
+            <dt class="inline-flex items-center gap-sm font-small text-small text-ink-secondary">
+              <i class="ph-light ph-sun text-lg" aria-hidden="true"></i>
+              <span data-design-text-token="small">Due</span>
+            </dt>
+            <dd class="flex items-center gap-sm">
+              <span data-design-text-token="small" class="font-small text-small text-ink">Today</span>
+              <button type="button" class="font-small text-small text-primary-text hover:text-ink">
+                <span data-design-text-token="small">Add a time</span>
+              </button>
+            </dd>
+          </div>
+
+          <div class="flex items-center justify-between gap-sm py-sm">
+            <dt class="inline-flex items-center gap-sm font-small text-small text-ink-secondary">
+              <i class="ph-light ph-arrows-clockwise text-lg" aria-hidden="true"></i>
+              <span data-design-text-token="small">Repeat</span>
+            </dt>
+            <dd data-design-text-token="small" class="font-small text-small text-ink">
+              Every 2 days
+            </dd>
+          </div>
+
+          <div class="flex items-center justify-between gap-sm py-sm">
+            <dt class="inline-flex items-center gap-sm font-small text-small text-ink-secondary">
+              <i class="ph-light ph-target text-lg" aria-hidden="true"></i>
+              <span data-design-text-token="small">Goal</span>
+            </dt>
+            <dd class="flex items-center gap-sm">
+              <span data-design-text-token="small" class="font-small text-small text-ink-secondary">None</span>
+              <button type="button" class="font-small text-small text-primary-text hover:text-ink">
+                <span data-design-text-token="small">Add to a goal</span>
+              </button>
+            </dd>
+          </div>
+        </dl>
+
+        <!-- Branches -->
+        <section aria-label="Branches" class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <h3 data-design-text-token="label" class="font-label text-label text-ink">
+              Branches
+            </h3>
+            <span data-design-text-token="small" class="font-small text-small text-ink-secondary tabular-nums">
+              0 of 2
+            </span>
+          </div>
+          <ul class="flex flex-col gap-sm">
+            <li class="flex items-center gap-sm">
+              <label class="inline-flex items-center gap-sm cursor-pointer">
+                <input type="checkbox" class="sr-only peer">
+                <span class="w-5 h-5 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary peer-checked:[&amp;_i]:opacity-100 text-on-primary">
+                  <i class="ph-bold ph-check text-xs opacity-0" aria-hidden="true"></i>
+                </span>
+                <span data-design-text-token="small" class="font-small text-small text-ink">
+                  Check tomato beds
+                </span>
+              </label>
+            </li>
+            <li class="flex items-center gap-sm">
+              <label class="inline-flex items-center gap-sm cursor-pointer">
+                <input type="checkbox" class="sr-only peer">
+                <span class="w-5 h-5 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary peer-checked:[&amp;_i]:opacity-100 text-on-primary">
+                  <i class="ph-bold ph-check text-xs opacity-0" aria-hidden="true"></i>
+                </span>
+                <span data-design-text-token="small" class="font-small text-small text-ink">
+                  Water porch ferns
+                </span>
+              </label>
+            </li>
+          </ul>
+          <button type="button" class="inline-flex items-center gap-xs self-start pt-xs font-small text-small text-primary-text hover:text-ink transition-colors duration-200">
+            <i class="ph-light ph-plus text-sm" aria-hidden="true"></i>
+            <span data-design-text-token="small">Add a step</span>
+          </button>
+        </section>
+
+        <!-- Notes -->
+        <section aria-label="Notes" class="flex flex-col gap-xs">
+          <h3 data-design-text-token="label" class="font-label text-label text-ink">
+            Notes
+          </h3>
+          <p data-design-text-token="small" class="font-small text-small text-ink-secondary bg-background/60 rounded-sm p-sm text-pretty">
+            Check soil moisture around the basil before soaking the raised bed.
+          </p>
+        </section>
+
+        <!-- Attachments -->
+        <section aria-label="Attachments" class="flex flex-col gap-xs">
+          <h3 data-design-text-token="label" class="font-label text-label text-ink">
+            Attachments
+          </h3>
+          <button type="button" aria-label="Add attachment" class="w-16 h-16 rounded-sm border border-dashed border-primary/60 bg-background/50 flex flex-col items-center justify-center gap-xs text-primary-text hover:bg-background transition-colors duration-200">
+            <i class="ph-light ph-plus text-lg" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Add</span>
+          </button>
+        </section>
+
+        <!-- Conversation -->
+        <section aria-label="Conversation" class="flex flex-col gap-xs">
+          <h3 data-design-text-token="label" class="font-label text-label text-ink">
+            Conversation
+          </h3>
+          <form class="flex items-center gap-xs" onsubmit="return false;">
+            <input type="text" placeholder="Write a note to yourself..." aria-label="Write a note to yourself" class="flex-1 rounded-sm border-primary-tint bg-background/40 text-ink placeholder:text-ink-secondary/70 px-sm py-xs font-small text-small focus:border-primary focus:ring-primary">
+            <button type="submit" aria-label="Send note" class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-primary text-on-primary hover:opacity-90 transition-opacity duration-200 shrink-0">
+              <i class="ph-light ph-paper-plane-right text-base" aria-hidden="true"></i>
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Bottom actions (matching mobile Tomorrow / On Hold) -->
+      <footer class="grid grid-cols-2 gap-sm pt-md border-t border-background">
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center bg-surface border border-primary/60 text-ink rounded-sm px-sm py-sm font-label text-label hover:bg-background transition-colors duration-200">
+          <span data-design-text-token="label">Tomorrow</span>
+        </button>
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center bg-primary text-on-primary rounded-sm px-sm py-sm font-label text-label hover:opacity-90 transition-opacity duration-200">
+          <span data-design-text-token="label">On Hold</span>
+        </button>
+      </footer>
+    </aside>
+
+  </div>
+
+  <script>
+    (function () {
+      const checkboxes = document.querySelectorAll('.task-checkbox');
+      const progressRing = document.getElementById('progress-ring');
+      const progressRatio = document.getElementById('progress-ratio');
+      const progressCopy = document.getElementById('progress-copy');
+      const circumference = 125.66;
+      const baseDone = 3;
+      const totalTasks = 7;
+
+      function updateProgress() {
+        let checkedOpen = 0;
+        checkboxes.forEach((cb) => {
+          const row = cb.closest('.task-row');
+          const title = row ? row.querySelector('.task-title') : null;
+          if (cb.checked) {
+            checkedOpen += 1;
+            if (title) title.classList.add('text-ink-secondary');
+          } else {
+            if (title) title.classList.remove('text-ink-secondary');
+          }
+        });
+        const done = Math.min(baseDone + checkedOpen, totalTasks);
+        const offset = circumference - (done / totalTasks) * circumference;
+        if (progressRing) progressRing.style.strokeDashoffset = offset.toFixed(2);
+        if (progressRatio) progressRatio.textContent = done + '/' + totalTasks;
+        if (progressCopy) progressCopy.textContent = done + " of " + totalTasks + " done";
+      }
+
+      checkboxes.forEach((cb) => cb.addEventListener('change', updateProgress));
+
+      const detailTitle = document.getElementById('detail-title');
+      document.querySelectorAll('.task-row').forEach((row) => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('label')) return;
+          document.querySelectorAll('.task-row').forEach((r) => {
+            r.classList.remove('bg-background/70');
+            r.removeAttribute('aria-selected');
+          });
+          row.classList.add('bg-background/70');
+          row.setAttribute('aria-selected', 'true');
+          if (detailTitle && row.dataset.task) {
+            detailTitle.textContent = row.dataset.task;
+          }
+        });
+      });
+
+      const sortBtn = document.getElementById('sort-toggle-btn');
+      const sortStatus = document.getElementById('sort-status');
+      let sortedByPriority = false;
+      if (sortBtn && sortStatus) {
+        sortBtn.addEventListener('click', () => {
+          sortedByPriority = !sortedByPriority;
+          sortStatus.textContent = sortedByPriority ? 'Sorted by priority' : 'Sorted by routine';
+          sortBtn.querySelector('span').textContent = sortedByPriority ? 'Sort by routine' : 'Sort by priority';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
