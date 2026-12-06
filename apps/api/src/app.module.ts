@@ -9,6 +9,8 @@ import { EventsModule } from './events/events.module.js';
 import { HealthController } from './health/health.controller.js';
 import { HouseholdsModule } from './households/households.module.js';
 import { InvitesModule } from './invites/invites.module.js';
+import { MailModule } from './mail/mail.module.js';
+import { ServerModule } from './server-settings/server.module.js';
 import { SetupModule } from './setup/setup.module.js';
 
 // In production the API also serves the built web app from the same origin,
@@ -27,7 +29,9 @@ const webApp = hasWebBuild()
     TypeOrmModule.forRoot(dataSourceOptions),
     // Limits are set per route with @Throttle (sign-in and setup).
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+    MailModule,
     AuthModule,
+    ServerModule,
     SetupModule,
     HouseholdsModule,
     InvitesModule,

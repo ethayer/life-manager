@@ -115,8 +115,7 @@ export function PeopleCard() {
         {(canInvite || canAddHousehold) && (
           <Stack
             direction="row"
-            spacing={1}
-            sx={{ mt: 2, ml: -1.5, flexWrap: 'wrap' }}
+            sx={{ mt: 2, ml: -1.5, gap: 1, flexWrap: 'wrap' }}
           >
             {canInvite && (
               <Button

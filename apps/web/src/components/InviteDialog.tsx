@@ -1,6 +1,8 @@
 import {
   Alert,
   Button,
+  Checkbox,
+  FormControlLabel,
   Dialog,
   DialogActions,
   DialogContent,
@@ -21,6 +23,7 @@ import {
 } from '@sage/shared';
 import { useState } from 'react';
 import { api } from '../lib/api';
+import { useAppConfig } from '../lib/appConfig';
 import { useSubmit } from '../lib/useForm';
 
 const inviteLink = (token: string) =>
@@ -46,6 +49,9 @@ export function InviteDialog({
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<HouseholdRole>('member');
+  const emailEnabled = useAppConfig()?.emailEnabled ?? false;
+  const [sendEmail, setSendEmail] = useState(true);
+  const [emailedTo, setEmailedTo] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -54,6 +60,8 @@ export function InviteDialog({
     setEmail('');
     setRole('member');
     setLink(null);
+    setEmailedTo(null);
+    setSendEmail(true);
     setCopied(false);
   };
   const close = () => {
@@ -67,9 +75,11 @@ export function InviteDialog({
       displayName,
       email,
       householdRole: role,
+      sendEmail: emailEnabled && sendEmail && email.trim() !== '',
     };
     const created = await api<CreatedInvite>('/invites', { body });
     setLink(inviteLink(created.token));
+    setEmailedTo(created.emailed ? created.email : null);
     onCreated();
   });
 
@@ -91,9 +101,15 @@ export function InviteDialog({
         <>
           <DialogContent>
             <Stack spacing={2}>
+              {emailedTo && (
+                <Alert severity="success">Emailed to {emailedTo}.</Alert>
+              )}
               <Typography color="text.secondary">
-                Send this link however you like. It works once and lasts{' '}
-                {INVITE_DAYS} days. You won’t see it again after closing this.
+                {emailedTo
+                  ? 'You can also send the link yourself.'
+                  : 'Send this link however you like.'}{' '}
+                It works once and lasts {INVITE_DAYS} days. You won’t see it
+                again after closing this.
               </Typography>
               <TextField
                 value={link}
@@ -151,6 +167,17 @@ export function InviteDialog({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
+              {emailEnabled && email.trim() !== '' && (
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={sendEmail}
+                      onChange={(e) => setSendEmail(e.target.checked)}
+                    />
+                  }
+                  label="Email the link to them"
+                />
+              )}
               {!newHousehold && (
                 <TextField
                   select

@@ -21,7 +21,29 @@ export const config = {
   version: process.env.APP_VERSION ?? 'dev',
   /** One-time code for first-run setup. If unset, one is printed to the log. */
   setupCode: process.env.SETUP_CODE?.trim() || null,
+  /**
+   * The address people use, such as https://sage.thayer.io. Links in emails
+   * are built from it (never from the request's Host header).
+   */
+  publicUrl: process.env.PUBLIC_URL?.trim().replace(/\/+$/, '') || null,
+  /** Outgoing email. Email features stay off until SMTP_HOST and PUBLIC_URL are set. */
+  smtp: smtpFromEnv(),
 };
+
+function smtpFromEnv() {
+  const host = process.env.SMTP_HOST?.trim();
+  if (!host) return null;
+  const port = Number(process.env.SMTP_PORT ?? 587);
+  return {
+    host,
+    port,
+    /** true = TLS from the start (port 465); false = STARTTLS when offered. */
+    secure: (process.env.SMTP_SECURE ?? String(port === 465)) === 'true',
+    user: process.env.SMTP_USER?.trim() || null,
+    password: process.env.SMTP_PASSWORD ?? null,
+    from: process.env.MAIL_FROM?.trim() || `Sage <no-reply@${host}>`,
+  };
+}
 
 export const hasWebBuild = () =>
   existsSync(resolve(config.webDistDir, 'index.html'));

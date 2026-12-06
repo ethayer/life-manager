@@ -2,7 +2,9 @@ import { Alert, Box, Button, CircularProgress } from '@mui/material';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { useSession } from './lib/session';
+import { EmailSignInScreen } from './screens/EmailSignInScreen';
 import { JoinScreen } from './screens/JoinScreen';
+import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
 import { PlaceholderScreen } from './screens/PlaceholderScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { SetupScreen } from './screens/SetupScreen';
@@ -13,11 +15,13 @@ export function App() {
   const { state, retry } = useSession();
   const { pathname } = useLocation();
 
-  // Invitation links open the Join screen whether or not anyone is signed in.
-  if (pathname.startsWith('/invite/')) {
+  // Links from invitations and emails work whether or not anyone is signed in.
+  if (/^\/(invite\/|email-sign-in|reset-password)/.test(pathname)) {
     return (
       <Routes>
         <Route path="/invite/:token" element={<JoinScreen />} />
+        <Route path="/email-sign-in" element={<EmailSignInScreen />} />
+        <Route path="/reset-password" element={<ResetPasswordScreen />} />
       </Routes>
     );
   }

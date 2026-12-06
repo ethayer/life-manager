@@ -16,4 +16,14 @@ services:
       # One-time code for first-run setup. Leave empty and Sage prints one
       # in the log: docker compose logs sage
       SETUP_CODE: ""
+      # The address people use. Links in emails are built from it.
+      PUBLIC_URL: https://sage.example.com
+      # Outgoing email. Leave SMTP_HOST empty to keep email off.
+      SMTP_HOST: ""
+      SMTP_PORT: "587"
+      # "true" for TLS from the start (usually port 465); otherwise STARTTLS.
+      SMTP_SECURE: "false"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      MAIL_FROM: "Sage <sage@example.com>"
     restart: unless-stopped

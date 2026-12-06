@@ -63,6 +63,12 @@ Roles show as one list but come from two layers (`packages/shared/src/roles.ts`)
 
 An admin also has a household role, usually Manager of their own household. Every API route needs a session unless it's marked `@Public()`, and `@Requires(Permission.X)` checks permissions. Sessions are an httpOnly `sage_session` cookie that lasts a year; only a hash of the token is stored.
 
+## Email
+
+Email is set in the Docker env (`docker-compose.yml`), not in the app: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM`, plus `PUBLIC_URL`, which links in emails are built from. Email stays off until both `SMTP_HOST` and `PUBLIC_URL` are set; restart the container after changing them. An admin can check it with **Send a test email** in Settings.
+
+With email on, the sign-in screen offers **Email me a sign-in link** (works once, 15 minutes) and **Forgot password?** (works once, an hour; resetting signs out every other session), and invitations can be emailed. Email links carry their token after `#`, so it never reaches a server log, and requests never reveal whether an account exists.
+
 ## Docker
 
 The repo carries `docker-compose.example.yml`; each machine keeps its own `docker-compose.yml`, which git ignores.

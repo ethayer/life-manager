@@ -32,6 +32,8 @@ export const createInviteSchema = z.object({
   /** Optional, to remember who it's for and pre-fill the Join screen. */
   displayName: optionalText(displayNameSchema),
   email: optionalText(emailSchema),
+  /** Also email the link, when there's an address and email is set up. */
+  sendEmail: z.boolean().default(false),
 });
 export type CreateInvite = z.input<typeof createInviteSchema>;
 
@@ -50,6 +52,8 @@ export type InviteView = z.infer<typeof inviteViewSchema>;
 /** Returned once, when the invite is made. The token is never shown again. */
 export const createdInviteSchema = inviteViewSchema.extend({
   token: z.string(),
+  /** The link was emailed to `email`. */
+  emailed: z.boolean(),
 });
 export type CreatedInvite = z.infer<typeof createdInviteSchema>;
 

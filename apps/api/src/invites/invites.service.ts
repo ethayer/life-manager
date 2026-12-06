@@ -31,6 +31,8 @@ import type { AuthUser } from '../auth/auth-user.js';
 import { hashPassword } from '../auth/password.js';
 import { SessionsService } from '../auth/sessions.service.js';
 import { Household } from '../households/household.entity.js';
+import { MailService } from '../mail/mail.service.js';
+import { inviteMail } from '../mail/templates.js';
 import { seedUserDefaults } from '../users/user-defaults.js';
 import { User } from '../users/user.entity.js';
 import { Invite } from './invite.entity.js';
@@ -45,6 +47,7 @@ export class InvitesService {
   constructor(
     @InjectDataSource() private readonly db: DataSource,
     private readonly sessions: SessionsService,
+    private readonly mail: MailService,
   ) {}
 
   private repo(manager: EntityManager = this.db.manager) {
@@ -90,7 +93,28 @@ export class InvitesService {
       tokenHash: hash(token),
       expiresAt: new Date(Date.now() + INVITE_DAYS * 86_400_000),
     });
-    return { ...(await this.view(invite)), token };
+    const view = await this.view(invite);
+    let emailed = false;
+    if (input.sendEmail && invite.email && this.mail.enabled) {
+      const household = invite.householdId
+        ? await this.db
+            .getRepository(Household)
+            .findOneBy({ id: invite.householdId })
+        : null;
+      await this.mail
+        .send(
+          inviteMail(
+            invite.email,
+            user.displayName,
+            household?.name ?? null,
+            this.mail.link(`/invite/${token}`),
+            INVITE_DAYS,
+          ),
+        )
+        .then(() => (emailed = true))
+        .catch(() => undefined);
+    }
+    return { ...view, token, emailed };
   }
 
   /** Open invites this person can see: their household's, plus new-household ones for admins. */

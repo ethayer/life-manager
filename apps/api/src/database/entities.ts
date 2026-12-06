@@ -1,4 +1,5 @@
 import { Affirmation } from '../affirmations/affirmation.entity.js';
+import { EmailToken } from '../auth/email-token.entity.js';
 import { Session } from '../auth/session.entity.js';
 import { Attachment } from '../attachments/attachment.entity.js';
 import { Category } from '../categories/category.entity.js';
@@ -23,6 +24,7 @@ export const entities = [
   User,
   Passkey,
   Session,
+  EmailToken,
   ServerSetting,
   Invite,
   Category,

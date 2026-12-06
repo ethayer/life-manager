@@ -1,6 +1,7 @@
 import { Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import { SignOutIcon } from '@phosphor-icons/react';
-import { displayRole } from '@sage/shared';
+import { can, displayRole } from '@sage/shared';
+import { EmailCard } from '../components/EmailCard';
 import { PeopleCard } from '../components/PeopleCard';
 import { useSession, useUser } from '../lib/session';
 import { desktopTypeOverrides } from '../theme';
@@ -34,6 +35,7 @@ export function SettingsScreen() {
         </CardContent>
       </Card>
       <PeopleCard />
+      {can(user, 'server.settings') && <EmailCard />}
     </Stack>
   );
 }

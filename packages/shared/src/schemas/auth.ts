@@ -68,3 +68,25 @@ export const sessionUserSchema = z.object({
   permissions: z.array(z.string()),
 });
 export type SessionUser = z.infer<typeof sessionUserSchema>;
+
+/** What the app needs to know about the server before sign-in. */
+export const appConfigSchema = z.object({
+  /** SMTP and PUBLIC_URL are set, so email links work. */
+  emailEnabled: z.boolean(),
+});
+export type AppConfig = z.infer<typeof appConfigSchema>;
+
+/** Ask for a sign-in link or a password reset. The reply never says if the account exists. */
+export const emailRequestSchema = z.object({ email: emailSchema });
+export type EmailRequest = z.input<typeof emailRequestSchema>;
+
+export const emailLinkSignInSchema = z.object({
+  token: z.string().min(1).max(200),
+});
+export type EmailLinkSignIn = z.input<typeof emailLinkSignInSchema>;
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1).max(200),
+  password: passwordSchema,
+});
+export type ResetPassword = z.input<typeof resetPasswordSchema>;
