@@ -61,18 +61,22 @@ Roles show as one list but come from two layers (`packages/shared/src/roles.ts`)
 
 An admin also has a household role, usually Manager of their own household. Every API route needs a session unless it's marked `@Public()`, and `@Requires(Permission.X)` checks permissions. Sessions are an httpOnly `sage_session` cookie that lasts a year; only a hash of the token is stored.
 
-## Docker (home server)
+## Docker
+
+The repo carries `docker-compose.example.yml`; each machine keeps its own `docker-compose.yml`, which git ignores.
 
 ```bash
-cp .env.example .env
+cp docker-compose.example.yml docker-compose.yml
 docker compose up -d --build
 ```
 
-The container listens on `SAGE_PORT` (3000 by default). Point Nginx Proxy Manager at it with a Let's Encrypt certificate, since installing the PWA needs HTTPS. Turn off buffering for `/api/events` if live updates stall.
+The app is at http://localhost:3001. For first-run setup, get the code with `docker compose logs sage` (or set `SETUP_CODE` in your compose file). Docker and `npm run dev` share `data/`, so run one at a time.
+
+On the home server, point Nginx Proxy Manager at the host port with a Let's Encrypt certificate, since installing the PWA needs HTTPS. Turn off buffering for `/api/events` if live updates stall.
 
 Two volumes, both safe to copy while the app runs:
 
-- `SAGE_DB_DIR` → `/data/db` (SQLite in WAL mode; keep it on the SSD)
-- `SAGE_ATTACHMENTS_DIR` → `/data/attachments` (can live on a large HDD)
+- `/data/db`: SQLite in WAL mode; keep it on the SSD
+- `/data/attachments`: can live on a large HDD
 
-The container runs as `PUID:PGID`, which must own both host folders.
+The container runs as the `node` user (uid 1000), which needs write access to both host folders on Linux.

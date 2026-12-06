@@ -1,0 +1,19 @@
+# Copy to docker-compose.yml (git-ignored) and adjust for this machine:
+#   cp docker-compose.example.yml docker-compose.yml
+services:
+  sage:
+    build: .
+    ports:
+      # Host port. Photo Lab already uses 3000 on Erik's Mac.
+      - "3001:3000"
+    volumes:
+      # Database on the fast disk, attachments wherever there is room.
+      # Both can be copied while the app runs (SQLite uses WAL mode).
+      - ./data/db:/data/db
+      - ./data/attachments:/data/attachments
+    environment:
+      TZ: UTC
+      # One-time code for first-run setup. Leave empty and Sage prints one
+      # in the log: docker compose logs sage
+      SETUP_CODE: ""
+    restart: unless-stopped

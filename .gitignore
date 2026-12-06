@@ -8,3 +8,6 @@ coverage/
 !.env.example
 data/
 .DS_Store
+
+# Local Docker setup; the repo carries docker-compose.example.yml
+docker-compose.yml
