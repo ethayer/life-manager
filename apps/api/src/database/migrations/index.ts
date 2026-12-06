@@ -1,5 +1,6 @@
 import { Initial1796595078872 } from './1796595078872-Initial.js';
 import { RolesAndSessions1796596440468 } from './1796596440468-RolesAndSessions.js';
+import { Invites1796598751019 } from './1796598751019-Invites.js';
 
 /**
  * Every migration, in order. After `npm run migration:generate`, add the new
@@ -8,4 +9,5 @@ import { RolesAndSessions1796596440468 } from './1796596440468-RolesAndSessions.
 export const migrations: Function[] = [
   Initial1796595078872,
   RolesAndSessions1796596440468,
+  Invites1796598751019,
 ];

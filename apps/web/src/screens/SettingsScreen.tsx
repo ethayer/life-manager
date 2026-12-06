@@ -1,6 +1,7 @@
 import { Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import { SignOutIcon } from '@phosphor-icons/react';
 import { displayRole } from '@sage/shared';
+import { PeopleCard } from '../components/PeopleCard';
 import { useSession, useUser } from '../lib/session';
 import { desktopTypeOverrides } from '../theme';
 
@@ -32,6 +33,7 @@ export function SettingsScreen() {
           </Button>
         </CardContent>
       </Card>
+      <PeopleCard />
     </Stack>
   );
 }

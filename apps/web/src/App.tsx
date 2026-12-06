@@ -1,7 +1,8 @@
 import { Alert, Box, Button, CircularProgress } from '@mui/material';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { useSession } from './lib/session';
+import { JoinScreen } from './screens/JoinScreen';
 import { PlaceholderScreen } from './screens/PlaceholderScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { SetupScreen } from './screens/SetupScreen';
@@ -10,6 +11,16 @@ import { TodayScreen } from './screens/TodayScreen';
 
 export function App() {
   const { state, retry } = useSession();
+  const { pathname } = useLocation();
+
+  // Invitation links open the Join screen whether or not anyone is signed in.
+  if (pathname.startsWith('/invite/')) {
+    return (
+      <Routes>
+        <Route path="/invite/:token" element={<JoinScreen />} />
+      </Routes>
+    );
+  }
 
   switch (state.status) {
     case 'loading':

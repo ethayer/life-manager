@@ -4,6 +4,7 @@ import { Attachment } from '../attachments/attachment.entity.js';
 import { Category } from '../categories/category.entity.js';
 import { Message } from '../conversations/message.entity.js';
 import { Goal } from '../goals/goal.entity.js';
+import { Invite } from '../invites/invite.entity.js';
 import { Household } from '../households/household.entity.js';
 import { ServerSetting } from '../server-settings/server-setting.entity.js';
 import { Tag } from '../tags/tag.entity.js';
@@ -23,6 +24,7 @@ export const entities = [
   Passkey,
   Session,
   ServerSetting,
+  Invite,
   Category,
   Tag,
   Goal,

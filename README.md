@@ -51,6 +51,8 @@ Then add the new class to `apps/api/src/database/migrations/index.ts`. A test fa
 
 On a server with no users, the app shows a setup screen. It asks for the one-time setup code, which is `SETUP_CODE` from `.env`, or printed in the log (`docker compose logs sage`) when that's empty. Setup creates the first household and its admin, copies in the default categories and affirmations, and signs you in. After that, setup is closed for good. Sign-up is by invitation only.
 
+Everyone after that joins by invitation (Settings → People). A Manager can invite someone into their household as a Member or Manager; an Admin can also invite a new household, which the person who joins then manages. Each invitation is a link to copy and send, at `/invite/<token>`. It works once, lasts 7 days, can be withdrawn, and only its hash is stored.
+
 Roles show as one list but come from two layers (`packages/shared/src/roles.ts`):
 
 | Role | Where it lives | Can do |

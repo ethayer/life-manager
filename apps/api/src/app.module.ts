@@ -7,6 +7,8 @@ import { config, hasWebBuild } from './config.js';
 import { dataSourceOptions } from './database/data-source.js';
 import { EventsModule } from './events/events.module.js';
 import { HealthController } from './health/health.controller.js';
+import { HouseholdsModule } from './households/households.module.js';
+import { InvitesModule } from './invites/invites.module.js';
 import { SetupModule } from './setup/setup.module.js';
 
 // In production the API also serves the built web app from the same origin,
@@ -27,6 +29,8 @@ const webApp = hasWebBuild()
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     AuthModule,
     SetupModule,
+    HouseholdsModule,
+    InvitesModule,
     EventsModule,
     ...webApp,
   ],
