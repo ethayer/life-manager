@@ -1,2 +1,5 @@
 export * from './vocabulary.js';
+export * from './roles.js';
 export * from './events.js';
+export * from './defaults.js';
+export * from './schemas/index.js';

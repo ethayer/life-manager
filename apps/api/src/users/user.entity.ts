@@ -1,4 +1,13 @@
-import { THEME_NAMES, ThemeName, USER_ROLES, UserRole } from '@sage/shared';
+import {
+  HOUSEHOLD_ROLES,
+  HouseholdRole,
+  SERVER_ROLES,
+  type ServerRole,
+  THEME_NAMES,
+  ThemeName,
+  USER_KINDS,
+  UserKind,
+} from '@sage/shared';
 import {
   Column,
   Entity,
@@ -31,8 +40,20 @@ export class User extends BaseEntity {
   @Column('varchar', { nullable: true })
   passwordHash: string | null;
 
-  @Column('simple-enum', { enum: USER_ROLES, default: UserRole.Adult })
-  role: UserRole;
+  /** Server-wide role; empty for everyone but the people who run the server. */
+  @Column('simple-enum', { enum: SERVER_ROLES, nullable: true })
+  serverRole: ServerRole | null;
+
+  /** Role inside their household. */
+  @Column('simple-enum', {
+    enum: HOUSEHOLD_ROLES,
+    default: HouseholdRole.Member,
+  })
+  householdRole: HouseholdRole;
+
+  /** Adult or child: changes wording, not permissions. */
+  @Column('simple-enum', { enum: USER_KINDS, default: UserKind.Adult })
+  kind: UserKind;
 
   @Column('varchar', { nullable: true })
   totpSecret: string | null;

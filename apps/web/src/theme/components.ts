@@ -29,7 +29,20 @@ export function components(s: Scheme): Components<Theme> {
     },
     MuiButton: {
       defaultProps: { disableElevation: true },
-      styleOverrides: { root: { borderRadius: 12, padding: '10px 20px' } },
+      styleOverrides: {
+        root: { borderRadius: 12, padding: '10px 20px' },
+      },
+      // Sage fails contrast as text, so text and outlined buttons use its text shade.
+      variants: [
+        {
+          props: { variant: 'text', color: 'primary' },
+          style: { color: s.primaryText },
+        },
+        {
+          props: { variant: 'outlined', color: 'primary' },
+          style: { color: s.primaryText },
+        },
+      ],
     },
     MuiFab: {
       styleOverrides: {

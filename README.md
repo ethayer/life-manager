@@ -47,6 +47,20 @@ npm run migration:generate -w @sage/api -- src/database/migrations/AddSomething
 
 Then add the new class to `apps/api/src/database/migrations/index.ts`. A test fails if a migration isn't listed there, or if the migrations and entities don't match.
 
+## First run, sign-in and roles
+
+On a server with no users, the app shows a setup screen. It asks for the one-time setup code, which is `SETUP_CODE` from `.env`, or printed in the log (`docker compose logs sage`) when that's empty. Setup creates the first household and its admin, copies in the default categories and affirmations, and signs you in. After that, setup is closed for good. Sign-up is by invitation only.
+
+Roles show as one list but come from two layers (`packages/shared/src/roles.ts`):
+
+| Role | Where it lives | Can do |
+| --- | --- | --- |
+| Admin | `users.server_role` | Server settings, all households, and read any household's data |
+| Manager | `users.household_role` | Household settings and members, plus their own work |
+| Member | `users.household_role` | Their own tasks, goals, lists and settings |
+
+An admin also has a household role, usually Manager of their own household. Every API route needs a session unless it's marked `@Public()`, and `@Requires(Permission.X)` checks permissions. Sessions are an httpOnly `sage_session` cookie that lasts a year; only a hash of the token is stored.
+
 ## Docker (home server)
 
 ```bash

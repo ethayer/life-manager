@@ -49,12 +49,13 @@ export const GoalStatus = {
 export type GoalStatus = (typeof GoalStatus)[keyof typeof GoalStatus];
 export const GOAL_STATUSES = values(GoalStatus);
 
-export const UserRole = {
+/** Adult or child: changes wording in the app, not permissions. */
+export const UserKind = {
   Adult: 'adult',
   Child: 'child',
 } as const;
-export type UserRole = (typeof UserRole)[keyof typeof UserRole];
-export const USER_ROLES = values(UserRole);
+export type UserKind = (typeof UserKind)[keyof typeof UserKind];
+export const USER_KINDS = values(UserKind);
 
 /** Phase 2: asking another household member to take on a task. */
 export const TaskRequestStatus = {

@@ -11,6 +11,8 @@ services:
     environment:
       TZ: ${TZ:-UTC}
       APP_VERSION: ${APP_VERSION:-dev}
+      # One-time code for first-run setup. Leave empty to have one printed in the log.
+      SETUP_CODE: ${SETUP_CODE:-}
     volumes:
       # Database on the fast disk, attachments wherever there is room.
       # Both can be copied while the app runs (SQLite uses WAL mode).
