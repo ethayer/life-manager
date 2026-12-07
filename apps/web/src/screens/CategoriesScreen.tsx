@@ -102,14 +102,28 @@ function RowText({ name, summary }: { name: string; summary: string }) {
   );
 }
 
-/** One row while editing: options and a handle to drag it into place. */
-function SortableRow({
+/** Room for the caret, or the ⋯ and drag handle, so rows never change size. */
+const TRAILING_WIDTH = 72;
+const trailingButtonSx = { width: 32, height: 32, p: 0 } as const;
+
+/**
+ * One category row, the same in both modes so nothing moves when Edit is
+ * turned on: it opens the category normally, and while editing swaps the
+ * caret for its options and a handle to drag it into place.
+ */
+function CategoryListRow({
   category,
   summary,
+  editing,
+  selected,
+  onOpen,
   onMore,
 }: {
   category: CategoryRow;
   summary: string;
+  editing: boolean;
+  selected: boolean;
+  onOpen: () => void;
   onMore: (anchor: HTMLElement) => void;
 }) {
   const {
@@ -120,45 +134,100 @@ function SortableRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: category.id });
+  } = useSortable({ id: category.id, disabled: !editing });
   return (
     <Box
       ref={setNodeRef}
       sx={{
         ...rowSx,
-        py: 1,
+        my: 0.25,
         position: 'relative',
-        bgcolor: 'background.paper',
+        bgcolor: isDragging
+          ? 'background.paper'
+          : selected
+            ? 'rgba(231, 239, 226, 0.6)'
+            : 'transparent',
         zIndex: isDragging ? 1 : 'auto',
         boxShadow: isDragging ? '0 8px 24px rgba(31, 42, 31, 0.12)' : 'none',
+        ...(!editing && {
+          cursor: 'pointer',
+          '&:hover': { bgcolor: 'rgba(231, 239, 226, 0.4)' },
+          '&:hover .caret': { color: 'text.secondary' },
+        }),
       }}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
-      <IconCircle icon={category.icon} />
-      <RowText name={category.name} summary={summary} />
-      <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>
-        <IconButton
-          size="small"
-          aria-label={`More options for ${category.name}`}
-          onClick={(e) => onMore(e.currentTarget)}
-          sx={{ color: 'text.secondary' }}
-        >
-          <DotsThreeIcon size={20} weight="bold" />
-        </IconButton>
-        <IconButton
-          size="small"
-          ref={setActivatorNodeRef}
-          aria-label={`Reorder ${category.name}`}
-          {...attributes}
-          {...listeners}
-          sx={{
-            color: 'rgba(91, 102, 91, 0.5)',
-            cursor: isDragging ? 'grabbing' : 'grab',
-            touchAction: 'none',
-          }}
-        >
-          <DotsSixVerticalIcon size={20} weight="light" />
-        </IconButton>
+      <ButtonBase
+        onClick={onOpen}
+        disabled={editing}
+        aria-current={selected ? 'true' : undefined}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'flex-start',
+          gap: 2,
+          flex: 1,
+          minWidth: 0,
+          textAlign: 'left',
+          borderRadius: 1,
+          // The whole row is the target; the trailing buttons sit above it.
+          '&::after': editing
+            ? undefined
+            : { content: '""', position: 'absolute', inset: 0 },
+        }}
+      >
+        <IconCircle icon={category.icon} />
+        <RowText name={category.name} summary={summary} />
+      </ButtonBase>
+      <Stack
+        direction="row"
+        spacing={0.5}
+        sx={{
+          width: TRAILING_WIDTH,
+          height: 32,
+          flexShrink: 0,
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+          position: 'relative',
+        }}
+      >
+        {editing ? (
+          <>
+            <IconButton
+              aria-label={`More options for ${category.name}`}
+              onClick={(e) => onMore(e.currentTarget)}
+              sx={{ ...trailingButtonSx, color: 'text.secondary' }}
+            >
+              <DotsThreeIcon size={20} weight="bold" />
+            </IconButton>
+            <IconButton
+              ref={setActivatorNodeRef}
+              aria-label={`Reorder ${category.name}`}
+              {...attributes}
+              {...listeners}
+              sx={{
+                ...trailingButtonSx,
+                color: 'rgba(91, 102, 91, 0.5)',
+                cursor: isDragging ? 'grabbing' : 'grab',
+                touchAction: 'none',
+              }}
+            >
+              <DotsSixVerticalIcon size={20} weight="light" />
+            </IconButton>
+          </>
+        ) : (
+          <Box
+            className="caret"
+            sx={{
+              ...trailingButtonSx,
+              color: 'rgba(91, 102, 91, 0.5)',
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
+            <CaretRightIcon size={18} weight="light" />
+          </Box>
+        )}
       </Stack>
     </Box>
   );
@@ -307,7 +376,7 @@ export function CategoriesScreen() {
         aria-label={editing ? 'Edit categories' : 'Your categories'}
         spacing={1}
       >
-        {list.length > 0 && editing && (
+        {list.length > 0 && (
           <ListCard>
             <DndContext
               sensors={sensors}
@@ -319,45 +388,18 @@ export function CategoriesScreen() {
                 strategy={verticalListSortingStrategy}
               >
                 {list.map((c) => (
-                  <SortableRow
+                  <CategoryListRow
                     key={c.id}
                     category={c}
                     summary={summaryText(c.id)}
+                    editing={editing}
+                    selected={desktop && !editing && selected === c.id}
+                    onOpen={() => open(c)}
                     onMore={(anchor) => setMenu({ category: c, anchor })}
                   />
                 ))}
               </SortableContext>
             </DndContext>
-          </ListCard>
-        )}
-        {list.length > 0 && !editing && (
-          <ListCard>
-            {list.map((c) => (
-              <ButtonBase
-                key={c.id}
-                onClick={() => open(c)}
-                aria-current={selected === c.id ? 'true' : undefined}
-                sx={{
-                  ...rowSx,
-                  my: 0.25,
-                  bgcolor:
-                    desktop && selected === c.id
-                      ? 'rgba(231, 239, 226, 0.6)'
-                      : 'transparent',
-                  '&:hover': { bgcolor: 'rgba(231, 239, 226, 0.4)' },
-                  '&:hover .caret': { color: 'text.secondary' },
-                }}
-              >
-                <IconCircle icon={c.icon} />
-                <RowText name={c.name} summary={summaryText(c.id)} />
-                <Box
-                  className="caret"
-                  sx={{ color: 'rgba(91, 102, 91, 0.5)', display: 'flex' }}
-                >
-                  <CaretRightIcon size={18} weight="light" />
-                </Box>
-              </ButtonBase>
-            ))}
           </ListCard>
         )}
         {summaries.uncategorized > 0 && (
