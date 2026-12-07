@@ -13,6 +13,7 @@ import { InvitesModule } from './invites/invites.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { ServerModule } from './server-settings/server.module.js';
 import { SetupModule } from './setup/setup.module.js';
+import { SyncModule } from './sync/sync.module.js';
 
 // In production the API also serves the built web app from the same origin,
 // so there is no CORS and only one host behind the proxy.
@@ -35,6 +36,7 @@ const webApp = hasWebBuild()
     ServerModule,
     SetupModule,
     AffirmationsModule,
+    SyncModule,
     HouseholdsModule,
     InvitesModule,
     EventsModule,

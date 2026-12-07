@@ -1,4 +1,5 @@
 import { Box, Chip, Stack, Typography } from '@mui/material';
+import { sage } from '../theme/tokens';
 import type { Icon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 
@@ -49,8 +50,17 @@ export function SettingRow({
             <Chip
               size="small"
               label={status.label}
-              color={status.on ? 'primary' : 'default'}
               variant={status.on ? 'filled' : 'outlined'}
+              // Deep sage with white text: the light sage fill read poorly.
+              sx={
+                status.on
+                  ? {
+                      bgcolor: sage.primaryText,
+                      color: '#fff',
+                      fontWeight: 600,
+                    }
+                  : undefined
+              }
             />
           )}
         </Stack>

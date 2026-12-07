@@ -3,3 +3,4 @@ export * from './roles.js';
 export * from './events.js';
 export * from './defaults.js';
 export * from './schemas/index.js';
+export * from './tasks/index.js';

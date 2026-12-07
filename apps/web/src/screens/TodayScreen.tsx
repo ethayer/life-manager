@@ -1,19 +1,13 @@
-import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Stack,
-  Typography,
-} from '@mui/material';
-import { LeafIcon, PlantIcon, PlusIcon } from '@phosphor-icons/react';
+import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
+import { LeafIcon } from '@phosphor-icons/react';
 import type { DailyAffirmation } from '@sage/shared';
 import { useEffect, useState } from 'react';
 import { PasskeyNudge } from '../components/PasskeyNudge';
+import { TodayLists } from '../components/TodayLists';
 import { api } from '../lib/api';
 import { greetingFor } from '../lib/greeting';
 import { useUser } from '../lib/session';
-import { useServerEvents } from '../lib/useServerEvents';
+import { useDevice } from '../lib/device';
 import { desktopTypeOverrides } from '../theme';
 import { sage } from '../theme/tokens';
 
@@ -38,7 +32,7 @@ function todayLabel(timeZone: string) {
 
 export function TodayScreen() {
   const user = useUser();
-  const connection = useServerEvents();
+  const { connection } = useDevice();
   const [affirmation, setAffirmation] = useState<string | null>(null);
 
   useEffect(() => {
@@ -110,41 +104,7 @@ export function TodayScreen() {
         </CardContent>
       </Card>
 
-      <Stack spacing={1.5}>
-        <Typography variant="h3" component="h2">
-          Your day
-        </Typography>
-        <Card>
-          <CardContent sx={{ py: 6, textAlign: 'center' }}>
-            <Stack spacing={1.5} sx={{ alignItems: 'center' }}>
-              <Box
-                sx={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: '50%',
-                  bgcolor: 'background.default',
-                  color: 'primary.main',
-                  display: 'grid',
-                  placeItems: 'center',
-                }}
-              >
-                <PlantIcon size={28} weight="duotone" />
-              </Box>
-              <Typography variant="subtitle1">Nothing planned yet</Typography>
-              <Typography color="text.secondary" sx={{ maxWidth: 360 }}>
-                That’s a peaceful start. Add one small thing when you’re ready.
-              </Typography>
-              <Button
-                variant="contained"
-                startIcon={<PlusIcon size={20} weight="light" />}
-                sx={{ mt: 1 }}
-              >
-                Add your first task
-              </Button>
-            </Stack>
-          </CardContent>
-        </Card>
-      </Stack>
+      <TodayLists />
     </Stack>
   );
 }

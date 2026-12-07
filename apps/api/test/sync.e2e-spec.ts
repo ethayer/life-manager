@@ -1,0 +1,190 @@
+import { randomUUID } from 'node:crypto';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+
+process.env.DATABASE_PATH = ':memory:';
+process.env.SETUP_CODE = 'ABCD-2345';
+delete process.env.SMTP_HOST;
+const { AppModule } = await import('../src/app.module.js');
+const { configureApp } = await import('../src/app.setup.js');
+
+type Cookie = string[];
+
+describe('Sync (e2e)', () => {
+  let app: INestApplication<App>;
+  let erik: Cookie;
+  const http = () => request(app.getHttpServer());
+
+  beforeEach(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = configureApp(moduleRef.createNestApplication());
+    await app.init();
+    const res = await http()
+      .post('/api/setup')
+      .send({
+        code: 'ABCD-2345',
+        displayName: 'Erik',
+        email: 'erik@example.com',
+        password: 'a calm morning',
+      })
+      .expect(201);
+    erik = res.headers['set-cookie'] as unknown as Cookie;
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const pull = (cookie: Cookie, since = 0) =>
+    http().get(`/api/sync?since=${since}`).set('Cookie', cookie).expect(200);
+  const push = (cookie: Cookie, ops: object[]) =>
+    http().post('/api/sync').set('Cookie', cookie).send({ ops }).expect(200);
+
+  const newTask = (categoryId: string, extra: object = {}) => ({
+    id: randomUUID(),
+    categoryId,
+    title: 'Water the garden',
+    notes: null,
+    priority: 'medium',
+    dueDate: '2026-12-07',
+    dueTime: null,
+    status: 'open',
+    holdUntil: null,
+    repeatMode: 'none',
+    repeatRule: null,
+    repeatEvery: null,
+    repeatUnit: null,
+    completedAt: null,
+    sortOrder: 0,
+    deletedAt: null,
+    ...extra,
+  });
+  const op = (entity: string, kind: string, id: string, data?: object) => ({
+    opId: randomUUID(),
+    entity,
+    kind,
+    id,
+    data,
+  });
+
+  it('starts with the default categories and no tasks', async () => {
+    const res = await pull(erik);
+    expect(res.body.full).toBe(true);
+    expect(res.body.categories.map((c: { name: string }) => c.name)).toContain(
+      'Home',
+    );
+    expect(res.body.tasks).toEqual([]);
+    expect(res.body.cursor).toBe(0);
+  });
+
+  it('takes changes made on a device and hands them to the next pull', async () => {
+    const { categories } = (await pull(erik)).body;
+    const task = newTask(categories[0].id);
+    const step = randomUUID();
+    const res = await push(erik, [
+      op('task', 'put', task.id, task),
+      op('subTask', 'put', step, {
+        taskId: task.id,
+        title: 'Check tomato beds',
+        done: false,
+        sortOrder: 0,
+      }),
+    ]);
+    expect(res.body.rejected).toEqual([]);
+    expect(res.body.applied).toHaveLength(2);
+
+    const first = await pull(erik, 0);
+    expect(first.body.tasks[0]).toMatchObject({
+      id: task.id,
+      title: 'Water the garden',
+      version: 1,
+    });
+    expect(first.body.subTasks).toHaveLength(1);
+    const cursor = first.body.cursor as number;
+
+    // A patch changes only what it names; a retried op lands the same.
+    const patch = op('task', 'patch', task.id, { priority: 'high' });
+    await push(erik, [patch]);
+    await push(erik, [{ ...patch, opId: randomUUID() }]);
+    await push(erik, [op('subTask', 'delete', step)]);
+
+    const next = await pull(erik, cursor);
+    expect(next.body.full).toBe(false);
+    expect(next.body.tasks[0]).toMatchObject({
+      priority: 'high',
+      title: 'Water the garden',
+    });
+    expect(next.body.removed).toEqual([{ entity: 'subTask', id: step }]);
+    expect((await pull(erik, next.body.cursor)).body.tasks).toEqual([]);
+  });
+
+  it('records completions and archives on delete', async () => {
+    const { categories } = (await pull(erik)).body;
+    const task = newTask(categories[0].id, {
+      repeatMode: 'interval',
+      repeatEvery: 3,
+      repeatUnit: 'day',
+    });
+    const done = randomUUID();
+    await push(erik, [
+      op('task', 'put', task.id, task),
+      op('completion', 'put', done, {
+        taskId: task.id,
+        completedAt: '2026-12-07T17:00:00.000Z',
+        dueDateWas: '2026-12-07',
+      }),
+      op('task', 'patch', task.id, { dueDate: '2026-12-10' }),
+      op('task', 'delete', task.id),
+    ]);
+    const res = await pull(erik);
+    expect(res.body.completions).toHaveLength(1);
+    expect(res.body.tasks[0].dueDate).toBe('2026-12-10');
+    expect(res.body.tasks[0].deletedAt).not.toBeNull();
+  });
+
+  it('refuses bad data and other people’s rows', async () => {
+    const { categories } = (await pull(erik)).body;
+    const res = await push(erik, [
+      op('task', 'put', randomUUID(), newTask(categories[0].id, { title: '' })),
+      op('task', 'put', randomUUID(), newTask(randomUUID())),
+      op('task', 'patch', randomUUID(), { title: 'Nope' }),
+    ]);
+    expect(res.body.applied).toEqual([]);
+    expect(res.body.rejected).toHaveLength(3);
+
+    // Someone in another household sees none of Erik's tasks.
+    const task = newTask(categories[0].id);
+    await push(erik, [op('task', 'put', task.id, task)]);
+    const invite = await http()
+      .post('/api/invites')
+      .set('Cookie', erik)
+      .send({ kind: 'household' })
+      .expect(201);
+    const joined = await http()
+      .post(`/api/invites/accept/${invite.body.token}`)
+      .send({
+        displayName: 'Sam',
+        email: 'sam@example.com',
+        password: 'a quiet evening',
+        householdName: 'Sam’s place',
+      })
+      .expect(201);
+    const sam = joined.headers['set-cookie'] as unknown as Cookie;
+    const theirs = await pull(sam);
+    expect(theirs.body.tasks).toEqual([]);
+    const stolen = await push(sam, [
+      op('task', 'patch', task.id, { title: 'Mine now' }),
+      op(
+        'task',
+        'put',
+        task.id,
+        newTask(theirs.body.categories[0].id, { id: task.id }),
+      ),
+    ]);
+    expect(stolen.body.rejected).toHaveLength(2);
+  });
+});

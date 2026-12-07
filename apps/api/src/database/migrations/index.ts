@@ -4,6 +4,7 @@ import { Invites1796598751019 } from './1796598751019-Invites.js';
 import { EmailTokens1796599805779 } from './1796599805779-EmailTokens.js';
 import { TwoFactor1796604559576 } from './1796604559576-TwoFactor.js';
 import { Passkeys1796605622808 } from './1796605622808-Passkeys.js';
+import { SyncChanges1796607812659 } from './1796607812659-SyncChanges.js';
 
 /**
  * Every migration, in order. After `npm run migration:generate`, add the new
@@ -16,4 +17,5 @@ export const migrations: Function[] = [
   EmailTokens1796599805779,
   TwoFactor1796604559576,
   Passkeys1796605622808,
+  SyncChanges1796607812659,
 ];

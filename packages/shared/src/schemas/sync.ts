@@ -1,0 +1,135 @@
+import { z } from 'zod';
+import {
+  PRIORITIES,
+  REPEAT_MODES,
+  REPEAT_UNITS,
+  TASK_STATUSES,
+} from '../vocabulary.js';
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const isoTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const instant = z.iso.datetime({ offset: true });
+
+/**
+ * Offline-first sync. The app keeps its own copy of these rows (IndexedDB),
+ * writes there first, and sends the changes as ops; it pulls what changed
+ * since its cursor. The server stays the source of truth.
+ */
+
+export const categoryRowSchema = z.object({
+  id: z.uuid(),
+  ownerUserId: z.uuid().nullable(),
+  name: z.string(),
+  icon: z.string(),
+  color: z.string(),
+  sortOrder: z.number().int(),
+  version: z.number().int(),
+  deletedAt: instant.nullable(),
+});
+export type CategoryRow = z.infer<typeof categoryRowSchema>;
+
+const taskFields = {
+  categoryId: z.uuid(),
+  title: z.string().trim().min(1).max(300),
+  notes: z.string().max(20_000).nullable(),
+  priority: z.enum(PRIORITIES),
+  dueDate: isoDate.nullable(),
+  dueTime: isoTime.nullable(),
+  status: z.enum(TASK_STATUSES),
+  holdUntil: instant.nullable(),
+  repeatMode: z.enum(REPEAT_MODES),
+  repeatRule: z.string().max(500).nullable(),
+  repeatEvery: z.number().int().min(1).max(999).nullable(),
+  repeatUnit: z.enum(REPEAT_UNITS).nullable(),
+  completedAt: instant.nullable(),
+  sortOrder: z.number().int(),
+  deletedAt: instant.nullable(),
+};
+
+export const taskRowSchema = z.object({
+  id: z.uuid(),
+  ownerUserId: z.uuid().nullable(),
+  ...taskFields,
+  version: z.number().int(),
+  createdAt: instant,
+  updatedAt: instant,
+});
+export type TaskRow = z.infer<typeof taskRowSchema>;
+
+export const taskPutSchema = z.object({ id: z.uuid(), ...taskFields });
+export type TaskPut = z.infer<typeof taskPutSchema>;
+export const taskPatchSchema = z.object(taskFields).partial();
+export type TaskPatch = z.infer<typeof taskPatchSchema>;
+
+const subTaskFields = {
+  taskId: z.uuid(),
+  title: z.string().trim().min(1).max(300),
+  done: z.boolean(),
+  sortOrder: z.number().int(),
+};
+export const subTaskRowSchema = z.object({
+  id: z.uuid(),
+  ...subTaskFields,
+  version: z.number().int(),
+});
+export type SubTaskRow = z.infer<typeof subTaskRowSchema>;
+export const subTaskPutSchema = z.object({ id: z.uuid(), ...subTaskFields });
+export const subTaskPatchSchema = z
+  .object(subTaskFields)
+  .omit({ taskId: true })
+  .partial();
+
+const completionFields = {
+  taskId: z.uuid(),
+  completedAt: instant,
+  /** The due date this check-off cleared, to undo it. */
+  dueDateWas: isoDate.nullable(),
+};
+export const completionRowSchema = z.object({
+  id: z.uuid(),
+  ...completionFields,
+  completedByUserId: z.uuid().nullable(),
+  version: z.number().int(),
+});
+export type CompletionRow = z.infer<typeof completionRowSchema>;
+export const completionPutSchema = z.object({
+  id: z.uuid(),
+  ...completionFields,
+});
+
+export const SYNC_ENTITIES = ['task', 'subTask', 'completion'] as const;
+export type SyncEntity = (typeof SYNC_ENTITIES)[number];
+
+/** One change made on a device. `put` creates or replaces; `patch` sets fields. */
+export const syncOpSchema = z.object({
+  opId: z.uuid(),
+  entity: z.enum(SYNC_ENTITIES),
+  kind: z.enum(['put', 'patch', 'delete']),
+  id: z.uuid(),
+  data: z.record(z.string(), z.unknown()).optional(),
+});
+export type SyncOp = z.infer<typeof syncOpSchema>;
+
+export const pushRequestSchema = z.object({
+  ops: z.array(syncOpSchema).max(500),
+});
+export type PushRequest = z.infer<typeof pushRequestSchema>;
+
+export const pushResultSchema = z.object({
+  applied: z.array(z.uuid()),
+  /** Refused for good (bad data, not allowed); the app drops them and pulls fresh. */
+  rejected: z.array(z.object({ opId: z.uuid(), message: z.string() })),
+});
+export type PushResult = z.infer<typeof pushResultSchema>;
+
+export const pullResultSchema = z.object({
+  cursor: z.number().int(),
+  /** True when this is everything, so the app can drop rows it doesn't see. */
+  full: z.boolean(),
+  categories: z.array(categoryRowSchema),
+  tasks: z.array(taskRowSchema),
+  subTasks: z.array(subTaskRowSchema),
+  completions: z.array(completionRowSchema),
+  removed: z.array(z.object({ entity: z.string(), id: z.uuid() })),
+});
+export type PullResult = z.infer<typeof pullResultSchema>;

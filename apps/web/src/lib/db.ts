@@ -1,0 +1,60 @@
+import type {
+  CategoryRow,
+  CompletionRow,
+  SubTaskRow,
+  SyncOp,
+  TaskRow,
+} from '@sage/shared';
+import Dexie, { type EntityTable } from 'dexie';
+
+/** A change made on this device and not yet taken by the server. */
+export interface OutboxOp extends SyncOp {
+  seq?: number;
+}
+
+interface Meta {
+  key: string;
+  value: unknown;
+}
+
+/**
+ * This device's copy of one person's tasks (IndexedDB), so Sage works
+ * offline. Every write lands here first and waits in the outbox until
+ * the server takes it.
+ */
+export class SageDb extends Dexie {
+  tasks!: EntityTable<TaskRow, 'id'>;
+  subTasks!: EntityTable<SubTaskRow, 'id'>;
+  categories!: EntityTable<CategoryRow, 'id'>;
+  completions!: EntityTable<CompletionRow, 'id'>;
+  outbox!: EntityTable<OutboxOp, 'seq'>;
+  meta!: EntityTable<Meta, 'key'>;
+
+  constructor(userId: string) {
+    super(dbName(userId));
+    this.version(1).stores({
+      tasks: 'id, categoryId, dueDate, status',
+      subTasks: 'id, taskId',
+      categories: 'id',
+      completions: 'id, taskId, completedAt',
+      outbox: '++seq',
+      meta: 'key',
+    });
+  }
+
+  async getMeta<T>(key: string, fallback: T): Promise<T> {
+    const row = await this.meta.get(key);
+    return row ? (row.value as T) : fallback;
+  }
+
+  setMeta(key: string, value: unknown) {
+    return this.meta.put({ key, value });
+  }
+}
+
+const dbName = (userId: string) => `sage-${userId}`;
+
+/** Forget everything this device kept for someone, on sign-out. */
+export async function deleteDeviceData(userId: string) {
+  await Dexie.delete(dbName(userId)).catch(() => undefined);
+}

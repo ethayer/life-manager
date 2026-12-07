@@ -8,6 +8,7 @@ import { Goal } from '../goals/goal.entity.js';
 import { Invite } from '../invites/invite.entity.js';
 import { Household } from '../households/household.entity.js';
 import { ServerSetting } from '../server-settings/server-setting.entity.js';
+import { Change } from '../sync/change.entity.js';
 import { Tag } from '../tags/tag.entity.js';
 import { Completion } from '../tasks/entities/completion.entity.js';
 import { DayPlacement } from '../tasks/entities/day-placement.entity.js';
@@ -43,4 +44,5 @@ export const entities = [
   Message,
   Attachment,
   Affirmation,
+  Change,
 ];

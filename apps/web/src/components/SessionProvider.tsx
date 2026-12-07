@@ -1,7 +1,9 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import { deleteDeviceData } from '../lib/db';
 import {
   fetchSession,
+  rememberUser,
   SessionContext,
   type SessionState,
 } from '../lib/session';
@@ -22,11 +24,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     <SessionContext
       value={{
         state,
-        signedIn: (user) => setState({ status: 'signedIn', user }),
+        signedIn: (user) => {
+          rememberUser(user);
+          setState({ status: 'signedIn', user });
+        },
         signOut: async () => {
           await api('/auth/sign-out', { method: 'POST' }).catch(
             () => undefined,
           );
+          // Nothing of theirs stays on a shared device.
+          if (state.status === 'signedIn')
+            await deleteDeviceData(state.user.id);
+          rememberUser(null);
           setState({ status: 'signedOut' });
         },
         retry: () => {

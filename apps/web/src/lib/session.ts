@@ -18,19 +18,38 @@ export interface SessionContextValue {
 
 export const SessionContext = createContext<SessionContextValue | null>(null);
 
-/** Setup first, then who is signed in. */
+const LAST_USER = 'sage.lastUser';
+
+/** Who was signed in here last, so the app opens offline. */
+export function rememberUser(user: SessionUser | null) {
+  if (user) localStorage.setItem(LAST_USER, JSON.stringify(user));
+  else localStorage.removeItem(LAST_USER);
+}
+
+function lastUser(): SessionUser | null {
+  try {
+    const raw = localStorage.getItem(LAST_USER);
+    return raw ? (JSON.parse(raw) as SessionUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Setup first, then who is signed in. Offline, the last person stays in. */
 export async function fetchSession(): Promise<SessionState> {
   try {
     const { needsSetup } = await api<SetupStatus>('/setup');
     if (needsSetup) return { status: 'needsSetup' };
-    return { status: 'signedIn', user: await api<SessionUser>('/auth/me') };
+    const user = await api<SessionUser>('/auth/me');
+    rememberUser(user);
+    return { status: 'signedIn', user };
   } catch (err) {
-    return {
-      status:
-        err instanceof ApiError && err.status === 401
-          ? 'signedOut'
-          : 'unreachable',
-    };
+    if (err instanceof ApiError && err.status === 401) {
+      rememberUser(null);
+      return { status: 'signedOut' };
+    }
+    const user = lastUser();
+    return user ? { status: 'signedIn', user } : { status: 'unreachable' };
   }
 }
 

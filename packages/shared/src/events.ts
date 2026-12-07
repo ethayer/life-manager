@@ -21,4 +21,10 @@ export interface ChangedEvent {
   version: number;
 }
 
-export type ServerEvent = HelloEvent | PingEvent | ChangedEvent;
+/** Something in your household changed: pull from your cursor. */
+export interface SyncEvent {
+  type: 'sync';
+  cursor: number;
+}
+
+export type ServerEvent = HelloEvent | PingEvent | ChangedEvent | SyncEvent;

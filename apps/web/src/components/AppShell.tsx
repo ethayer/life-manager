@@ -21,6 +21,7 @@ import {
 } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useQuickAdd } from '../lib/quickAdd';
 import { OfflineBanner } from './OfflineBanner';
 
 interface NavItem {
@@ -50,7 +51,7 @@ const SIDEBAR_WIDTH = 240;
 const selectedSx = { color: 'text.primary', bgcolor: 'background.default' };
 
 /** Desktop: the full sidebar with labels beside the icons. */
-function Sidebar({ current }: { current: string }) {
+function Sidebar({ current, onAdd }: { current: string; onAdd: () => void }) {
   return (
     <Stack
       component="nav"
@@ -100,6 +101,7 @@ function Sidebar({ current }: { current: string }) {
         <Button
           variant="contained"
           fullWidth
+          onClick={() => onAdd()}
           startIcon={<PlusIcon size={20} weight="light" />}
         >
           New task
@@ -146,7 +148,7 @@ function Sidebar({ current }: { current: string }) {
 }
 
 /** Tablet: a white icon rail with small labels. */
-function Rail({ current }: { current: string }) {
+function Rail({ current, onAdd }: { current: string; onAdd: () => void }) {
   const theme = useTheme();
   return (
     <Stack
@@ -170,6 +172,7 @@ function Rail({ current }: { current: string }) {
         <Fab
           color="primary"
           aria-label="New task"
+          onClick={() => onAdd()}
           sx={{ mb: 3, borderRadius: 4 }}
         >
           <PlusIcon size={24} />
@@ -219,6 +222,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const desktop = useMediaQuery(theme.breakpoints.up('lg'));
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const quickAdd = useQuickAdd();
+  // On a category page, new tasks start in that category.
+  const onCategory = /^\/categories\/([^/]+)/.exec(pathname)?.[1];
+  const add = () => quickAdd(onCategory ? { categoryId: onCategory } : {});
   const current =
     nav.find((n) => n.path !== '/' && pathname.startsWith(n.path))?.path ?? '/';
 
@@ -241,7 +248,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (wide) {
     return (
       <Box sx={{ display: 'flex', minHeight: '100dvh' }}>
-        {desktop ? <Sidebar current={current} /> : <Rail current={current} />}
+        {desktop ? (
+          <Sidebar current={current} onAdd={add} />
+        ) : (
+          <Rail current={current} onAdd={add} />
+        )}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <OfflineBanner />
           {content}
@@ -257,6 +268,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Fab
         color="primary"
         aria-label="New task"
+        onClick={() => add()}
         sx={{
           position: 'fixed',
           right: 16,

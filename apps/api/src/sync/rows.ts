@@ -1,0 +1,64 @@
+import type {
+  CategoryRow,
+  CompletionRow,
+  SubTaskRow,
+  TaskRow,
+} from '@sage/shared';
+import type { Category } from '../categories/category.entity.js';
+import type { Completion } from '../tasks/entities/completion.entity.js';
+import type { SubTask } from '../tasks/entities/sub-task.entity.js';
+import type { Task } from '../tasks/entities/task.entity.js';
+
+const iso = (d: Date | null) => d?.toISOString() ?? null;
+
+export const categoryRow = (c: Category): CategoryRow => ({
+  id: c.id,
+  ownerUserId: c.ownerUserId,
+  name: c.name,
+  icon: c.icon,
+  color: c.color,
+  sortOrder: c.sortOrder,
+  version: c.version,
+  deletedAt: iso(c.deletedAt),
+});
+
+export const taskRow = (t: Task): TaskRow => ({
+  id: t.id,
+  ownerUserId: t.ownerUserId,
+  categoryId: t.categoryId,
+  title: t.title,
+  notes: typeof t.notes === 'string' ? t.notes : null,
+  priority: t.priority,
+  dueDate: t.dueDate,
+  dueTime: t.dueTime,
+  status: t.status,
+  holdUntil: iso(t.holdUntil),
+  repeatMode: t.repeatMode,
+  repeatRule: t.repeatRule,
+  repeatEvery: t.repeatEvery,
+  repeatUnit: t.repeatUnit,
+  completedAt: iso(t.completedAt),
+  sortOrder: t.sortOrder,
+  deletedAt: iso(t.deletedAt),
+  version: t.version,
+  createdAt: t.createdAt.toISOString(),
+  updatedAt: t.updatedAt.toISOString(),
+});
+
+export const subTaskRow = (s: SubTask): SubTaskRow => ({
+  id: s.id,
+  taskId: s.taskId,
+  title: s.title,
+  done: s.done,
+  sortOrder: s.sortOrder,
+  version: s.version,
+});
+
+export const completionRow = (c: Completion): CompletionRow => ({
+  id: c.id,
+  taskId: c.taskId,
+  completedAt: c.completedAt.toISOString(),
+  dueDateWas: c.dueDateWas,
+  completedByUserId: c.completedByUserId,
+  version: c.version,
+});
