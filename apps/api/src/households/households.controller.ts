@@ -24,6 +24,7 @@ export class HouseholdsController {
       householdRole: u.householdRole,
       serverRole: u.serverRole,
       kind: u.kind,
+      totpEnabled: !!u.totpSecret,
       createdAt: u.createdAt.toISOString(),
     }));
   }

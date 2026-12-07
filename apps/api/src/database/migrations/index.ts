@@ -2,6 +2,7 @@ import { Initial1796595078872 } from './1796595078872-Initial.js';
 import { RolesAndSessions1796596440468 } from './1796596440468-RolesAndSessions.js';
 import { Invites1796598751019 } from './1796598751019-Invites.js';
 import { EmailTokens1796599805779 } from './1796599805779-EmailTokens.js';
+import { TwoFactor1796604559576 } from './1796604559576-TwoFactor.js';
 
 /**
  * Every migration, in order. After `npm run migration:generate`, add the new
@@ -12,4 +13,5 @@ export const migrations: Function[] = [
   RolesAndSessions1796596440468,
   Invites1796598751019,
   EmailTokens1796599805779,
+  TwoFactor1796604559576,
 ];

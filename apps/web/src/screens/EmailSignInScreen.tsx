@@ -5,10 +5,11 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import type { SessionUser } from '@sage/shared';
+import type { SignInChallenge, SignInResult } from '@sage/shared';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/AuthLayout';
+import { SecondStep } from '../components/SecondStep';
 import { api, ApiError } from '../lib/api';
 import { useSession } from '../lib/session';
 import { useHashToken } from '../lib/useHashToken';
@@ -19,18 +20,23 @@ export function EmailSignInScreen() {
   const navigate = useNavigate();
   const { signedIn } = useSession();
   const [error, setError] = useState<string | null>(null);
+  const [challenge, setChallenge] = useState<SignInChallenge | null>(null);
   // The token works once, so the request is made once even if the effect runs twice.
-  const request = useRef<Promise<SessionUser> | null>(null);
+  const request = useRef<Promise<SignInResult> | null>(null);
 
   useEffect(() => {
     let current = true;
-    request.current ??= api<SessionUser>('/auth/email-link/verify', {
+    request.current ??= api<SignInResult>('/auth/email-link/verify', {
       body: { token },
     });
     request.current
-      .then((user) => {
+      .then((result) => {
         if (!current) return;
-        signedIn(user);
+        if (result.status === 'challenge') {
+          setChallenge(result);
+          return;
+        }
+        signedIn(result.user);
         navigate('/', { replace: true });
       })
       .catch((err: unknown) => {
@@ -47,6 +53,19 @@ export function EmailSignInScreen() {
     // Once, on arrival: re-running would only repeat the sign-in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  if (challenge) {
+    return (
+      <SecondStep
+        challenge={challenge}
+        onSignedIn={(user) => {
+          signedIn(user);
+          navigate('/', { replace: true });
+        }}
+        onRestart={() => navigate('/', { replace: true })}
+      />
+    );
+  }
 
   if (!error) {
     return (

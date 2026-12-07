@@ -86,6 +86,8 @@ export const householdMemberSchema = z.object({
   householdRole: z.enum(HOUSEHOLD_ROLES),
   serverRole: z.enum(SERVER_ROLES).nullable(),
   kind: z.enum(USER_KINDS),
+  /** Has an authenticator app set up. */
+  totpEnabled: z.boolean(),
   createdAt: z.iso.datetime(),
 });
 export type HouseholdMember = z.infer<typeof householdMemberSchema>;

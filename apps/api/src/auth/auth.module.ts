@@ -4,15 +4,18 @@ import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { EmailAuthService } from './email-auth.service.js';
 import { SessionsService } from './sessions.service.js';
+import { TwoFactorController } from '../two-factor/two-factor.controller.js';
+import { TwoFactorService } from '../two-factor/two-factor.service.js';
 
 @Global()
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, TwoFactorController],
   providers: [
     SessionsService,
     EmailAuthService,
+    TwoFactorService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [SessionsService],
+  exports: [SessionsService, TwoFactorService],
 })
 export class AuthModule {}

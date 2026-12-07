@@ -17,6 +17,7 @@ import {
   type Relation,
 } from 'typeorm';
 import { BaseEntity } from '../database/base/base.entity.js';
+import { TIMESTAMP } from '../database/columns.js';
 import { Household } from '../households/household.entity.js';
 
 @Entity('users')
@@ -55,8 +56,20 @@ export class User extends BaseEntity {
   @Column('simple-enum', { enum: USER_KINDS, default: UserKind.Adult })
   kind: UserKind;
 
+  /** Authenticator key, encrypted (see two-factor/secret-box.ts). Set once confirmed. */
   @Column('varchar', { nullable: true })
   totpSecret: string | null;
+
+  /** A key being set up, until the first code confirms it. Encrypted. */
+  @Column('varchar', { nullable: true })
+  totpPendingSecret: string | null;
+
+  /** Last 30-second step a code was accepted for, so codes can't be replayed. */
+  @Column('integer', { nullable: true })
+  totpLastStep: number | null;
+
+  @Column(TIMESTAMP, { nullable: true })
+  totpEnabledAt: Date | null;
 
   /** IANA zone; drives due dates, "today" and greetings. */
   @Column('varchar', { length: 64, default: 'UTC' })

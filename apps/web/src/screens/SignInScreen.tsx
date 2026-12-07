@@ -1,7 +1,8 @@
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
-import type { SessionUser } from '@sage/shared';
+import type { SignInChallenge, SignInResult } from '@sage/shared';
 import { useState } from 'react';
 import { AuthLayout } from '../components/AuthLayout';
+import { SecondStep } from '../components/SecondStep';
 import { api } from '../lib/api';
 import { useAppConfig } from '../lib/appConfig';
 import { useSession } from '../lib/session';
@@ -35,12 +36,15 @@ export function SignInScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [challenge, setChallenge] = useState<SignInChallenge | null>(null);
 
   const { busy, error, onSubmit } = useSubmit(async () => {
     if (mode === 'password') {
-      signedIn(
-        await api<SessionUser>('/auth/sign-in', { body: { email, password } }),
-      );
+      const result = await api<SignInResult>('/auth/sign-in', {
+        body: { email, password },
+      });
+      if (result.status === 'challenge') setChallenge(result);
+      else signedIn(result.user);
       return;
     }
     await api(mode === 'link' ? '/auth/email-link' : '/auth/password-reset', {
@@ -53,6 +57,19 @@ export function SignInScreen() {
     setMode(next);
     setSentTo(null);
   };
+
+  if (challenge) {
+    return (
+      <SecondStep
+        challenge={challenge}
+        onSignedIn={signedIn}
+        onRestart={() => {
+          setChallenge(null);
+          setPassword('');
+        }}
+      />
+    );
+  }
 
   if (sentTo) {
     return (

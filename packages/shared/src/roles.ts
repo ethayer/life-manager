@@ -76,3 +76,23 @@ export function displayRole(user: RoleHolder): 'Admin' | 'Manager' | 'Member' {
   if (user.serverRole === ServerRole.Admin) return 'Admin';
   return user.householdRole === HouseholdRole.Manager ? 'Manager' : 'Member';
 }
+
+export interface Person extends RoleHolder {
+  id: string;
+  householdId: string;
+}
+
+/**
+ * Who may reset someone's two-factor (for a lost phone): admins for anyone,
+ * managers for people in their own household who aren't admins. Never
+ * yourself, so a stolen session can't quietly remove your own second step.
+ */
+export function canResetTwoFactor(actor: Person, target: Person): boolean {
+  if (actor.id === target.id) return false;
+  if (actor.serverRole === ServerRole.Admin) return true;
+  return (
+    actor.householdRole === HouseholdRole.Manager &&
+    actor.householdId === target.householdId &&
+    target.serverRole !== ServerRole.Admin
+  );
+}

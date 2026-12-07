@@ -1,8 +1,13 @@
 import {
+  Alert,
   Button,
   Card,
   CardContent,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   IconButton,
   List,
   ListItem,
@@ -11,18 +16,25 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { HouseLineIcon, UserPlusIcon, XIcon } from '@phosphor-icons/react';
+import {
+  DeviceMobileSlashIcon,
+  HouseLineIcon,
+  UserPlusIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 import {
   can,
+  canResetTwoFactor,
   displayRole,
   type HouseholdMember,
   type InviteKind,
   type InviteView,
 } from '@sage/shared';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { useUser } from '../lib/session';
 import { InviteDialog } from './InviteDialog';
+import { useStepUp } from '../lib/useStepUp';
 
 const until = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, {
@@ -40,6 +52,9 @@ export function PeopleCard() {
   const [dialog, setDialog] = useState<InviteKind | null>(null);
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  const { guard, dialog: stepUpDialog } = useStepUp();
+  const [resetting, setResetting] = useState<HouseholdMember | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -56,6 +71,22 @@ export function PeopleCard() {
     };
   }, [version]);
 
+  const resetTwoFactor = async (m: HouseholdMember) => {
+    setResetting(null);
+    try {
+      const done = await guard(() =>
+        api(`/household/members/${m.id}/reset-two-factor`, { method: 'POST' }),
+      );
+      if (done === null) return;
+      setNotice(
+        `Removed ${m.displayName}’s authenticator. They can sign in with an email code, or set up a new one.`,
+      );
+      refresh();
+    } catch (err) {
+      setNotice(err instanceof ApiError ? err.message : 'Couldn’t reach Sage.');
+    }
+  };
+
   const withdraw = async (id: string) => {
     await api(`/invites/${id}`, { method: 'DELETE' });
     refresh();
@@ -67,10 +98,29 @@ export function PeopleCard() {
         <Typography variant="h3" component="h2">
           People
         </Typography>
+        {notice && (
+          <Alert severity="info" sx={{ mt: 2 }} onClose={() => setNotice(null)}>
+            {notice}
+          </Alert>
+        )}
         <List dense disablePadding sx={{ mt: 1 }}>
           {members.map((m) => (
-            <ListItem key={m.id} disableGutters>
+            <ListItem key={m.id} disableGutters sx={{ gap: 1 }}>
               <ListItemText primary={m.displayName} secondary={m.email} />
+              {m.totpEnabled &&
+                canResetTwoFactor(user, {
+                  ...m,
+                  householdId: user.householdId,
+                }) && (
+                  <Tooltip title="Reset two-factor (lost phone)">
+                    <IconButton
+                      aria-label={`Reset two-factor for ${m.displayName}`}
+                      onClick={() => setResetting(m)}
+                    >
+                      <DeviceMobileSlashIcon size={18} weight="light" />
+                    </IconButton>
+                  </Tooltip>
+                )}
               <Chip size="small" label={displayRole(m)} />
             </ListItem>
           ))}
@@ -136,6 +186,27 @@ export function PeopleCard() {
           </Stack>
         )}
       </CardContent>
+      <Dialog open={!!resetting} onClose={() => setResetting(null)}>
+        <DialogTitle>Reset {resetting?.displayName}’s two-factor?</DialogTitle>
+        <DialogContent>
+          <Typography color="text.secondary">
+            This removes their authenticator app and recovery codes, for when
+            they’ve lost their phone. They’ll sign in with an email code or set
+            up a new authenticator. We’ll email them to say you did it.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setResetting(null)}>Cancel</Button>
+          <Button
+            color="error"
+            variant="contained"
+            onClick={() => resetting && void resetTwoFactor(resetting)}
+          >
+            Reset
+          </Button>
+        </DialogActions>
+      </Dialog>
+      {stepUpDialog}
       <InviteDialog
         open={dialog !== null}
         kind={dialog ?? 'member'}

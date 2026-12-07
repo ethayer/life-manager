@@ -40,4 +40,8 @@ export class Session extends BaseEntity {
 
   @Column(TIMESTAMP, { nullable: true })
   revokedAt: Date | null;
+
+  /** When this session last passed a second step; sensitive changes need it recent. */
+  @Column(TIMESTAMP, { nullable: true })
+  stepUpAt: Date | null;
 }

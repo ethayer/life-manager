@@ -71,12 +71,25 @@ describe('Email (e2e)', () => {
     });
     const token = tokenIn(sent[0], '/email-sign-in#');
 
+    // The link is one step; the password is the second.
     const res = await http()
       .post('/api/auth/email-link/verify')
       .send({ token })
       .expect(200);
-    expect(res.body.displayName).toBe('Erik');
-    expect(res.headers['set-cookie']).toBeDefined();
+    expect(res.body).toMatchObject({
+      status: 'challenge',
+      methods: ['password'],
+    });
+    const done = await http()
+      .post('/api/auth/challenge/verify')
+      .send({
+        token: res.body.token,
+        method: 'password',
+        code: 'a calm morning',
+      })
+      .expect(200);
+    expect(done.body.user.displayName).toBe('Erik');
+    expect(done.headers['set-cookie']).toBeDefined();
     await http()
       .post('/api/auth/email-link/verify')
       .send({ token })
@@ -106,10 +119,12 @@ describe('Email (e2e)', () => {
       .post('/api/auth/password-reset/confirm')
       .send({ token, password: 'short' })
       .expect(400);
+    // No authenticator, so the reset link (email) and new password sign in.
     const res = await http()
       .post('/api/auth/password-reset/confirm')
       .send({ token, password: 'a brand new morning' })
       .expect(200);
+    expect(res.body.status).toBe('signedIn');
     expect(res.headers['set-cookie']).toBeDefined();
 
     await http().get('/api/auth/me').set('Cookie', admin).expect(401);

@@ -63,6 +63,14 @@ Roles show as one list but come from two layers (`packages/shared/src/roles.ts`)
 
 An admin also has a household role, usually Manager of their own household. Every API route needs a session unless it's marked `@Public()`, and `@Requires(Permission.X)` checks permissions. Sessions are an httpOnly `sage_session` cookie that lasts a year; only a hash of the token is stored.
 
+## Two-factor sign-in
+
+Everyone signs in with two different things. The first step is the password or an email sign-in link; the second is a 6-digit code from an authenticator app, a code sent by email (after a password only), the password (after an email link), or a one-time recovery code. Someone with no second way (email is off and no authenticator) sets up an authenticator during sign-in. A password reset by email still asks for the authenticator if there is one.
+
+Settings → Security sets up or moves the authenticator and makes new recovery codes. Sensitive changes ask for a fresh code first ("Confirm it's you", good for 10 minutes on that device). A Manager can reset the two-factor of people in their household (an Admin, anyone's) for a lost phone, after confirming it's them; the person gets an email saying so.
+
+Authenticator keys are encrypted (AES-256-GCM) with `SECRET_KEY` from the Docker env, or a `secret.key` file made once next to the database. Back up that file with the database: without it, everyone has to set up their authenticator again. Recovery codes and email codes are stored only as hashes.
+
 ## Email
 
 Email is set in the Docker env (`docker-compose.yml`), not in the app: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM`, plus `PUBLIC_URL`, which links in emails are built from. Email stays off until both `SMTP_HOST` and `PUBLIC_URL` are set; restart the container after changing them. An admin can check it with **Send a test email** in Settings.

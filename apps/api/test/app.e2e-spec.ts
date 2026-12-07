@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { getDataSourceToken } from '@nestjs/typeorm';
 import { Permission } from '@sage/shared';
 import request from 'supertest';
+import { signInSettingUpTotp } from './sign-in.js';
 import type { App } from 'supertest/types.js';
 import type { DataSource } from 'typeorm';
 
@@ -121,12 +122,23 @@ describe('API (e2e)', () => {
       .post('/api/auth/sign-in')
       .send({ email: 'erik@example.com', password: 'wrong password' })
       .expect(401);
-    const res = await http()
+    // Email is off and Erik has no authenticator, so sign-in sets one up.
+    const first = await http()
       .post('/api/auth/sign-in')
       .send({ email: 'ERIK@example.com', password: 'a calm morning' })
       .expect(200);
-    const cookie = res.headers['set-cookie'] as unknown as string[];
-    expect(res.body.displayName).toBe('Erik');
+    expect(first.body).toMatchObject({
+      status: 'challenge',
+      methods: ['totpSetup'],
+    });
+    expect(first.headers['set-cookie']).toBeUndefined();
+    const { res, cookie } = await signInSettingUpTotp(
+      app.getHttpServer(),
+      'erik@example.com',
+      'a calm morning',
+    );
+    expect(res.body.user.displayName).toBe('Erik');
+    expect(res.body.recoveryCodes).toHaveLength(10);
 
     await http().post('/api/auth/sign-out').set('Cookie', cookie).expect(204);
     await http().get('/api/auth/me').set('Cookie', cookie).expect(401);
@@ -152,12 +164,12 @@ describe('API (e2e)', () => {
       email: 'sam@example.com',
       passwordHash: await hashPassword('a quiet evening'),
     });
-    const res = await http()
-      .post('/api/auth/sign-in')
-      .send({ email: 'sam@example.com', password: 'a quiet evening' })
-      .expect(200);
-    const memberCookie = res.headers['set-cookie'] as unknown as string[];
-    expect(res.body.householdRole).toBe('member');
+    const { res, cookie: memberCookie } = await signInSettingUpTotp(
+      app.getHttpServer(),
+      'sam@example.com',
+      'a quiet evening',
+    );
+    expect(res.body.user.householdRole).toBe('member');
     await http()
       .get('/api/probe/household')
       .set('Cookie', memberCookie)

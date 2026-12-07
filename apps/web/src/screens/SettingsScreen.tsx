@@ -3,6 +3,7 @@ import { SignOutIcon } from '@phosphor-icons/react';
 import { can, displayRole } from '@sage/shared';
 import { EmailCard } from '../components/EmailCard';
 import { PeopleCard } from '../components/PeopleCard';
+import { SecurityCard } from '../components/SecurityCard';
 import { useSession, useUser } from '../lib/session';
 import { desktopTypeOverrides } from '../theme';
 
@@ -34,6 +35,7 @@ export function SettingsScreen() {
           </Button>
         </CardContent>
       </Card>
+      <SecurityCard />
       <PeopleCard />
       {can(user, 'server.settings') && <EmailCard />}
     </Stack>

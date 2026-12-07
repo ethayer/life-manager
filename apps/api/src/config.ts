@@ -19,6 +19,11 @@ export const config = {
   /** Built web app, served by the API in production. */
   webDistDir: process.env.WEB_DIST_DIR ?? resolve(repoRoot, 'apps/web/dist'),
   version: process.env.APP_VERSION ?? 'dev',
+  /**
+   * Encrypts authenticator secrets. If unset, a key file is made once next
+   * to the database (keep it with your backups).
+   */
+  secretKey: process.env.SECRET_KEY?.trim() || null,
   /** One-time code for first-run setup. If unset, one is printed to the log. */
   setupCode: process.env.SETUP_CODE?.trim() || null,
   /**

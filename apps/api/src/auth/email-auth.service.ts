@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { GoneException, Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
+import type { SignInChallenge } from '@sage/shared';
 import { DataSource, IsNull } from 'typeorm';
 import { passwordResetMail, signInLinkMail } from '../mail/templates.js';
 import { MailService } from '../mail/mail.service.js';
@@ -8,7 +9,10 @@ import { User } from '../users/user.entity.js';
 import { EmailToken, EmailTokenPurpose } from './email-token.entity.js';
 import { hashPassword } from './password.js';
 import { Session } from './session.entity.js';
-import { SessionsService } from './sessions.service.js';
+import {
+  type SignedIn,
+  TwoFactorService,
+} from '../two-factor/two-factor.service.js';
 
 const hash = (token: string) =>
   createHash('sha256').update(token).digest('hex');
@@ -33,7 +37,7 @@ export class EmailAuthService {
   constructor(
     @InjectDataSource() private readonly db: DataSource,
     private readonly mail: MailService,
-    private readonly sessions: SessionsService,
+    private readonly twoFactor: TwoFactorService,
   ) {}
 
   async request(email: string, purpose: EmailTokenPurpose): Promise<void> {
@@ -85,20 +89,21 @@ export class EmailAuthService {
     return row.userId;
   }
 
-  async signInWithLink(
-    token: string,
-    deviceLabel: string | null,
-  ): Promise<string> {
+  /** The first sign-in step by email link; the caller asks for the second. */
+  async signInWithLink(token: string): Promise<User> {
     const userId = await this.consume(token, EmailTokenPurpose.SignIn);
-    return this.sessions.create(userId, deviceLabel);
+    return this.db.getRepository(User).findOneByOrFail({ id: userId });
   }
 
-  /** Sets the new password, signs out everywhere else, and signs in here. */
+  /**
+   * Sets the new password and signs out everywhere else. People with an
+   * authenticator still need it to sign in here.
+   */
   async resetPassword(
     token: string,
     password: string,
     deviceLabel: string | null,
-  ): Promise<string> {
+  ): Promise<SignInChallenge | SignedIn> {
     const userId = await this.consume(token, EmailTokenPurpose.PasswordReset);
     await this.db
       .getRepository(User)
@@ -106,6 +111,9 @@ export class EmailAuthService {
     await this.db
       .getRepository(Session)
       .update({ userId, revokedAt: IsNull() }, { revokedAt: new Date() });
-    return this.sessions.create(userId, deviceLabel);
+    const user = await this.db
+      .getRepository(User)
+      .findOneByOrFail({ id: userId });
+    return this.twoFactor.afterPasswordReset(user, deviceLabel);
   }
 }

@@ -90,3 +90,91 @@ export const resetPasswordSchema = z.object({
   password: passwordSchema,
 });
 export type ResetPassword = z.input<typeof resetPasswordSchema>;
+
+/**
+ * Second sign-in step. Everyone signs in with two different things:
+ * a password, their email, an authenticator app, or a recovery code.
+ */
+export const SecondFactor = {
+  /** 6-digit code from an authenticator app. */
+  Totp: 'totp',
+  /** 6-digit code sent by email. */
+  Email: 'email',
+  /** One of the saved one-time recovery codes. */
+  Recovery: 'recovery',
+  /** The password, after signing in by email link. */
+  Password: 'password',
+  /** No second factor yet: set up an authenticator app now. */
+  TotpSetup: 'totpSetup',
+} as const;
+export type SecondFactor = (typeof SecondFactor)[keyof typeof SecondFactor];
+export const SECOND_FACTORS = Object.values(SecondFactor);
+
+export const signInChallengeSchema = z.object({
+  status: z.literal('challenge'),
+  /** Kept in memory by the app for the second step; never stored. */
+  token: z.string(),
+  /** In order of preference; the first is shown first. */
+  methods: z.array(z.enum(SECOND_FACTORS)),
+  /** Masked, such as e••••@thayer.io, when email codes are offered. */
+  emailHint: z.string().nullable(),
+  expiresAt: z.iso.datetime(),
+});
+export type SignInChallenge = z.infer<typeof signInChallengeSchema>;
+
+export const signInResultSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('signedIn'),
+    user: sessionUserSchema,
+    /** Only right after an authenticator is set up: shown once. */
+    recoveryCodes: z.array(z.string()).optional(),
+  }),
+  signInChallengeSchema,
+]);
+export type SignInResult = z.infer<typeof signInResultSchema>;
+
+export const challengeTokenSchema = z.object({
+  token: z.string().min(1).max(200),
+});
+export type ChallengeToken = z.input<typeof challengeTokenSchema>;
+
+export const challengeVerifySchema = z.object({
+  token: z.string().min(1).max(200),
+  method: z.enum(SECOND_FACTORS),
+  code: z.string().trim().min(1).max(200),
+});
+export type ChallengeVerify = z.input<typeof challengeVerifySchema>;
+
+/** A new authenticator secret, for the QR code or typing in by hand. */
+export const totpSetupSchema = z.object({
+  secret: z.string(),
+  uri: z.string(),
+});
+export type TotpSetup = z.infer<typeof totpSetupSchema>;
+
+export const codeSchema = z.object({ code: z.string().trim().min(1).max(200) });
+export type CodeInput = z.input<typeof codeSchema>;
+
+export const recoveryCodesSchema = z.object({ codes: z.array(z.string()) });
+export type RecoveryCodes = z.infer<typeof recoveryCodesSchema>;
+
+export const twoFactorStatusSchema = z.object({
+  totpEnabled: z.boolean(),
+  /** Email codes work: the server can send email and you have an address. */
+  emailAvailable: z.boolean(),
+  recoveryCodesLeft: z.number().int(),
+  /** Ways to confirm it's you before a sensitive change. */
+  stepUpMethods: z.array(z.enum(SECOND_FACTORS)),
+  /** Confirmed recently enough for sensitive changes. */
+  stepUpFresh: z.boolean(),
+});
+export type TwoFactorStatus = z.infer<typeof twoFactorStatusSchema>;
+
+export const stepUpRequestSchema = z.object({
+  method: z.enum(SECOND_FACTORS),
+  code: z.string().trim().min(1).max(200),
+});
+export type StepUpRequest = z.input<typeof stepUpRequestSchema>;
+
+/** Error code the API sends when a change needs a fresh confirmation. */
+export const STEP_UP_REQUIRED = 'step_up_required';

@@ -15,6 +15,8 @@ import { SubTask } from '../tasks/entities/sub-task.entity.js';
 import { TaskRequest } from '../tasks/entities/task-request.entity.js';
 import { TaskTag } from '../tasks/entities/task-tag.entity.js';
 import { Task } from '../tasks/entities/task.entity.js';
+import { AuthChallenge } from '../two-factor/auth-challenge.entity.js';
+import { RecoveryCode } from '../two-factor/recovery-code.entity.js';
 import { Passkey } from '../users/passkey.entity.js';
 import { User } from '../users/user.entity.js';
 
@@ -25,6 +27,8 @@ export const entities = [
   Passkey,
   Session,
   EmailToken,
+  AuthChallenge,
+  RecoveryCode,
   ServerSetting,
   Invite,
   Category,

@@ -25,6 +25,8 @@ export class SessionsService {
     userId: string,
     label: string | null,
     manager: EntityManager = this.db.manager,
+    /** The person just passed a second step, so sensitive changes are open for a while. */
+    stepUp = false,
   ) {
     const token = randomBytes(48).toString('base64url');
     const now = new Date();
@@ -33,6 +35,7 @@ export class SessionsService {
       tokenHash: hash(token),
       label: label?.slice(0, 120) ?? null,
       lastSeenAt: now,
+      stepUpAt: stepUp ? now : null,
       expiresAt: new Date(now.getTime() + SESSION_DAYS * 86_400_000),
     });
     return token;

@@ -1,9 +1,12 @@
 /** A failed API call, with the server's message ready to show. */
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** A machine-readable reason, such as step_up_required. */
+  readonly code: string | null;
+  constructor(status: number, message: string, code: string | null = null) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -32,6 +35,13 @@ export async function api<T>(
   });
   const body: unknown =
     res.status === 204 ? null : await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, messageFrom(body, res.status));
+  if (!res.ok) {
+    const code = (body as { code?: unknown } | null)?.code;
+    throw new ApiError(
+      res.status,
+      messageFrom(body, res.status),
+      typeof code === 'string' ? code : null,
+    );
+  }
   return body as T;
 }

@@ -1,8 +1,13 @@
 import { Alert, Button, Stack, TextField } from '@mui/material';
-import type { ResetPassword, SessionUser } from '@sage/shared';
+import type {
+  ResetPassword,
+  SignInChallenge,
+  SignInResult,
+} from '@sage/shared';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/AuthLayout';
+import { SecondStep } from '../components/SecondStep';
 import { api } from '../lib/api';
 import { useSession } from '../lib/session';
 import { useSubmit } from '../lib/useForm';
@@ -14,11 +19,32 @@ export function ResetPasswordScreen() {
   const navigate = useNavigate();
   const { signedIn } = useSession();
   const [password, setPassword] = useState('');
+  const [challenge, setChallenge] = useState<SignInChallenge | null>(null);
   const { busy, error, onSubmit } = useSubmit(async () => {
     const body: ResetPassword = { token, password };
-    signedIn(await api<SessionUser>('/auth/password-reset/confirm', { body }));
+    const result = await api<SignInResult>('/auth/password-reset/confirm', {
+      body,
+    });
+    if (result.status === 'challenge') {
+      setChallenge(result);
+      return;
+    }
+    signedIn(result.user);
     navigate('/', { replace: true });
   });
+
+  if (challenge) {
+    return (
+      <SecondStep
+        challenge={challenge}
+        onSignedIn={(user) => {
+          signedIn(user);
+          navigate('/', { replace: true });
+        }}
+        onRestart={() => navigate('/', { replace: true })}
+      />
+    );
+  }
 
   return (
     <AuthLayout

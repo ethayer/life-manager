@@ -16,6 +16,9 @@ services:
       # One-time code for first-run setup. Leave empty and Sage prints one
       # in the log: docker compose logs sage
       SETUP_CODE: ""
+      # Encrypts authenticator keys. Leave empty and Sage makes a secret.key
+      # file next to the database once; back it up with the database.
+      SECRET_KEY: ""
       # The address people use. Links in emails are built from it.
       PUBLIC_URL: https://sage.example.com
       # Outgoing email. Leave SMTP_HOST empty to keep email off.

@@ -12,6 +12,10 @@ import {
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { InjectDataSource } from '@nestjs/typeorm';
 import {
+  type ChallengeToken,
+  challengeTokenSchema,
+  type ChallengeVerify,
+  challengeVerifySchema,
   emailLinkSignInSchema,
   type EmailLinkSignIn,
   emailRequestSchema,
@@ -19,7 +23,10 @@ import {
   resetPasswordSchema,
   type ResetPassword,
   type SessionUser,
+  type SignInChallenge,
   signInRequestSchema,
+  type SignInResult,
+  type TotpSetup,
   type SignInRequest,
 } from '@sage/shared';
 import type { Request, Response } from 'express';
@@ -36,6 +43,11 @@ import { EmailAuthService } from './email-auth.service.js';
 import { EmailTokenPurpose } from './email-token.entity.js';
 import { verifyPassword } from './password.js';
 import { SessionsService } from './sessions.service.js';
+import { FirstFactor } from '../two-factor/auth-challenge.entity.js';
+import {
+  type SignedIn,
+  TwoFactorService,
+} from '../two-factor/two-factor.service.js';
 
 @Controller('auth')
 export class AuthController {
@@ -43,11 +55,23 @@ export class AuthController {
     @InjectDataSource() private readonly db: DataSource,
     private readonly sessions: SessionsService,
     private readonly emailAuth: EmailAuthService,
+    private readonly twoFactor: TwoFactorService,
   ) {}
 
-  private async signedIn(req: Request, res: Response, token: string) {
-    setSessionCookie(req, res, token);
-    return publicSessionUser((await this.sessions.resolve(token))!);
+  /** Sets the cookie once both steps are done, or passes on the challenge. */
+  private async result(
+    req: Request,
+    res: Response,
+    outcome: SignInChallenge | SignedIn,
+  ): Promise<SignInResult> {
+    if ('status' in outcome) return outcome;
+    setSessionCookie(req, res, outcome.sessionToken);
+    const user = await this.sessions.resolve(outcome.sessionToken);
+    return {
+      status: 'signedIn',
+      user: publicSessionUser(user!),
+      ...(outcome.recoveryCodes && { recoveryCodes: outcome.recoveryCodes }),
+    };
   }
 
   @Public()
@@ -57,9 +81,7 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async signIn(
     @Body({ schema: signInRequestSchema }) body: SignInRequest,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<SessionUser> {
+  ): Promise<SignInResult> {
     const user = await this.db
       .getRepository(User)
       .findOneBy({ email: body.email });
@@ -67,11 +89,7 @@ export class AuthController {
     if (!user || !ok) {
       throw new UnauthorizedException('That email and password don’t match.');
     }
-    return this.signedIn(
-      req,
-      res,
-      await this.sessions.create(user.id, deviceLabel(req)),
-    );
+    return this.twoFactor.challenge(user, FirstFactor.Password);
   }
 
   /** Emails a one-time sign-in link, if the account exists. */
@@ -93,13 +111,53 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async verifyEmailLink(
     @Body({ schema: emailLinkSignInSchema }) body: EmailLinkSignIn,
+  ): Promise<SignInResult> {
+    const user = await this.emailAuth.signInWithLink(body.token);
+    return this.twoFactor.challenge(user, FirstFactor.Email);
+  }
+
+  /** Second step: send a code by email. */
+  @Public()
+  @Post('challenge/email-code')
+  @HttpCode(204)
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  async challengeEmailCode(
+    @Body({ schema: challengeTokenSchema }) body: ChallengeToken,
+  ): Promise<void> {
+    await this.twoFactor.emailSignInCode(body.token);
+  }
+
+  /** Second step for someone with none yet: a new authenticator key. */
+  @Public()
+  @Post('challenge/totp-setup')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  challengeTotpSetup(
+    @Body({ schema: challengeTokenSchema }) body: ChallengeToken,
+  ): Promise<TotpSetup> {
+    return this.twoFactor.totpSetupForSignIn(body.token);
+  }
+
+  @Public()
+  @Post('challenge/verify')
+  @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async challengeVerify(
+    @Body({ schema: challengeVerifySchema }) body: ChallengeVerify,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<SessionUser> {
-    return this.signedIn(
+  ): Promise<SignInResult> {
+    return this.result(
       req,
       res,
-      await this.emailAuth.signInWithLink(body.token, deviceLabel(req)),
+      await this.twoFactor.verifySignIn(
+        body.token,
+        body.method,
+        body.code,
+        deviceLabel(req),
+      ),
     );
   }
 
@@ -124,8 +182,8 @@ export class AuthController {
     @Body({ schema: resetPasswordSchema }) body: ResetPassword,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<SessionUser> {
-    return this.signedIn(
+  ): Promise<SignInResult> {
+    return this.result(
       req,
       res,
       await this.emailAuth.resetPassword(

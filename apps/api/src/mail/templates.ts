@@ -71,3 +71,16 @@ export const testMail = (to: string) =>
   layout(to, 'Sage can send email', [
     'This is a test from your Sage server. Email is working.',
   ]);
+
+export const signInCodeMail = (to: string, code: string) =>
+  layout(to, `${code} is your Sage code`, [
+    `Your code to finish signing in to Sage is ${code}. It works for the next 10 minutes.`,
+    'If you didn’t just try to sign in, someone may know your password. You can change it in Settings.',
+  ]);
+
+export const twoFactorResetMail = (to: string, by: string) =>
+  layout(to, 'Your Sage two-factor was reset', [
+    `${by} removed the authenticator app and recovery codes from your Sage account, probably because you lost your phone.`,
+    'Next time you sign in, Sage will ask you for a code by email or to set up an authenticator again.',
+    'If you didn’t ask for this, talk to them.',
+  ]);
