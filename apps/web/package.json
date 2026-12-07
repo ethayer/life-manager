@@ -17,6 +17,7 @@
     "@mui/material": "^9.6.0",
     "@phosphor-icons/react": "^2.1.10",
     "@sage/shared": "^0.0.1",
+    "@simplewebauthn/browser": "^14.0.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

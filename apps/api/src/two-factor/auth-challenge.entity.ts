@@ -15,6 +15,10 @@ export const ChallengeKind = {
   SignIn: 'signIn',
   /** A signed-in person confirming it's them before a sensitive change. */
   StepUp: 'stepUp',
+  /** Signing in with a passkey alone: no user known until it answers. */
+  PasskeySignIn: 'passkeySignIn',
+  /** A signed-in person adding a passkey. */
+  PasskeyRegister: 'passkeyRegister',
 } as const;
 export type ChallengeKind = (typeof ChallengeKind)[keyof typeof ChallengeKind];
 
@@ -31,9 +35,10 @@ export type FirstFactor = (typeof FirstFactor)[keyof typeof FirstFactor];
  */
 @Entity('auth_challenges')
 export class AuthChallenge extends BaseEntity {
+  /** Empty only for passkey sign-in, until the passkey says who it is. */
   @Index()
-  @Column('uuid')
-  userId: string;
+  @Column('uuid', { nullable: true })
+  userId: string | null;
 
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
   @JoinColumn()
@@ -63,6 +68,10 @@ export class AuthChallenge extends BaseEntity {
 
   @Column(TIMESTAMP, { nullable: true })
   emailCodeExpiresAt: Date | null;
+
+  /** The WebAuthn challenge the browser must sign. */
+  @Column('varchar', { length: 128, nullable: true })
+  webauthnChallenge: string | null;
 
   /** Wrong codes so far; the challenge stops working after a few. */
   @Column('integer', { default: 0 })

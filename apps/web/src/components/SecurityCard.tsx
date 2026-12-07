@@ -16,6 +16,7 @@ import type { RecoveryCodes, TotpSetup, TwoFactorStatus } from '@sage/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../lib/api';
 import { useSubmit } from '../lib/useForm';
+import { PasskeysSection } from './PasskeysSection';
 import { RecoveryCodesView } from './RecoveryCodesView';
 import { useStepUp } from '../lib/useStepUp';
 import { TotpQr } from './TotpQr';
@@ -128,7 +129,7 @@ export function SecurityCard() {
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 1 }}>
           Sage asks for two things when you sign in: your password or an email
-          link, and a code.
+          link, and a code. A passkey counts as both.
         </Typography>
         {error && (
           <Alert severity="error" sx={{ mt: 2 }}>
@@ -143,6 +144,8 @@ export function SecurityCard() {
         )}
 
         <Stack divider={<Divider flexItem />} spacing={2} sx={{ mt: 2 }}>
+          <PasskeysSection onChange={refresh} />
+
           <Stack spacing={0.5}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <DeviceMobileIcon size={20} weight="light" />
@@ -157,11 +160,12 @@ export function SecurityCard() {
               <Button onClick={() => void startTotp()}>
                 {status.totpEnabled ? 'Move to a new phone' : 'Set up'}
               </Button>
-              {status.totpEnabled && status.emailAvailable && (
-                <Button color="error" onClick={() => void turnOffTotp()}>
-                  Turn off
-                </Button>
-              )}
+              {status.totpEnabled &&
+                (status.emailAvailable || status.passkeys > 0) && (
+                  <Button color="error" onClick={() => void turnOffTotp()}>
+                    Turn off
+                  </Button>
+                )}
             </Stack>
           </Stack>
 

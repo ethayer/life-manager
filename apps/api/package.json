@@ -34,6 +34,7 @@
     "@nestjs/throttler": "^6.8.0",
     "@nestjs/typeorm": "^12.0.3",
     "@sage/shared": "^0.0.1",
+    "@simplewebauthn/server": "^14.1.0",
     "better-sqlite3": "^13.2.0",
     "cookie-parser": "^1.4.7",
     "nodemailer": "^10.6.4",

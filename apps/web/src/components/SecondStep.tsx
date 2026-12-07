@@ -9,6 +9,11 @@ import type {
 } from '@sage/shared';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../lib/api';
+import {
+  passkeyCancelled,
+  passkeyErrorMessage,
+  passkeySecondStep,
+} from '../lib/passkeys';
 import { useSubmit } from '../lib/useForm';
 import { AuthLayout } from './AuthLayout';
 import { RecoveryCodesView } from './RecoveryCodesView';
@@ -42,6 +47,11 @@ const copy: Record<
     title: 'Set up an authenticator app',
     field: '6-digit code',
     other: 'Set up an authenticator app',
+  },
+  passkey: {
+    title: 'Use your passkey',
+    field: '',
+    other: 'Use my passkey',
   },
 };
 
@@ -113,9 +123,18 @@ export function SecondStep({
   const { busy, error, onSubmit } = useSubmit(async () => {
     const body: ChallengeVerify = { token: challenge.token, method, code };
     try {
-      const result = await api<SignInResult>('/auth/challenge/verify', {
-        body,
-      });
+      let result: SignInResult;
+      if (method === 'passkey') {
+        try {
+          result = await passkeySecondStep(challenge.token);
+        } catch (err) {
+          if (passkeyCancelled(err)) return;
+          if (err instanceof ApiError) throw err;
+          throw new ApiError(400, passkeyErrorMessage(err));
+        }
+      } else {
+        result = await api<SignInResult>('/auth/challenge/verify', { body });
+      }
       if (result.status !== 'signedIn') return;
       if (result.recoveryCodes) {
         setSaved({ user: result.user, codes: result.recoveryCodes });
@@ -165,15 +184,17 @@ export function SecondStep({
   const others = challenge.methods.filter((m) => m !== method);
   const isCode = method !== 'password' && method !== 'recovery';
   const intro =
-    method === 'totpSetup'
-      ? 'Sage asks for two things each time you sign in. Scan this with an authenticator app, such as 1Password or Google Authenticator, then type the code it shows.'
-      : method === 'totp'
-        ? 'Open your authenticator app and type the code for Sage.'
-        : method === 'email'
-          ? `We’ll email a code to ${challenge.emailHint}. It works for 10 minutes.`
-          : method === 'password'
-            ? 'You opened the email link. Your password is the second step.'
-            : 'Each recovery code works once.';
+    method === 'passkey'
+      ? 'Use the passkey on this device or your phone.'
+      : method === 'totpSetup'
+        ? 'Sage asks for two things each time you sign in. Scan this with an authenticator app, such as 1Password or Google Authenticator, then type the code it shows.'
+        : method === 'totp'
+          ? 'Open your authenticator app and type the code for Sage.'
+          : method === 'email'
+            ? `We’ll email a code to ${challenge.emailHint}. It works for 10 minutes.`
+            : method === 'password'
+              ? 'You opened the email link. Your password is the second step.'
+              : 'Each recovery code works once.';
 
   return (
     <AuthLayout title={text.title} intro={intro}>
@@ -181,25 +202,37 @@ export function SecondStep({
         {error && <Alert severity="error">{error}</Alert>}
         {!error && notice && <Alert severity="info">{notice}</Alert>}
         {method === 'totpSetup' && setup && <TotpQr setup={setup} />}
-        <TextField
-          key={method}
-          label={text.field}
-          type={method === 'password' ? 'password' : 'text'}
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          autoComplete={
-            method === 'password' ? 'current-password' : 'one-time-code'
-          }
-          slotProps={{
-            htmlInput: isCode
-              ? { inputMode: 'numeric', pattern: '[0-9 ]*', maxLength: 7 }
-              : undefined,
-          }}
-          required
-          autoFocus
-        />
-        <Button type="submit" variant="contained" size="large" disabled={busy}>
-          {busy ? 'Checking…' : 'Continue'}
+        {method !== 'passkey' && (
+          <TextField
+            key={method}
+            label={text.field}
+            type={method === 'password' ? 'password' : 'text'}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            autoComplete={
+              method === 'password' ? 'current-password' : 'one-time-code'
+            }
+            slotProps={{
+              htmlInput: isCode
+                ? { inputMode: 'numeric', pattern: '[0-9 ]*', maxLength: 7 }
+                : undefined,
+            }}
+            required
+            autoFocus
+          />
+        )}
+        <Button
+          type="submit"
+          variant="contained"
+          size="large"
+          disabled={busy}
+          autoFocus={method === 'passkey'}
+        >
+          {busy
+            ? 'Checking…'
+            : method === 'passkey'
+              ? 'Use my passkey'
+              : 'Continue'}
         </Button>
         <Stack sx={{ alignItems: 'flex-start', mx: -1.5 }}>
           {method === 'email' && (

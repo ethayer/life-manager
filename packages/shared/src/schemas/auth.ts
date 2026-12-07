@@ -106,6 +106,8 @@ export const SecondFactor = {
   Password: 'password',
   /** No second factor yet: set up an authenticator app now. */
   TotpSetup: 'totpSetup',
+  /** A passkey on this device or a phone. */
+  Passkey: 'passkey',
 } as const;
 export type SecondFactor = (typeof SecondFactor)[keyof typeof SecondFactor];
 export const SECOND_FACTORS = Object.values(SecondFactor);
@@ -163,6 +165,7 @@ export const twoFactorStatusSchema = z.object({
   /** Email codes work: the server can send email and you have an address. */
   emailAvailable: z.boolean(),
   recoveryCodesLeft: z.number().int(),
+  passkeys: z.number().int(),
   /** Ways to confirm it's you before a sensitive change. */
   stepUpMethods: z.array(z.enum(SECOND_FACTORS)),
   /** Confirmed recently enough for sensitive changes. */
@@ -178,3 +181,54 @@ export type StepUpRequest = z.input<typeof stepUpRequestSchema>;
 
 /** Error code the API sends when a change needs a fresh confirmation. */
 export const STEP_UP_REQUIRED = 'step_up_required';
+
+/** A browser WebAuthn response, passed through to the server as JSON. */
+export const webauthnCredentialSchema = z.looseObject({
+  id: z.string().min(1).max(1024),
+  type: z.literal('public-key'),
+});
+
+/** Options for navigator.credentials, and a token to send back with the answer. */
+export const passkeyOptionsSchema = z.object({
+  token: z.string(),
+  options: z.record(z.string(), z.unknown()),
+});
+export type PasskeyOptions = z.infer<typeof passkeyOptionsSchema>;
+
+export const passkeyAnswerSchema = z.object({
+  token: z.string().min(1).max(200),
+  credential: webauthnCredentialSchema,
+});
+export type PasskeyAnswer = z.input<typeof passkeyAnswerSchema>;
+
+export const addPasskeySchema = z.object({
+  token: z.string().min(1).max(200),
+  credential: webauthnCredentialSchema,
+  label: z.string().trim().max(120).optional(),
+});
+export type AddPasskey = z.input<typeof addPasskeySchema>;
+
+export const renamePasskeySchema = z.object({
+  label: z.string().trim().min(1).max(120),
+});
+export type RenamePasskey = z.input<typeof renamePasskeySchema>;
+
+export const passkeyViewSchema = z.object({
+  id: z.uuid(),
+  label: z.string(),
+  createdAt: z.iso.datetime(),
+  lastUsedAt: z.iso.datetime().nullable(),
+  /** Synced through a password manager or iCloud, not tied to one device. */
+  synced: z.boolean(),
+});
+export type PasskeyView = z.infer<typeof passkeyViewSchema>;
+
+export const stepUpPasskeySchema = z.object({
+  credential: webauthnCredentialSchema,
+});
+export type StepUpPasskey = z.input<typeof stepUpPasskeySchema>;
+
+export const webauthnOptionsSchema = z.object({
+  options: z.record(z.string(), z.unknown()),
+});
+export type WebauthnOptions = z.infer<typeof webauthnOptionsSchema>;

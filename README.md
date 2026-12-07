@@ -71,6 +71,14 @@ Settings → Security sets up or moves the authenticator and makes new recovery 
 
 Authenticator keys are encrypted (AES-256-GCM) with `SECRET_KEY` from the Docker env, or a `secret.key` file made once next to the database. Back up that file with the database: without it, everyone has to set up their authenticator again. Recovery codes and email codes are stored only as hashes.
 
+## Passkeys
+
+A passkey signs someone in on its own: the device checks their face, fingerprint or PIN, so it counts as both steps. The sign-in screen has **Sign in with a passkey**, and browsers that support it also offer saved passkeys in the email field. After a password, a passkey can also be the second step, and it can answer "Confirm it's you".
+
+Passkeys are added, renamed and removed in Settings → Security (adding and removing ask to confirm it's you), and Today offers to add one on devices that can make one. A two-factor reset by a manager or admin also removes the person's passkeys.
+
+Passkeys belong to one site name, taken from `PUBLIC_URL` (sage.thayer.io); keep that address when moving servers and they keep working. Without `PUBLIC_URL` they work on localhost (dev and a local Docker run). Built with SimpleWebAuthn; tests use a software authenticator (`apps/api/test/soft-authenticator.ts`).
+
 ## Email
 
 Email is set in the Docker env (`docker-compose.yml`), not in the app: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM`, plus `PUBLIC_URL`, which links in emails are built from. Email stays off until both `SMTP_HOST` and `PUBLIC_URL` are set; restart the container after changing them. An admin can check it with **Send a test email** in Settings.

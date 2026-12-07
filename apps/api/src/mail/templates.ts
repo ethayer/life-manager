@@ -80,7 +80,7 @@ export const signInCodeMail = (to: string, code: string) =>
 
 export const twoFactorResetMail = (to: string, by: string) =>
   layout(to, 'Your Sage two-factor was reset', [
-    `${by} removed the authenticator app and recovery codes from your Sage account, probably because you lost your phone.`,
+    `${by} removed the authenticator app, passkeys and recovery codes from your Sage account, probably because you lost your phone.`,
     'Next time you sign in, Sage will ask you for a code by email or to set up an authenticator again.',
     'If you didn’t ask for this, talk to them.',
   ]);

@@ -31,9 +31,26 @@ export const config = {
    * are built from it (never from the request's Host header).
    */
   publicUrl: process.env.PUBLIC_URL?.trim().replace(/\/+$/, '') || null,
+  /**
+   * Passkeys belong to one site name. With PUBLIC_URL set, it's that host;
+   * otherwise localhost, for development and a local Docker run.
+   */
+  webauthn: webauthnFromEnv(),
   /** Outgoing email. Email features stay off until SMTP_HOST and PUBLIC_URL are set. */
   smtp: smtpFromEnv(),
 };
+
+function webauthnFromEnv() {
+  const publicUrl = process.env.PUBLIC_URL?.trim().replace(/\/+$/, '');
+  if (publicUrl) {
+    const url = new URL(publicUrl);
+    return { rpId: url.hostname, origins: [url.origin] };
+  }
+  return {
+    rpId: 'localhost',
+    origins: ['4310', '5310', '3001'].map((p) => `http://localhost:${p}`),
+  };
+}
 
 function smtpFromEnv() {
   const host = process.env.SMTP_HOST?.trim();

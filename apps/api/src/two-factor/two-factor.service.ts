@@ -30,6 +30,7 @@ import {
   ChallengeKind,
   FirstFactor,
 } from './auth-challenge.entity.js';
+import { PasskeysService } from './passkeys.service.js';
 import { RecoveryCode } from './recovery-code.entity.js';
 import { open, seal } from './secret-box.js';
 import { newTotpSecret, otpauthUri, verifyTotp } from './totp.js';
@@ -77,6 +78,7 @@ export class TwoFactorService {
     @InjectDataSource() private readonly db: DataSource,
     private readonly sessions: SessionsService,
     private readonly mail: MailService,
+    private readonly passkeys: PasskeysService,
   ) {}
 
   private get users() {
@@ -99,6 +101,7 @@ export class TwoFactorService {
 
   async signInMethods(user: User, first: FirstFactor): Promise<SecondFactor[]> {
     const methods: SecondFactor[] = [];
+    if (await this.passkeys.count(user.id)) methods.push(SecondFactor.Passkey);
     if (user.totpSecret) methods.push(SecondFactor.Totp);
     if (first === FirstFactor.Password && this.emailAvailable(user)) {
       methods.push(SecondFactor.Email);
@@ -144,10 +147,17 @@ export class TwoFactorService {
     user: User,
     deviceLabel: string | null,
   ): Promise<SignInChallenge | SignedIn> {
-    if (user.totpSecret || (await this.recoveryLeft(user.id))) {
+    if (
+      user.totpSecret ||
+      (await this.recoveryLeft(user.id)) ||
+      (await this.passkeys.count(user.id))
+    ) {
       const c = await this.challenge(user, FirstFactor.Email);
       c.methods = c.methods.filter(
-        (m) => m === SecondFactor.Totp || m === SecondFactor.Recovery,
+        (m) =>
+          m === SecondFactor.Passkey ||
+          m === SecondFactor.Totp ||
+          m === SecondFactor.Recovery,
       );
       if (c.methods.length) return c;
     }
@@ -170,7 +180,9 @@ export class TwoFactorService {
     if (!row || row.expiresAt <= new Date() || row.attempts >= MAX_ATTEMPTS) {
       throw new GoneException(EXPIRED);
     }
-    const user = await this.users.findOneBy({ id: row.userId });
+    const user = row.userId
+      ? await this.users.findOneBy({ id: row.userId })
+      : null;
     if (!user) throw new GoneException(EXPIRED);
     return { row, user };
   }
@@ -262,6 +274,9 @@ export class TwoFactorService {
       }
       case SecondFactor.Password:
         return verifyPassword(code, user.passwordHash);
+      case SecondFactor.Passkey:
+        // Passkeys answer through their own endpoints, not a typed code.
+        return false;
       case SecondFactor.TotpSetup: {
         if (!user.totpPendingSecret) return false;
         const secret = open(user.totpPendingSecret);
@@ -293,6 +308,15 @@ export class TwoFactorService {
     if (!(await this.check(user, method, code, row))) {
       return this.wrongCode(row);
     }
+    return this.passed(row, user, method, deviceLabel);
+  }
+
+  private async passed(
+    row: AuthChallenge,
+    user: User,
+    method: SecondFactor,
+    deviceLabel: string | null,
+  ): Promise<SignedIn> {
     const { affected } = await this.challenges.update(
       { id: row.id, usedAt: IsNull() },
       { usedAt: new Date() },
@@ -313,10 +337,42 @@ export class TwoFactorService {
     };
   }
 
+  /** Second step by passkey: options for the browser, kept on the challenge. */
+  async passkeySignInOptions(token: string) {
+    const { row, user } = await this.openChallenge(token);
+    const allowed = await this.signInMethods(user, row.firstFactor!);
+    if (!allowed.includes(SecondFactor.Passkey)) {
+      throw new BadRequestException('That way isn’t available here.');
+    }
+    const options = await this.passkeys.assertionOptions(user.id);
+    await this.challenges.update(row.id, {
+      webauthnChallenge: options.challenge,
+    });
+    return options as unknown as Record<string, unknown>;
+  }
+
+  async verifySignInPasskey(
+    token: string,
+    credential: unknown,
+    deviceLabel: string | null,
+  ): Promise<SignedIn> {
+    const { row, user } = await this.openChallenge(token);
+    if (!row.webauthnChallenge) throw new GoneException(EXPIRED);
+    const ok = await this.passkeys.verify(
+      credential,
+      row.webauthnChallenge,
+      user.id,
+      false,
+    );
+    if (!ok) return this.wrongCode(row);
+    return this.passed(row, user, SecondFactor.Passkey, deviceLabel);
+  }
+
   // ── Signed in: confirming it's you, and managing your own second steps ──
 
   async stepUpMethods(user: User): Promise<SecondFactor[]> {
     const methods: SecondFactor[] = [];
+    if (await this.passkeys.count(user.id)) methods.push(SecondFactor.Passkey);
     if (user.totpSecret) methods.push(SecondFactor.Totp);
     if (this.emailAvailable(user)) methods.push(SecondFactor.Email);
     if (await this.recoveryLeft(user.id)) methods.push(SecondFactor.Recovery);
@@ -360,6 +416,7 @@ export class TwoFactorService {
       totpEnabled: !!user.totpSecret,
       emailAvailable: this.emailAvailable(user),
       recoveryCodesLeft: await this.recoveryLeft(user.id),
+      passkeys: await this.passkeys.count(user.id),
       stepUpMethods: await this.stepUpMethods(user),
       stepUpFresh: await this.stepUpFresh(auth.sessionId),
     };
@@ -394,6 +451,34 @@ export class TwoFactorService {
   async emailStepUpCode(auth: AuthUser) {
     const user = await this.me(auth);
     await this.sendEmailCode(await this.stepUpChallenge(auth), user);
+  }
+
+  async stepUpPasskeyOptions(auth: AuthUser) {
+    const challenge = await this.stepUpChallenge(auth);
+    const options = await this.passkeys.assertionOptions(auth.id);
+    await this.challenges.update(challenge.id, {
+      webauthnChallenge: options.challenge,
+    });
+    return options as unknown as Record<string, unknown>;
+  }
+
+  async stepUpPasskey(auth: AuthUser, credential: unknown) {
+    const challenge = await this.stepUpChallenge(auth);
+    const ok =
+      !!challenge.webauthnChallenge &&
+      (await this.passkeys.verify(
+        credential,
+        challenge.webauthnChallenge,
+        auth.id,
+        false,
+      ));
+    if (!ok) {
+      await this.wrongCode(challenge);
+    }
+    await this.challenges.update(challenge.id, { usedAt: new Date() });
+    await this.db
+      .getRepository(Session)
+      .update(auth.sessionId, { stepUpAt: new Date() });
   }
 
   async stepUp(auth: AuthUser, method: SecondFactor, code: string) {
@@ -442,7 +527,7 @@ export class TwoFactorService {
   async disableTotp(auth: AuthUser) {
     await this.requireStepUp(auth.sessionId);
     const user = await this.me(auth);
-    if (!this.emailAvailable(user)) {
+    if (!this.emailAvailable(user) && !(await this.passkeys.count(user.id))) {
       throw new BadRequestException(
         'Your authenticator is your only second step, so it has to stay. Everyone needs one.',
       );
@@ -464,6 +549,7 @@ export class TwoFactorService {
       throw new ForbiddenException('That isn’t available to your role.');
     }
     await this.clearTotp(target.id);
+    await this.passkeys.removeAll(target.id);
     if (target.email && this.mail.enabled) {
       this.mail
         .send(twoFactorResetMail(target.email, actor.displayName))

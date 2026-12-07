@@ -17,6 +17,10 @@ import {
   type ChallengeVerify,
   challengeVerifySchema,
   emailLinkSignInSchema,
+  type PasskeyAnswer,
+  passkeyAnswerSchema,
+  type PasskeyOptions,
+  type WebauthnOptions,
   type EmailLinkSignIn,
   emailRequestSchema,
   type EmailRequest,
@@ -44,6 +48,7 @@ import { EmailTokenPurpose } from './email-token.entity.js';
 import { verifyPassword } from './password.js';
 import { SessionsService } from './sessions.service.js';
 import { FirstFactor } from '../two-factor/auth-challenge.entity.js';
+import { PasskeysService } from '../two-factor/passkeys.service.js';
 import {
   type SignedIn,
   TwoFactorService,
@@ -56,6 +61,7 @@ export class AuthController {
     private readonly sessions: SessionsService,
     private readonly emailAuth: EmailAuthService,
     private readonly twoFactor: TwoFactorService,
+    private readonly passkeys: PasskeysService,
   ) {}
 
   /** Sets the cookie once both steps are done, or passes on the challenge. */
@@ -137,6 +143,68 @@ export class AuthController {
     @Body({ schema: challengeTokenSchema }) body: ChallengeToken,
   ): Promise<TotpSetup> {
     return this.twoFactor.totpSetupForSignIn(body.token);
+  }
+
+  /** Second step by passkey. */
+  @Public()
+  @Post('challenge/passkey-options')
+  @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async challengePasskeyOptions(
+    @Body({ schema: challengeTokenSchema }) body: ChallengeToken,
+  ): Promise<WebauthnOptions> {
+    return { options: await this.twoFactor.passkeySignInOptions(body.token) };
+  }
+
+  @Public()
+  @Post('challenge/passkey')
+  @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async challengePasskey(
+    @Body({ schema: passkeyAnswerSchema }) body: PasskeyAnswer,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SignInResult> {
+    return this.result(
+      req,
+      res,
+      await this.twoFactor.verifySignInPasskey(
+        body.token,
+        body.credential,
+        deviceLabel(req),
+      ),
+    );
+  }
+
+  /** Passkey alone: counts as both steps. */
+  @Public()
+  @Post('passkey/options')
+  @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  passkeySignInOptions(): Promise<PasskeyOptions> {
+    return this.passkeys.signInOptions();
+  }
+
+  @Public()
+  @Post('passkey/verify')
+  @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async passkeySignIn(
+    @Body({ schema: passkeyAnswerSchema }) body: PasskeyAnswer,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SignInResult> {
+    return this.result(req, res, {
+      sessionToken: await this.passkeys.signIn(
+        body.token,
+        body.credential,
+        deviceLabel(req),
+      ),
+    });
   }
 
   @Public()

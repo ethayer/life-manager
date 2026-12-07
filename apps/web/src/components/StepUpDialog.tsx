@@ -16,10 +16,16 @@ import {
 } from '@sage/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../lib/api';
+import {
+  passkeyCancelled,
+  passkeyErrorMessage,
+  passkeyStepUp,
+} from '../lib/passkeys';
 import { useSubmit } from '../lib/useForm';
 
 const labels: Partial<Record<SecondFactor, { field: string; other: string }>> =
   {
+    passkey: { field: '', other: 'Use my passkey' },
     totp: { field: 'Authenticator code', other: 'Use my authenticator app' },
     email: { field: 'Code from your email', other: 'Email me a code' },
     recovery: { field: 'Recovery code', other: 'Use a recovery code' },
@@ -64,6 +70,17 @@ export function StepUpDialog({
 
   const { busy, error, onSubmit } = useSubmit(async () => {
     if (!method) return;
+    if (method === 'passkey') {
+      try {
+        await passkeyStepUp();
+      } catch (err) {
+        if (passkeyCancelled(err)) return;
+        if (err instanceof ApiError) throw err;
+        throw new ApiError(400, passkeyErrorMessage(err));
+      }
+      onConfirmed();
+      return;
+    }
     const body: StepUpRequest = { method, code };
     await api('/auth/step-up', { body });
     onConfirmed();
@@ -77,14 +94,14 @@ export function StepUpDialog({
         <DialogContent>
           <Stack spacing={2}>
             <Typography color="text.secondary">
-              This change needs a fresh code. You won’t be asked again for 10
-              minutes.
+              This change needs a quick check that it’s you. You won’t be asked
+              again for 10 minutes.
             </Typography>
             {error && <Alert severity="error">{error}</Alert>}
             {!error && notice && method === 'email' && (
               <Alert severity="info">{notice}</Alert>
             )}
-            {text && (
+            {text && method !== 'passkey' && (
               <TextField
                 key={method}
                 label={text.field}
@@ -123,7 +140,11 @@ export function StepUpDialog({
         <DialogActions>
           <Button onClick={onCancel}>Cancel</Button>
           <Button type="submit" variant="contained" disabled={busy || !method}>
-            {busy ? 'Checking…' : 'Confirm'}
+            {busy
+              ? 'Checking…'
+              : method === 'passkey'
+                ? 'Use my passkey'
+                : 'Confirm'}
           </Button>
         </DialogActions>
       </form>

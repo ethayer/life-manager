@@ -1,10 +1,19 @@
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import type { SignInChallenge, SignInResult } from '@sage/shared';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { FingerprintIcon } from '@phosphor-icons/react';
 import { AuthLayout } from '../components/AuthLayout';
 import { SecondStep } from '../components/SecondStep';
 import { api } from '../lib/api';
 import { useAppConfig } from '../lib/appConfig';
+import {
+  cancelPasskeyPrompt,
+  passkeyCancelled,
+  passkeyErrorMessage,
+  signInWithPasskey,
+  supportsPasskeyAutofill,
+  supportsPasskeys,
+} from '../lib/passkeys';
 import { useSession } from '../lib/session';
 import { useSubmit } from '../lib/useForm';
 
@@ -37,14 +46,55 @@ export function SignInScreen() {
   const [password, setPassword] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [challenge, setChallenge] = useState<SignInChallenge | null>(null);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+
+  const finish = (result: SignInResult) => {
+    if (result.status === 'challenge') setChallenge(result);
+    else signedIn(result.user);
+  };
+
+  // Offer saved passkeys in the email field's autofill, where supported.
+  useEffect(() => {
+    if (mode !== 'password' || challenge) return;
+    let current = true;
+    void supportsPasskeyAutofill().then((ok) => {
+      if (!ok || !current) return;
+      signInWithPasskey(true)
+        .then((result) => current && finish(result))
+        .catch((err: unknown) => {
+          if (current && !passkeyCancelled(err)) {
+            setPasskeyError(passkeyErrorMessage(err));
+          }
+        });
+    });
+    return () => {
+      current = false;
+      cancelPasskeyPrompt();
+    };
+    // Restarts only when the screen changes; `finish` only sets state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, challenge]);
+
+  const signInByPasskey = async () => {
+    setPasskeyError(null);
+    setPasskeyBusy(true);
+    try {
+      finish(await signInWithPasskey());
+    } catch (err) {
+      if (!passkeyCancelled(err)) setPasskeyError(passkeyErrorMessage(err));
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
 
   const { busy, error, onSubmit } = useSubmit(async () => {
     if (mode === 'password') {
-      const result = await api<SignInResult>('/auth/sign-in', {
-        body: { email, password },
-      });
-      if (result.status === 'challenge') setChallenge(result);
-      else signedIn(result.user);
+      finish(
+        await api<SignInResult>('/auth/sign-in', {
+          body: { email, password },
+        }),
+      );
       return;
     }
     await api(mode === 'link' ? '/auth/email-link' : '/auth/password-reset', {
@@ -94,13 +144,15 @@ export function SignInScreen() {
   return (
     <AuthLayout title={text.title} intro={text.intro}>
       <Stack component="form" spacing={2} onSubmit={onSubmit}>
-        {error && <Alert severity="error">{error}</Alert>}
+        {(error ?? passkeyError) && (
+          <Alert severity="error">{error ?? passkeyError}</Alert>
+        )}
         <TextField
           label="Email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          autoComplete="username"
+          autoComplete="username webauthn"
           required
           autoFocus
         />
@@ -117,6 +169,17 @@ export function SignInScreen() {
         <Button type="submit" variant="contained" size="large" disabled={busy}>
           {busy ? text.busy : text.button}
         </Button>
+        {mode === 'password' && supportsPasskeys() && (
+          <Button
+            variant="outlined"
+            size="large"
+            startIcon={<FingerprintIcon size={20} weight="light" />}
+            onClick={() => void signInByPasskey()}
+            disabled={passkeyBusy}
+          >
+            Sign in with a passkey
+          </Button>
+        )}
         {emailEnabled && (
           <Stack
             direction="row"

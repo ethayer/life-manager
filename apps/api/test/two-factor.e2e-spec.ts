@@ -189,6 +189,7 @@ describe('Two-factor (e2e)', () => {
       totpEnabled: false,
       emailAvailable: true,
       recoveryCodesLeft: 0,
+      passkeys: 0,
       stepUpMethods: ['email'],
       stepUpFresh: false,
     });

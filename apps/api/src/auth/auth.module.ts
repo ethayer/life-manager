@@ -5,6 +5,7 @@ import { AuthGuard } from './auth.guard.js';
 import { EmailAuthService } from './email-auth.service.js';
 import { SessionsService } from './sessions.service.js';
 import { TwoFactorController } from '../two-factor/two-factor.controller.js';
+import { PasskeysService } from '../two-factor/passkeys.service.js';
 import { TwoFactorService } from '../two-factor/two-factor.service.js';
 
 @Global()
@@ -14,6 +15,7 @@ import { TwoFactorService } from '../two-factor/two-factor.service.js';
     SessionsService,
     EmailAuthService,
     TwoFactorService,
+    PasskeysService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
   exports: [SessionsService, TwoFactorService],
