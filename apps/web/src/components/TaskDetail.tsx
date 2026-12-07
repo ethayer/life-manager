@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Button,
   ButtonBase,
@@ -11,6 +12,7 @@ import {
   Menu,
   MenuItem,
   Popover,
+  Snackbar,
   Stack,
   TextField,
   Typography,
@@ -45,9 +47,11 @@ import {
 } from '@sage/shared';
 import { type ReactNode, useState } from 'react';
 import { categoryLook } from '../lib/categoryLook';
+import { blankTask } from '../lib/taskActions';
 import { useDevice } from '../lib/device';
 import { dueLabel, holdLabel, timeLabel } from '../lib/dueLabel';
 import {
+  NEW_TASK,
   useCategories,
   useOpenTask,
   useSubTasks,
@@ -392,23 +396,29 @@ function SectionHeading({
   );
 }
 
+/** What the step list can do: saved at once, or held in a new task's draft. */
+interface StepOps {
+  add: (title: string, sortOrder: number) => void;
+  update: (id: string, data: { title?: string; done?: boolean }) => void;
+  remove: (id: string) => void;
+}
+
 function Subtasks({
-  task,
   steps,
   layout,
+  ops,
 }: {
-  task: TaskRow;
   steps: SubTaskRow[];
   layout: Layout;
+  ops: StepOps;
 }) {
-  const actions = useTaskActions();
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const size = layout === 'page' ? 24 : 20;
   const done = steps.filter((s) => s.done).length;
   const add = () => {
     if (title.trim()) {
-      void actions.addStep(task.id, title, (steps.at(-1)?.sortOrder ?? 0) + 1);
+      ops.add(title.trim(), (steps.at(-1)?.sortOrder ?? 0) + 1);
       setTitle('');
     } else setAdding(false);
   };
@@ -450,7 +460,7 @@ function Subtasks({
                   size={size}
                   checked={s.done}
                   label={s.title}
-                  onChange={(v) => void actions.updateStep(s.id, { done: v })}
+                  onChange={(v) => ops.update(s.id, { done: v })}
                 />
               </Box>
               <InputBase
@@ -458,9 +468,8 @@ function Subtasks({
                 defaultValue={s.title}
                 onBlur={(e) => {
                   const v = e.target.value.trim();
-                  if (!v) void actions.removeStep(s.id);
-                  else if (v !== s.title)
-                    void actions.updateStep(s.id, { title: v });
+                  if (!v) ops.remove(s.id);
+                  else if (v !== s.title) ops.update(s.id, { title: v });
                 }}
                 onKeyDown={(e) =>
                   e.key === 'Enter' && (e.target as HTMLInputElement).blur()
@@ -476,7 +485,7 @@ function Subtasks({
                 className="remove"
                 size="small"
                 aria-label={`Remove ${s.title}`}
-                onClick={() => void actions.removeStep(s.id)}
+                onClick={() => ops.remove(s.id)}
                 sx={{ opacity: { xs: 1, md: 0 }, color: 'text.secondary' }}
               >
                 <XIcon size={16} />
@@ -566,18 +575,30 @@ function Notes({
   );
 }
 
-function Detail({
+/**
+ * The task form. Editing saves each change as you make it; a new task
+ * keeps its changes in a draft until Add task.
+ */
+function TaskForm({
   task,
+  steps,
+  stepOps,
+  update,
   layout,
   onClose,
+  creating,
 }: {
   task: TaskRow;
+  steps: SubTaskRow[];
+  stepOps: StepOps;
+  update: (data: TaskPatch) => void;
   layout: Layout;
   onClose: () => void;
+  /** Set for a new task: the Add task button. */
+  creating?: { onCreate: () => void };
 }) {
   const { user } = useDevice();
   const actions = useTaskActions();
-  const steps = useSubTasks(task.id) ?? [];
   const [repeatOpen, setRepeatOpen] = useState(false);
   const [holdAnchor, setHoldAnchor] = useState<HTMLElement | null>(null);
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
@@ -588,7 +609,6 @@ function Detail({
     setTitle(task.title);
   }
   const today = actions.today();
-  const update = (data: TaskPatch) => void actions.update(task.id, data);
   const done = task.status === TaskStatus.Done;
   const held = task.status === TaskStatus.OnHold && !isBackFromHold(task);
   const repeat = describeRepeat(task);
@@ -596,9 +616,12 @@ function Detail({
 
   const saveTitle = () => {
     const v = title.trim();
+    if (creating) return;
     if (v && v !== task.title) update({ title: v });
     else setTitle(task.title);
   };
+  const canCreate = !!title.trim() && !!task.categoryId;
+  const create = () => canCreate && creating?.onCreate();
 
   const fields = (
     <>
@@ -662,7 +685,13 @@ function Detail({
 
   const titleRow = (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-      <Box sx={{ ml: -1, mt: page ? 0.25 : 0 }}>
+      <Box
+        sx={{
+          ml: -1,
+          mt: page ? 0.25 : 0,
+          display: creating ? 'none' : 'block',
+        }}
+      >
         <RoundCheck
           checked={done}
           label={
@@ -678,14 +707,21 @@ function Detail({
       <InputBase
         multiline
         value={title}
-        onChange={(e) => setTitle(e.target.value.replace(/\n/g, ''))}
+        onChange={(e) => {
+          const v = e.target.value.replace(/\n/g, '');
+          setTitle(v);
+          if (creating) update({ title: v });
+        }}
         onBlur={saveTitle}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
-            (e.target as HTMLTextAreaElement).blur();
+            if (creating) create();
+            else (e.target as HTMLTextAreaElement).blur();
           }
         }}
+        autoFocus={!!creating}
+        placeholder={creating ? 'What would you like to do?' : undefined}
         inputProps={{ 'aria-label': 'Title', maxLength: 300 }}
         sx={{
           flex: 1,
@@ -711,49 +747,66 @@ function Detail({
     </IconButton>
   );
 
-  const footer = !done && (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
-        gap: 1.5,
-        ...(page
-          ? {
-              position: 'sticky',
-              bottom: 0,
-              bgcolor: 'rgba(255, 255, 255, 0.95)',
-              borderTop: 1,
-              borderColor: 'background.default',
-              px: 2,
-              pt: 1.5,
-              pb: 'calc(12px + env(safe-area-inset-bottom))',
-            }
-          : { pt: 2, borderTop: 1, borderColor: 'background.default' }),
-      }}
-    >
-      <Button
-        variant="outlined"
-        onClick={() => {
-          void actions.hold(task, HoldChoice.Tomorrow);
-          onClose();
-        }}
-        sx={{
-          minHeight: 48,
-          color: 'text.primary',
-          borderColor: 'rgba(122, 150, 119, 0.6)',
-          bgcolor: 'background.paper',
-        }}
-      >
-        Tomorrow
+  const footerSx = {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: 1.5,
+    ...(page
+      ? {
+          position: 'sticky',
+          bottom: 0,
+          bgcolor: 'rgba(255, 255, 255, 0.95)',
+          borderTop: 1,
+          borderColor: 'background.default',
+          px: 2,
+          pt: 1.5,
+          pb: 'calc(12px + env(safe-area-inset-bottom))',
+        }
+      : { pt: 2, borderTop: 1, borderColor: 'background.default' }),
+  } as const;
+  const secondarySx = {
+    minHeight: 48,
+    color: 'text.primary',
+    borderColor: 'rgba(122, 150, 119, 0.6)',
+    bgcolor: 'background.paper',
+  } as const;
+
+  const footer = creating ? (
+    <Box sx={footerSx}>
+      <Button variant="outlined" onClick={onClose} sx={secondarySx}>
+        Cancel
       </Button>
       <Button
         variant="contained"
-        onClick={(e) => setHoldAnchor(e.currentTarget)}
+        disabled={!canCreate}
+        onClick={create}
         sx={{ minHeight: 48 }}
       >
-        On Hold
+        Add task
       </Button>
     </Box>
+  ) : (
+    !done && (
+      <Box sx={footerSx}>
+        <Button
+          variant="outlined"
+          onClick={() => {
+            void actions.hold(task, HoldChoice.Tomorrow);
+            onClose();
+          }}
+          sx={secondarySx}
+        >
+          Tomorrow
+        </Button>
+        <Button
+          variant="contained"
+          onClick={(e) => setHoldAnchor(e.currentTarget)}
+          sx={{ minHeight: 48 }}
+        >
+          On Hold
+        </Button>
+      </Box>
+    )
   );
 
   const menus = (
@@ -806,10 +859,10 @@ function Detail({
             sx={{ alignItems: 'center', justifyContent: 'space-between' }}
           >
             <Typography variant="body2" color="text.secondary">
-              Task details
+              {creating ? 'New task' : 'Task details'}
             </Typography>
             <Stack direction="row" sx={{ mr: -1 }}>
-              {moreButton}
+              {!creating && moreButton}
               <IconButton
                 aria-label="Close details"
                 onClick={onClose}
@@ -833,7 +886,7 @@ function Detail({
           >
             {fields}
           </Box>
-          <Subtasks task={task} steps={steps} layout="panel" />
+          <Subtasks steps={steps} layout="panel" ops={stepOps} />
           <Notes task={task} layout="panel" update={update} />
         </Stack>
         {footer}
@@ -872,7 +925,13 @@ function Detail({
         >
           <ArrowLeftIcon size={24} weight="light" />
         </IconButton>
-        {moreButton}
+        {creating ? (
+          <Typography variant="body2" color="text.secondary" sx={{ pr: 1.5 }}>
+            New task
+          </Typography>
+        ) : (
+          moreButton
+        )}
       </Stack>
       <Stack spacing={2} sx={{ flex: 1, px: 2, pt: 0.5, pb: 3 }}>
         <Box sx={{ px: 0.5 }}>{titleRow}</Box>
@@ -907,7 +966,7 @@ function Detail({
           {fields}
         </Card>
         <Card sx={cardSx}>
-          <Subtasks task={task} steps={steps} layout="page" />
+          <Subtasks steps={steps} layout="page" ops={stepOps} />
         </Card>
         <Card sx={cardSx}>
           <Notes task={task} layout="page" update={update} />
@@ -919,51 +978,199 @@ function Detail({
   );
 }
 
+function EditTask({
+  task,
+  layout,
+  onClose,
+}: {
+  task: TaskRow;
+  layout: Layout;
+  onClose: () => void;
+}) {
+  const actions = useTaskActions();
+  const steps = useSubTasks(task.id) ?? [];
+  return (
+    <TaskForm
+      task={task}
+      steps={steps}
+      layout={layout}
+      onClose={onClose}
+      update={(data) => void actions.update(task.id, data)}
+      stepOps={{
+        add: (title, sortOrder) =>
+          void actions.addStep(task.id, title, sortOrder),
+        update: (id, data) => void actions.updateStep(id, data),
+        remove: (id) => void actions.removeStep(id),
+      }}
+    />
+  );
+}
+
+const LAST_CATEGORY = 'sage.lastCategory';
+
+/** The same form, for a task that doesn't exist yet. */
+function NewTask({
+  layout,
+  categoryId,
+  someday,
+  onClose,
+  onCreated,
+}: {
+  layout: Layout;
+  categoryId: string | null;
+  someday: boolean;
+  onClose: () => void;
+  onCreated: (task: TaskRow) => void;
+}) {
+  const actions = useTaskActions();
+  const categories = useCategories() ?? [];
+  const [draft, setDraft] = useState<TaskRow>(() => {
+    const now = new Date().toISOString();
+    return {
+      ...blankTask(),
+      id: crypto.randomUUID(),
+      categoryId: categoryId ?? localStorage.getItem(LAST_CATEGORY) ?? '',
+      dueDate: someday ? null : actions.today(),
+      createdAt: now,
+      updatedAt: now,
+    };
+  });
+  const [steps, setSteps] = useState<SubTaskRow[]>([]);
+  // Fall back to the first category once they've loaded.
+  const fallback = categories.some((c) => c.id === draft.categoryId)
+    ? null
+    : categories[0]?.id;
+  if (fallback && fallback !== draft.categoryId)
+    setDraft((d) => ({ ...d, categoryId: fallback }));
+
+  return (
+    <TaskForm
+      task={draft}
+      steps={steps}
+      layout={layout}
+      onClose={onClose}
+      update={(data) => setDraft((d) => ({ ...d, ...data }))}
+      stepOps={{
+        add: (title, sortOrder) =>
+          setSteps((list) => [
+            ...list,
+            {
+              id: crypto.randomUUID(),
+              taskId: draft.id,
+              title,
+              done: false,
+              sortOrder,
+              version: 0,
+            },
+          ]),
+        update: (id, data) =>
+          setSteps((list) =>
+            list.map((st) => (st.id === id ? { ...st, ...data } : st)),
+          ),
+        remove: (id) => setSteps((list) => list.filter((st) => st.id !== id)),
+      }}
+      creating={{
+        onCreate: () => {
+          const task = { ...draft, title: draft.title.trim() };
+          localStorage.setItem(LAST_CATEGORY, task.categoryId);
+          void actions.createTask(task, steps);
+          onCreated(task);
+        },
+      }}
+    />
+  );
+}
+
 /**
- * The task in ?task=id: a white panel on the right on wide screens, its own
- * page on a phone.
+ * The task in ?task=id, or a new one at ?task=new: a white panel on the
+ * right on wide screens, its own page on a phone. Creating and editing
+ * share one form.
  */
 export function TaskDetailHost() {
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('md'));
-  const { openId, open } = useOpenTask();
-  const task = useTask(openId);
+  const { openId, open, newIn, newSomeday } = useOpenTask();
+  const creating = openId === NEW_TASK;
+  const task = useTask(creating ? null : openId);
+  const [added, setAdded] = useState<TaskRow | null>(null);
   const close = () => open(null);
-  const isOpen = !!openId && task !== null;
+  const isOpen = creating || (!!openId && task !== null);
   const body = (layout: Layout) =>
-    task ? (
-      <Detail key={task.id} task={task} layout={layout} onClose={close} />
+    creating ? (
+      <NewTask
+        key={`new-${newIn}`}
+        layout={layout}
+        categoryId={newIn}
+        someday={newSomeday}
+        onClose={close}
+        onCreated={(t) => {
+          close();
+          setAdded(t);
+        }}
+      />
+    ) : task ? (
+      <EditTask key={task.id} task={task} layout={layout} onClose={close} />
     ) : (
       <Box />
     );
 
-  return wide ? (
-    <Drawer
-      anchor="right"
-      open={isOpen}
-      onClose={close}
-      slotProps={{
-        paper: {
-          sx: {
-            width: PANEL_WIDTH,
-            borderRadius: 0,
-            boxShadow: 'none',
-            borderLeft: 1,
-            borderColor: 'background.default',
-          },
-        },
-      }}
-    >
-      {body('panel')}
-    </Drawer>
-  ) : (
-    <Dialog
-      fullScreen
-      open={isOpen}
-      onClose={close}
-      slotProps={{ paper: { sx: { bgcolor: 'background.default' } } }}
-    >
-      {body('page')}
-    </Dialog>
+  return (
+    <>
+      {wide ? (
+        <Drawer
+          anchor="right"
+          open={isOpen}
+          onClose={close}
+          slotProps={{
+            paper: {
+              sx: {
+                width: PANEL_WIDTH,
+                borderRadius: 0,
+                boxShadow: 'none',
+                borderLeft: 1,
+                borderColor: 'background.default',
+              },
+            },
+          }}
+        >
+          {body('panel')}
+        </Drawer>
+      ) : (
+        <Dialog
+          fullScreen
+          open={isOpen}
+          onClose={close}
+          slotProps={{ paper: { sx: { bgcolor: 'background.default' } } }}
+        >
+          {body('page')}
+        </Dialog>
+      )}
+      <Snackbar
+        open={!!added}
+        autoHideDuration={4000}
+        onClose={() => setAdded(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ bottom: { xs: 96, sm: 24 } }}
+      >
+        <Alert
+          severity="success"
+          variant="filled"
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => {
+                if (added) open(added.id);
+                setAdded(null);
+              }}
+            >
+              Open
+            </Button>
+          }
+        >
+          Added “{added?.title}”
+        </Alert>
+      </Snackbar>
+    </>
   );
 }

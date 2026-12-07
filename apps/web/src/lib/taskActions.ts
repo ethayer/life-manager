@@ -8,6 +8,7 @@ import {
   Priority,
   RepeatMode,
   type CompletionRow,
+  type SubTaskRow,
   type IsoDate,
   type TaskPatch,
   type TaskRow,
@@ -18,6 +19,29 @@ import type { SyncEngine } from './sync';
 const uuid = () => crypto.randomUUID();
 
 /** Everything you can do to a task. Each writes on the device first. */
+/** A task with nothing filled in yet, for the New task form. */
+export function blankTask(): Omit<TaskRow, 'id' | 'createdAt' | 'updatedAt'> {
+  return {
+    ownerUserId: null,
+    categoryId: '',
+    title: '',
+    notes: null,
+    priority: Priority.Medium,
+    dueDate: null,
+    dueTime: null,
+    status: TaskStatus.Open,
+    holdUntil: null,
+    repeatMode: RepeatMode.None,
+    repeatRule: null,
+    repeatEvery: null,
+    repeatUnit: null,
+    completedAt: null,
+    sortOrder: Date.now() % 1_000_000_000,
+    deletedAt: null,
+    version: 0,
+  };
+}
+
 export function taskActions(engine: SyncEngine, timeZone: string) {
   const patch = (id: string, data: TaskPatch) =>
     engine.write([{ entity: 'task', kind: 'patch', id, data }]);
@@ -26,38 +50,29 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
   return {
     today,
 
-    async create(input: {
-      title: string;
-      categoryId: string;
-      dueDate: IsoDate | null;
-    }): Promise<string> {
-      const id = uuid();
-      await engine.write([
-        {
-          entity: 'task',
-          kind: 'put',
-          id,
+    /** Saves a task made in the form, with its steps, in one go. */
+    createTask(task: TaskRow, steps: SubTaskRow[]) {
+      const {
+        ownerUserId: _o,
+        version: _v,
+        createdAt: _c,
+        updatedAt: _u,
+        ...data
+      } = task;
+      return engine.write([
+        { entity: 'task', kind: 'put', id: task.id, data },
+        ...steps.map((st, i) => ({
+          entity: 'subTask' as const,
+          kind: 'put' as const,
+          id: st.id,
           data: {
-            id,
-            categoryId: input.categoryId,
-            title: input.title.trim(),
-            notes: null,
-            priority: Priority.Medium,
-            dueDate: input.dueDate,
-            dueTime: null,
-            status: TaskStatus.Open,
-            holdUntil: null,
-            repeatMode: RepeatMode.None,
-            repeatRule: null,
-            repeatEvery: null,
-            repeatUnit: null,
-            completedAt: null,
-            sortOrder: Date.now() % 1_000_000_000,
-            deletedAt: null,
+            taskId: task.id,
+            title: st.title,
+            done: st.done,
+            sortOrder: i,
           },
-        },
+        })),
       ]);
-      return id;
     },
 
     update: patch,

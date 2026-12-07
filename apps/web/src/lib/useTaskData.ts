@@ -92,19 +92,31 @@ export function useCompletionsSince(
   );
 }
 
-/** The task open in the detail panel lives in the address, as ?task=id. */
+/** The ?task= value for the New task form. */
+export const NEW_TASK = 'new';
+
+/**
+ * The task open in the detail panel lives in the address, as ?task=id, or
+ * ?task=new (with &in=category and &someday) for a new one.
+ */
 export function useOpenTask() {
   const [params, setParams] = useSearchParams();
   const openId = params.get('task');
-  const open = (id: string | null) =>
+  const open = (id: string | null, extra: Record<string, string> = {}) =>
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
+        for (const k of ['task', 'in', 'someday']) next.delete(k);
         if (id) next.set('task', id);
-        else next.delete('task');
+        for (const [k, v] of Object.entries(extra)) next.set(k, v);
         return next;
       },
       { replace: !!openId && !!id },
     );
-  return { openId, open };
+  return {
+    openId,
+    open,
+    newIn: params.get('in'),
+    newSomeday: params.has('someday'),
+  };
 }
