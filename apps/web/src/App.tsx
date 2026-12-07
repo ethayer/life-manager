@@ -74,7 +74,7 @@ export function App() {
               path="/search"
               element={<PlaceholderScreen title="Search" />}
             />
-            <Route path="/settings" element={<SettingsScreen />} />
+            <Route path="/settings/*" element={<SettingsScreen />} />
             <Route
               path="*"
               element={<PlaceholderScreen title="Nothing here" />}

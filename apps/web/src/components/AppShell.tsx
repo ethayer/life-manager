@@ -6,6 +6,7 @@ import {
   Fab,
   Stack,
   Tooltip,
+  Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
@@ -43,14 +44,179 @@ const nav: NavItem[] = [
 ];
 
 const RAIL_WIDTH = 88;
+const SIDEBAR_WIDTH = 240;
+
+/** Page highlight on a white bar: the sage background, as in the design. */
+const selectedSx = { color: 'text.primary', bgcolor: 'background.default' };
+
+/** Desktop: the full sidebar with labels beside the icons. */
+function Sidebar({ current }: { current: string }) {
+  return (
+    <Stack
+      component="nav"
+      aria-label="Main"
+      spacing={3}
+      sx={{
+        width: SIDEBAR_WIDTH,
+        flexShrink: 0,
+        p: 2,
+        position: 'sticky',
+        top: 0,
+        height: '100dvh',
+        bgcolor: 'background.paper',
+        borderRight: 1,
+        borderColor: 'background.default',
+      }}
+    >
+      <Stack spacing={2}>
+        <Stack
+          component={Link}
+          to="/"
+          direction="row"
+          spacing={1.5}
+          sx={{
+            alignItems: 'center',
+            px: 0.5,
+            color: 'text.primary',
+            textDecoration: 'none',
+          }}
+        >
+          <Box
+            sx={{
+              width: 32,
+              height: 32,
+              borderRadius: 2,
+              bgcolor: 'background.default',
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
+            <Box component="img" src="/favicon.svg" alt="" sx={{ width: 20 }} />
+          </Box>
+          <Typography variant="h3" component="span">
+            Sage
+          </Typography>
+        </Stack>
+        <Button
+          variant="contained"
+          fullWidth
+          startIcon={<PlusIcon size={20} weight="light" />}
+        >
+          New task
+        </Button>
+      </Stack>
+      <Stack
+        component="ul"
+        spacing={0.5}
+        sx={{ listStyle: 'none', m: 0, p: 0 }}
+      >
+        {nav.map(({ label, path, icon: NavIcon }) => {
+          const selected = current === path;
+          return (
+            <li key={path}>
+              <Button
+                component={Link}
+                to={path}
+                fullWidth
+                aria-current={selected ? 'page' : undefined}
+                startIcon={
+                  <NavIcon size={22} weight={selected ? 'duotone' : 'light'} />
+                }
+                sx={{
+                  justifyContent: 'flex-start',
+                  gap: 0.5,
+                  px: 1.5,
+                  py: 1,
+                  color: 'text.secondary',
+                  '& .MuiButton-startIcon': {
+                    color: selected ? 'primary.main' : 'inherit',
+                  },
+                  '&:hover': { bgcolor: 'background.default' },
+                  ...(selected && selectedSx),
+                }}
+              >
+                {label}
+              </Button>
+            </li>
+          );
+        })}
+      </Stack>
+    </Stack>
+  );
+}
+
+/** Tablet: a white icon rail with small labels. */
+function Rail({ current }: { current: string }) {
+  const theme = useTheme();
+  return (
+    <Stack
+      component="nav"
+      aria-label="Main"
+      spacing={1}
+      sx={{
+        width: RAIL_WIDTH,
+        flexShrink: 0,
+        alignItems: 'center',
+        py: 3,
+        position: 'sticky',
+        top: 0,
+        height: '100dvh',
+        bgcolor: 'background.paper',
+        borderRight: 1,
+        borderColor: 'background.default',
+      }}
+    >
+      <Tooltip title="New task" placement="right">
+        <Fab
+          color="primary"
+          aria-label="New task"
+          sx={{ mb: 3, borderRadius: 4 }}
+        >
+          <PlusIcon size={24} />
+        </Fab>
+      </Tooltip>
+      {nav.map(({ label, path, icon: NavIcon }) => {
+        const selected = current === path;
+        return (
+          <Button
+            key={path}
+            component={Link}
+            to={path}
+            aria-current={selected ? 'page' : undefined}
+            sx={{
+              flexDirection: 'column',
+              gap: 0.5,
+              minWidth: 72,
+              px: 1,
+              py: 1,
+              color: 'text.secondary',
+              fontSize: '0.75rem',
+              '&:hover': { bgcolor: 'background.default' },
+              ...(selected && selectedSx),
+            }}
+          >
+            <NavIcon
+              size={24}
+              weight={selected ? 'duotone' : 'light'}
+              color={selected ? theme.palette.primary.main : undefined}
+            />
+            {label}
+          </Button>
+        );
+      })}
+    </Stack>
+  );
+}
 
 /**
  * Phone (under 600px): bottom bar and a round add button.
- * Tablet and desktop: left rail with a New task button, content centered at 720px.
+ * Tablet: a white icon rail. Desktop (1200px and up): the full sidebar.
+ * Content stays centered at 720px.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('sm'));
+  const desktop = useMediaQuery(theme.breakpoints.up('lg'));
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const current =
@@ -60,7 +226,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     <Box
       component="main"
       sx={{
-        maxWidth: 720,
+        // Settings sits beside its own section list, so it gets more room.
+        maxWidth: pathname.startsWith('/settings') ? { xs: 720, md: 960 } : 720,
         mx: 'auto',
         px: { xs: 2, sm: 4 },
         pt: { xs: 3, sm: 5 },
@@ -74,57 +241,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (wide) {
     return (
       <Box sx={{ display: 'flex', minHeight: '100dvh' }}>
-        <Stack
-          component="nav"
-          aria-label="Main"
-          spacing={1}
-          sx={{
-            width: RAIL_WIDTH,
-            flexShrink: 0,
-            alignItems: 'center',
-            py: 3,
-            position: 'sticky',
-            top: 0,
-            height: '100dvh',
-          }}
-        >
-          <Tooltip title="New task" placement="right">
-            <Fab
-              color="primary"
-              aria-label="New task"
-              sx={{ mb: 3, borderRadius: 4 }}
-            >
-              <PlusIcon size={24} />
-            </Fab>
-          </Tooltip>
-          {nav.map(({ label, path, icon: NavIcon }) => {
-            const selected = current === path;
-            return (
-              <Button
-                key={path}
-                component={Link}
-                to={path}
-                aria-current={selected ? 'page' : undefined}
-                sx={{
-                  flexDirection: 'column',
-                  gap: 0.5,
-                  minWidth: 72,
-                  px: 1,
-                  py: 1,
-                  color: 'text.secondary',
-                  fontSize: '0.75rem',
-                  ...(selected && {
-                    color: 'text.primary',
-                    bgcolor: 'background.paper',
-                  }),
-                }}
-              >
-                <NavIcon size={24} weight={selected ? 'duotone' : 'light'} />
-                {label}
-              </Button>
-            );
-          })}
-        </Stack>
+        {desktop ? <Sidebar current={current} /> : <Rail current={current} />}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <OfflineBanner />
           {content}

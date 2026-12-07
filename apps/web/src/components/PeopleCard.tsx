@@ -11,6 +11,7 @@ import {
   IconButton,
   List,
   ListItem,
+  ListItemAvatar,
   ListItemText,
   Stack,
   Tooltip,
@@ -34,6 +35,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../lib/api';
 import { useUser } from '../lib/session';
 import { InviteDialog } from './InviteDialog';
+import { PersonAvatar } from './PersonAvatar';
 import { useStepUp } from '../lib/useStepUp';
 
 const until = (iso: string) =>
@@ -103,9 +105,12 @@ export function PeopleCard() {
             {notice}
           </Alert>
         )}
-        <List dense disablePadding sx={{ mt: 1 }}>
+        <List disablePadding sx={{ mt: 1 }}>
           {members.map((m) => (
             <ListItem key={m.id} disableGutters sx={{ gap: 1 }}>
+              <ListItemAvatar>
+                <PersonAvatar name={m.displayName} />
+              </ListItemAvatar>
               <ListItemText primary={m.displayName} secondary={m.email} />
               {m.totpEnabled &&
                 canResetTwoFactor(user, {

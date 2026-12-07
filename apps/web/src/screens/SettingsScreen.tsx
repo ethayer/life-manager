@@ -1,43 +1,198 @@
-import { Button, Card, CardContent, Stack, Typography } from '@mui/material';
-import { SignOutIcon } from '@phosphor-icons/react';
-import { can, displayRole } from '@sage/shared';
+import {
+  Box,
+  Card,
+  IconButton,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Stack,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import {
+  ArrowLeftIcon,
+  CaretRightIcon,
+  HardDrivesIcon,
+  type Icon,
+  ShieldCheckIcon,
+  UserCircleIcon,
+  UsersThreeIcon,
+} from '@phosphor-icons/react';
+import { can } from '@sage/shared';
+import type { ReactNode } from 'react';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AccountCard } from '../components/AccountCard';
 import { EmailCard } from '../components/EmailCard';
 import { PeopleCard } from '../components/PeopleCard';
 import { SecurityCard } from '../components/SecurityCard';
-import { useSession, useUser } from '../lib/session';
+import { useUser } from '../lib/session';
 import { desktopTypeOverrides } from '../theme';
 
-export function SettingsScreen() {
+interface Section {
+  path: string;
+  label: string;
+  hint: string;
+  icon: Icon;
+  element: ReactNode;
+}
+
+function useSections(): Section[] {
   const user = useUser();
-  const { signOut } = useSession();
+  const sections: Section[] = [
+    {
+      path: 'account',
+      label: 'Account',
+      hint: 'Your name and signing out',
+      icon: UserCircleIcon,
+      element: <AccountCard />,
+    },
+    {
+      path: 'security',
+      label: 'Security',
+      hint: 'Passkeys, codes and recovery',
+      icon: ShieldCheckIcon,
+      element: <SecurityCard />,
+    },
+    {
+      path: 'household',
+      label: 'Household',
+      hint: 'People and invitations',
+      icon: UsersThreeIcon,
+      element: <PeopleCard />,
+    },
+  ];
+  if (can(user, 'server.settings')) {
+    sections.push({
+      path: 'server',
+      label: 'Server',
+      hint: 'Email and server settings',
+      icon: HardDrivesIcon,
+      element: <EmailCard />,
+    });
+  }
+  return sections;
+}
+
+function SectionList({
+  sections,
+  current,
+  compact,
+}: {
+  sections: Section[];
+  current?: string;
+  compact?: boolean;
+}) {
   return (
-    <Stack spacing={3}>
-      <Typography
-        variant="h2"
-        sx={{ fontSize: desktopTypeOverrides.pageTitle }}
-      >
-        Settings
-      </Typography>
-      <Card>
-        <CardContent>
-          <Stack spacing={0.5}>
-            <Typography variant="subtitle1">{user.displayName}</Typography>
-            <Typography variant="body2" color="text.secondary">
-              {user.email} · {displayRole(user)} · {user.householdName}
-            </Typography>
-          </Stack>
-          <Button
-            onClick={() => void signOut()}
-            startIcon={<SignOutIcon size={20} weight="light" />}
-            sx={{ mt: 2, ml: -1.5 }}
+    <List disablePadding sx={{ display: 'grid', gap: 0.5 }}>
+      {sections.map(({ path, label, hint, icon: SectionIcon }) => {
+        const selected = current === path;
+        return (
+          <ListItemButton
+            key={path}
+            component={Link}
+            to={`/settings/${path}`}
+            selected={selected}
+            aria-current={selected ? 'page' : undefined}
+            sx={{
+              borderRadius: 3,
+              '&.Mui-selected, &.Mui-selected:hover': {
+                bgcolor: 'background.paper',
+              },
+            }}
           >
-            Sign out
-          </Button>
-        </CardContent>
-      </Card>
-      <SecurityCard />
-      <PeopleCard />
-      {can(user, 'server.settings') && <EmailCard />}
+            <ListItemIcon sx={{ minWidth: 40, color: 'primary.main' }}>
+              <SectionIcon size={22} weight={selected ? 'duotone' : 'light'} />
+            </ListItemIcon>
+            <ListItemText
+              primary={label}
+              secondary={compact ? undefined : hint}
+              slotProps={{ primary: { sx: { fontWeight: 500 } } }}
+            />
+            {!compact && <CaretRightIcon size={18} weight="light" />}
+          </ListItemButton>
+        );
+      })}
+    </List>
+  );
+}
+
+const title = (text: string) => (
+  <Typography variant="h2" sx={{ fontSize: desktopTypeOverrides.pageTitle }}>
+    {text}
+  </Typography>
+);
+
+/**
+ * Settings, one section per address (/settings/security…). Wide screens show
+ * the sections beside the chosen one; phones show the list, then a section.
+ */
+export function SettingsScreen() {
+  const theme = useTheme();
+  const wide = useMediaQuery(theme.breakpoints.up('md'));
+  const sections = useSections();
+  const { pathname } = useLocation();
+  const current = pathname.split('/')[2];
+
+  const routes = (
+    <Routes>
+      {sections.map((s) => (
+        <Route key={s.path} path={s.path} element={s.element} />
+      ))}
+      <Route
+        path="*"
+        element={<Navigate to={`/settings/${sections[0].path}`} replace />}
+      />
+    </Routes>
+  );
+
+  if (wide) {
+    return (
+      <Stack spacing={3}>
+        {title('Settings')}
+        <Stack direction="row" spacing={3} sx={{ alignItems: 'flex-start' }}>
+          <Box
+            component="nav"
+            aria-label="Settings sections"
+            sx={{ width: 200, flexShrink: 0, position: 'sticky', top: 40 }}
+          >
+            <SectionList sections={sections} current={current} compact />
+          </Box>
+          <Box sx={{ flex: 1, minWidth: 0 }}>{routes}</Box>
+        </Stack>
+      </Stack>
+    );
+  }
+
+  const section = sections.find((s) => s.path === current);
+  if (!section) {
+    return (
+      <Stack spacing={3}>
+        {title('Settings')}
+        {current ? (
+          <Navigate to="/settings" replace />
+        ) : (
+          <Card>
+            <SectionList sections={sections} />
+          </Card>
+        )}
+      </Stack>
+    );
+  }
+  return (
+    <Stack spacing={2}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', ml: -1 }}>
+        <IconButton
+          component={Link}
+          to="/settings"
+          aria-label="Back to Settings"
+        >
+          <ArrowLeftIcon size={22} weight="light" />
+        </IconButton>
+        {title(section.label)}
+      </Stack>
+      {routes}
     </Stack>
   );
 }

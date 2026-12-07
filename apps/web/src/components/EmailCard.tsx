@@ -1,9 +1,17 @@
-import { Alert, Button, Card, CardContent, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Typography,
+} from '@mui/material';
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { api, ApiError } from '../lib/api';
 import { useAppConfig } from '../lib/appConfig';
 import { useUser } from '../lib/session';
+import { SettingRow } from './SettingRow';
 
 /** Admins only: whether the server can send email, and a test button. */
 export function EmailCard() {
@@ -35,28 +43,35 @@ export function EmailCard() {
     <Card>
       <CardContent>
         <Typography variant="h3" component="h2">
-          Email
+          Server
         </Typography>
-        <Typography color="text.secondary" sx={{ mt: 1 }}>
-          {config.emailEnabled
-            ? 'Sage can send sign-in links, password resets and invitations.'
-            : 'Email is off. Add SMTP_HOST, the other SMTP settings and PUBLIC_URL to the Docker env, then restart.'}
-        </Typography>
-        {result && (
-          <Alert severity={result.ok ? 'success' : 'error'} sx={{ mt: 2 }}>
-            {result.message}
-          </Alert>
-        )}
-        {config.emailEnabled && (
-          <Button
-            onClick={() => void test()}
-            disabled={busy}
-            startIcon={<EnvelopeSimpleIcon size={20} weight="light" />}
-            sx={{ mt: 2, ml: -1.5 }}
+        <Box sx={{ mt: 3 }}>
+          <SettingRow
+            icon={EnvelopeSimpleIcon}
+            title="Outgoing email"
+            description={
+              config.emailEnabled
+                ? 'Sage can send sign-in links, codes, password resets and invitations.'
+                : 'Add SMTP_HOST, the other SMTP settings and PUBLIC_URL to the Docker env, then restart.'
+            }
+            status={
+              config.emailEnabled ? { label: 'On', on: true } : { label: 'Off' }
+            }
+            actions={
+              config.emailEnabled && (
+                <Button onClick={() => void test()} disabled={busy}>
+                  {busy ? 'Sending…' : 'Send a test email'}
+                </Button>
+              )
+            }
           >
-            {busy ? 'Sending…' : 'Send a test email'}
-          </Button>
-        )}
+            {result && (
+              <Alert severity={result.ok ? 'success' : 'error'} sx={{ mt: 1 }}>
+                {result.message}
+              </Alert>
+            )}
+          </SettingRow>
+        </Box>
       </CardContent>
     </Card>
   );

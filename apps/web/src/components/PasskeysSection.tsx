@@ -12,7 +12,6 @@ import {
   Stack,
   TextField,
   Tooltip,
-  Typography,
 } from '@mui/material';
 import {
   FingerprintIcon,
@@ -29,6 +28,7 @@ import {
   supportsPasskeys,
 } from '../lib/passkeys';
 import { useStepUp } from '../lib/useStepUp';
+import { SettingRow } from './SettingRow';
 
 const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, {
@@ -86,73 +86,76 @@ export function PasskeysSection({ onChange }: { onChange: () => void }) {
   };
 
   return (
-    <Stack spacing={0.5}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <FingerprintIcon size={20} weight="light" />
-        <Typography variant="subtitle1">Passkeys</Typography>
-      </Stack>
-      <Typography variant="body2" color="text.secondary">
-        {passkeys.length
-          ? 'Sign in with your face, fingerprint or device PIN. No code needed.'
-          : 'None yet. A passkey signs you in with your face, fingerprint or device PIN, in one step.'}
-      </Typography>
-      {error && (
-        <Alert severity="error" sx={{ mt: 1 }}>
-          {error}
-        </Alert>
-      )}
-      {passkeys.length > 0 && (
-        <List dense disablePadding>
-          {passkeys.map((p) => (
-            <ListItem
-              key={p.id}
-              disableGutters
-              secondaryAction={
-                <Stack direction="row">
-                  <Tooltip title="Rename">
-                    <IconButton
-                      aria-label={`Rename ${p.label}`}
-                      onClick={() => {
-                        setRenaming(p);
-                        setLabel(p.label);
-                      }}
-                    >
-                      <PencilSimpleIcon size={18} weight="light" />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title="Remove">
-                    <IconButton
-                      edge="end"
-                      aria-label={`Remove ${p.label}`}
-                      onClick={() => void remove(p)}
-                    >
-                      <TrashIcon size={18} weight="light" />
-                    </IconButton>
-                  </Tooltip>
-                </Stack>
-              }
-            >
-              <ListItemText
-                primary={p.label}
-                secondary={[
-                  p.synced ? 'Synced' : 'This device only',
-                  p.lastUsedAt
-                    ? `last used ${shortDate(p.lastUsedAt)}`
-                    : `added ${shortDate(p.createdAt)}`,
-                ].join(' · ')}
-              />
-            </ListItem>
-          ))}
-        </List>
-      )}
-      {supportsPasskeys() && (
-        <Button
-          onClick={() => void add()}
-          sx={{ alignSelf: 'flex-start', ml: -1.5 }}
-        >
-          Add a passkey
-        </Button>
-      )}
+    <>
+      <SettingRow
+        icon={FingerprintIcon}
+        title="Passkeys"
+        description={
+          passkeys.length
+            ? 'Sign in with your face, fingerprint or device PIN. No code needed.'
+            : 'Sign in with your face, fingerprint or device PIN, in one step.'
+        }
+        status={
+          passkeys.length
+            ? { label: `${passkeys.length} added`, on: true }
+            : { label: 'None yet' }
+        }
+        actions={
+          supportsPasskeys() && (
+            <Button onClick={() => void add()}>Add a passkey</Button>
+          )
+        }
+      >
+        {error && (
+          <Alert severity="error" sx={{ mt: 1 }}>
+            {error}
+          </Alert>
+        )}
+        {passkeys.length > 0 && (
+          <List dense disablePadding>
+            {passkeys.map((p) => (
+              <ListItem
+                key={p.id}
+                disableGutters
+                secondaryAction={
+                  <Stack direction="row">
+                    <Tooltip title="Rename">
+                      <IconButton
+                        aria-label={`Rename ${p.label}`}
+                        onClick={() => {
+                          setRenaming(p);
+                          setLabel(p.label);
+                        }}
+                      >
+                        <PencilSimpleIcon size={18} weight="light" />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Remove">
+                      <IconButton
+                        edge="end"
+                        aria-label={`Remove ${p.label}`}
+                        onClick={() => void remove(p)}
+                      >
+                        <TrashIcon size={18} weight="light" />
+                      </IconButton>
+                    </Tooltip>
+                  </Stack>
+                }
+              >
+                <ListItemText
+                  primary={p.label}
+                  secondary={[
+                    p.synced ? 'Synced' : 'This device only',
+                    p.lastUsedAt
+                      ? `last used ${shortDate(p.lastUsedAt)}`
+                      : `added ${shortDate(p.createdAt)}`,
+                  ].join(' · ')}
+                />
+              </ListItem>
+            ))}
+          </List>
+        )}
+      </SettingRow>
 
       <Dialog
         open={!!renaming}
@@ -183,6 +186,6 @@ export function PasskeysSection({ onChange }: { onChange: () => void }) {
         </DialogActions>
       </Dialog>
       {dialog}
-    </Stack>
+    </>
   );
 }

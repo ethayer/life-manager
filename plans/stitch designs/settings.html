@@ -1,0 +1,320 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Sage</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#E7EFE2',
+        'surface': '#FFFFFF',
+        'primary': '#7A9677',
+        'primary-tint': '#C1D0BD',
+        'primary-text': '#5C715A',
+        'on-primary': '#1F2A1F',
+        'ink': '#1F2A1F',
+        'ink-secondary': '#5B665B',
+        'cream': '#D7B781',
+        'cream-tint': '#F3EAD7',
+        'cream-text': '#7A6849',
+        'blue': '#91AFB0',
+        'blue-tint': '#E7EEF0',
+        'blue-text': '#5C6F70',
+        'rose': '#DAA99B',
+        'rose-tint': '#F2E2DE',
+        'rose-text': '#80635B',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'hero': ['"Newsreader"', 'sans-serif'],
+        'display': ['"Newsreader"', 'sans-serif'],
+        'title': ['"Newsreader"', 'sans-serif'],
+        'heading': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'small': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'hero': ['4rem', { lineHeight: '1.08', fontWeight: '400' }],
+        'hero-mobile': ['2rem', { lineHeight: '1.15', fontWeight: '400' }],
+        'display': ['2rem', { lineHeight: '1.2', fontWeight: '400' }],
+        'title': ['1.75rem', { lineHeight: '1.25', fontWeight: '400' }],
+        'heading': ['1.25rem', { lineHeight: '1.3', fontWeight: '500' }],
+        'label': ['0.9375rem', { lineHeight: '1.4', fontWeight: '500' }],
+        'body': ['1rem', { lineHeight: '1.5', fontWeight: '400' }],
+        'small': ['0.8125rem', { lineHeight: '1.4', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-background text-ink font-body antialiased selection:bg-primary/20">
+  <div class="min-h-[884px] max-w-md mx-auto relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Main scrollable content -->
+    <main class="flex-1 px-md pt-lg pb-28 flex flex-col gap-lg">
+
+      <!-- Page header -->
+      <header class="pt-sm">
+        <h1 data-design-text-token="display" class="font-display text-display text-ink text-balance">
+          Settings
+        </h1>
+      </header>
+
+      <!-- Account card -->
+      <section aria-label="Account" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-md">
+        <div class="flex items-center gap-md">
+          <span class="w-12 h-12 rounded-full bg-primary-tint text-ink flex items-center justify-center shrink-0 font-label text-label" aria-hidden="true">
+            ET
+          </span>
+          <div class="flex flex-col min-w-0 flex-1">
+            <span data-design-text-token="body" class="font-body text-body text-ink">
+              Erik Thayer
+            </span>
+            <span data-design-text-token="small" class="font-small text-small text-ink-secondary text-pretty">
+              erik@thayer.io · Admin · Thayer Household
+            </span>
+          </div>
+        </div>
+
+        <div class="pt-sm border-t border-background flex items-center justify-between">
+          <button type="button" class="inline-flex items-center gap-xs font-label text-label text-primary-text rounded-sm px-sm py-xs -ml-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+            <i class="ph-light ph-sign-out text-lg" aria-hidden="true"></i>
+            <span data-design-text-token="label">Sign out</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Security card -->
+      <section aria-label="Security" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">
+            Security
+          </h2>
+          <p data-design-text-token="small" class="font-small text-small text-ink-secondary text-pretty">
+            Sage asks for two things when you sign in: your password or an email link, and a code. A passkey counts as both.
+          </p>
+        </div>
+
+        <div class="flex flex-col divide-y divide-background">
+          <!-- Passkeys -->
+          <div class="py-md first:pt-xs flex flex-col gap-sm">
+            <div class="flex items-start gap-sm">
+              <i class="ph-light ph-fingerprint text-xl text-primary-text mt-xs shrink-0" aria-hidden="true"></i>
+              <div class="flex flex-col gap-xs min-w-0 flex-1">
+                <span data-design-text-token="label" class="font-label text-label text-ink">
+                  Passkeys
+                </span>
+                <p data-design-text-token="small" class="font-small text-small text-ink-secondary text-pretty">
+                  Sign in with your face, fingerprint, or device PIN. No code needed.
+                </p>
+              </div>
+            </div>
+
+            <div class="bg-background/60 rounded-sm px-sm py-sm flex items-center justify-between gap-sm">
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="small" class="font-small text-small text-ink">
+                  Firefox on Mac
+                </span>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary">
+                  Synced · added Dec 6, 2026
+                </span>
+              </div>
+              <div class="flex items-center gap-xs shrink-0">
+                <button type="button" aria-label="Rename Firefox on Mac passkey" class="w-8 h-8 rounded-sm flex items-center justify-center text-ink-secondary hover:bg-surface hover:text-ink transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <i class="ph-light ph-pencil-simple text-base" aria-hidden="true"></i>
+                </button>
+                <button type="button" aria-label="Remove Firefox on Mac passkey" class="w-8 h-8 rounded-sm flex items-center justify-center text-ink-secondary hover:bg-surface hover:text-rose-text transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <i class="ph-light ph-trash text-base" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <button type="button" class="self-start inline-flex items-center gap-xs bg-background text-ink rounded-sm px-sm py-xs font-small text-small hover:bg-primary-tint/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+              <i class="ph-light ph-plus text-base text-primary-text" aria-hidden="true"></i>
+              <span data-design-text-token="small">Add a passkey</span>
+            </button>
+          </div>
+
+          <!-- Authenticator app -->
+          <div class="py-md flex flex-col gap-sm">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="flex items-start gap-sm min-w-0 flex-1">
+                <i class="ph-light ph-device-mobile text-xl text-primary-text mt-xs shrink-0" aria-hidden="true"></i>
+                <div class="flex flex-col gap-xs min-w-0">
+                  <span data-design-text-token="label" class="font-label text-label text-ink">
+                    Authenticator app
+                  </span>
+                  <p data-design-text-token="small" class="font-small text-small text-ink-secondary text-pretty">
+                    Sage asks for a code from your app first.
+                  </p>
+                </div>
+              </div>
+              <span data-design-text-token="small" class="bg-primary-tint text-ink rounded-sm px-sm py-xs font-small text-small shrink-0">
+                On
+              </span>
+            </div>
+
+            <div class="flex items-center gap-md pl-7">
+              <button type="button" class="font-small text-small text-primary-text hover:text-ink transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+                <span data-design-text-token="small">Move to a new phone</span>
+              </button>
+              <button type="button" class="font-small text-small text-rose-text hover:text-ink transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+                <span data-design-text-token="small">Turn off</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Email codes -->
+          <div class="py-md flex items-start justify-between gap-sm">
+            <div class="flex items-start gap-sm min-w-0 flex-1">
+              <i class="ph-light ph-envelope-simple text-xl text-primary-text mt-xs shrink-0" aria-hidden="true"></i>
+              <div class="flex flex-col gap-xs min-w-0">
+                <span data-design-text-token="label" class="font-label text-label text-ink">
+                  Email codes
+                </span>
+                <p data-design-text-token="small" class="font-small text-small text-ink-secondary text-pretty">
+                  After your password, Sage can email you a code.
+                </p>
+              </div>
+            </div>
+            <span data-design-text-token="small" class="bg-primary-tint text-ink rounded-sm px-sm py-xs font-small text-small shrink-0">
+              On
+            </span>
+          </div>
+
+          <!-- Recovery codes -->
+          <div class="py-md last:pb-0 flex flex-col gap-sm">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="flex items-start gap-sm min-w-0 flex-1">
+                <i class="ph-light ph-key text-xl text-primary-text mt-xs shrink-0" aria-hidden="true"></i>
+                <div class="flex flex-col gap-xs min-w-0">
+                  <span data-design-text-token="label" class="font-label text-label text-ink">
+                    Recovery codes
+                  </span>
+                  <p data-design-text-token="small" class="font-small text-small text-ink-secondary text-pretty">
+                    Each one signs you in once if you lose your phone.
+                  </p>
+                </div>
+              </div>
+              <span data-design-text-token="small" class="bg-background text-ink-secondary rounded-sm px-sm py-xs font-small text-small tabular-nums shrink-0">
+                10 left
+              </span>
+            </div>
+
+            <div class="pl-7">
+              <button type="button" class="inline-flex items-center gap-xs bg-background text-ink rounded-sm px-sm py-xs font-small text-small hover:bg-primary-tint/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+                <i class="ph-light ph-arrows-clockwise text-base text-primary-text" aria-hidden="true"></i>
+                <span data-design-text-token="small">Make new codes</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- People card -->
+      <section aria-label="People" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-md">
+        <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">
+          People
+        </h2>
+
+        <div class="flex items-center justify-between gap-sm py-xs">
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="body" class="font-body text-body text-ink">
+              Erik Thayer
+            </span>
+            <span data-design-text-token="small" class="font-small text-small text-ink-secondary">
+              erik@thayer.io
+            </span>
+          </div>
+          <span data-design-text-token="small" class="bg-background text-ink-secondary rounded-sm px-sm py-xs font-small text-small shrink-0">
+            Admin
+          </span>
+        </div>
+
+        <div class="pt-sm border-t border-background flex flex-wrap items-center gap-sm">
+          <button type="button" class="inline-flex items-center gap-xs bg-background text-ink rounded-sm px-sm py-xs font-small text-small hover:bg-primary-tint/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+            <i class="ph-light ph-user-plus text-base text-primary-text" aria-hidden="true"></i>
+            <span data-design-text-token="small">Invite someone</span>
+          </button>
+          <button type="button" class="inline-flex items-center gap-xs bg-background text-ink rounded-sm px-sm py-xs font-small text-small hover:bg-primary-tint/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+            <i class="ph-light ph-house text-base text-primary-text" aria-hidden="true"></i>
+            <span data-design-text-token="small">Invite a new household</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Email card -->
+      <section aria-label="Email" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">
+            Email
+          </h2>
+          <p data-design-text-token="small" class="font-small text-small text-ink-secondary text-pretty">
+            Sage can send sign-in links, password resets, and invitations.
+          </p>
+        </div>
+
+        <div>
+          <button type="button" class="inline-flex items-center gap-xs bg-background text-ink rounded-sm px-sm py-xs font-small text-small hover:bg-primary-tint/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-200">
+            <i class="ph-light ph-envelope-simple text-base text-primary-text" aria-hidden="true"></i>
+            <span data-design-text-token="small">Send a test email</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom navigation bar -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 inset-x-0 z-10 max-w-md mx-auto bg-surface border-t border-background px-xs py-sm">
+      <ul class="grid grid-cols-4 items-center">
+        <li class="min-w-0">
+          <a href="#today" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-sun text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Today</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#categories" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-squares-four text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Categories</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#goals" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-target text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Goals</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#settings" aria-current="page" class="flex flex-col items-center gap-xs py-xs text-primary-text min-w-0">
+            <i class="ph-fill ph-gear text-2xl text-primary" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+
+</body></html>

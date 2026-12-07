@@ -11,13 +11,18 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { DeviceMobileIcon, KeyIcon } from '@phosphor-icons/react';
+import {
+  DeviceMobileIcon,
+  EnvelopeSimpleIcon,
+  KeyIcon,
+} from '@phosphor-icons/react';
 import type { RecoveryCodes, TotpSetup, TwoFactorStatus } from '@sage/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from '../lib/api';
 import { useSubmit } from '../lib/useForm';
 import { PasskeysSection } from './PasskeysSection';
 import { RecoveryCodesView } from './RecoveryCodesView';
+import { SettingRow } from './SettingRow';
 import { useStepUp } from '../lib/useStepUp';
 import { TotpQr } from './TotpQr';
 
@@ -143,60 +148,69 @@ export function SecurityCard() {
           </Alert>
         )}
 
-        <Stack divider={<Divider flexItem />} spacing={2} sx={{ mt: 2 }}>
+        <Stack divider={<Divider flexItem />} spacing={2.5} sx={{ mt: 3 }}>
           <PasskeysSection onChange={refresh} />
 
-          <Stack spacing={0.5}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <DeviceMobileIcon size={20} weight="light" />
-              <Typography variant="subtitle1">Authenticator app</Typography>
-            </Stack>
-            <Typography variant="body2" color="text.secondary">
-              {status.totpEnabled
-                ? 'On. Sage asks for a code from your app first.'
-                : 'Off. Works without email, and faster.'}
-            </Typography>
-            <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', ml: -1.5 }}>
-              <Button onClick={() => void startTotp()}>
-                {status.totpEnabled ? 'Move to a new phone' : 'Set up'}
-              </Button>
-              {status.totpEnabled &&
-                (status.emailAvailable || status.passkeys > 0) && (
-                  <Button color="error" onClick={() => void turnOffTotp()}>
-                    Turn off
-                  </Button>
-                )}
-            </Stack>
-          </Stack>
+          <SettingRow
+            icon={DeviceMobileIcon}
+            title="Authenticator app"
+            description={
+              status.totpEnabled
+                ? 'Sage asks for a code from your app after your password.'
+                : 'A code from an app like 1Password. Works without email.'
+            }
+            status={
+              status.totpEnabled ? { label: 'On', on: true } : { label: 'Off' }
+            }
+            actions={
+              <>
+                <Button onClick={() => void startTotp()}>
+                  {status.totpEnabled ? 'Move to a new phone' : 'Set up'}
+                </Button>
+                {status.totpEnabled &&
+                  (status.emailAvailable || status.passkeys > 0) && (
+                    <Button color="error" onClick={() => void turnOffTotp()}>
+                      Turn off
+                    </Button>
+                  )}
+              </>
+            }
+          />
 
-          <Stack spacing={0.5}>
-            <Typography variant="subtitle1">Email codes</Typography>
-            <Typography variant="body2" color="text.secondary">
-              {status.emailAvailable
-                ? 'On. After your password, Sage can email you a code.'
-                : 'Not available: this server can’t send email.'}
-            </Typography>
-          </Stack>
+          <SettingRow
+            icon={EnvelopeSimpleIcon}
+            title="Email codes"
+            description={
+              status.emailAvailable
+                ? 'After your password, Sage can email you a code.'
+                : 'This server can’t send email.'
+            }
+            status={
+              status.emailAvailable
+                ? { label: 'On', on: true }
+                : { label: 'Unavailable' }
+            }
+          />
 
-          <Stack spacing={0.5}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <KeyIcon size={20} weight="light" />
-              <Typography variant="subtitle1">Recovery codes</Typography>
-            </Stack>
-            <Typography variant="body2" color="text.secondary">
-              {status.recoveryCodesLeft
-                ? `${status.recoveryCodesLeft} left. Each one signs you in once if you lose your phone.`
-                : 'None yet. You get them when you set up an authenticator.'}
-            </Typography>
-            {status.totpEnabled && (
-              <Button
-                onClick={() => void newCodes()}
-                sx={{ alignSelf: 'flex-start', ml: -1.5 }}
-              >
-                Make new codes
-              </Button>
-            )}
-          </Stack>
+          <SettingRow
+            icon={KeyIcon}
+            title="Recovery codes"
+            description={
+              status.recoveryCodesLeft
+                ? 'Each one signs you in once if you lose your phone.'
+                : 'You get them when you set up an authenticator.'
+            }
+            status={
+              status.recoveryCodesLeft
+                ? { label: `${status.recoveryCodesLeft} left` }
+                : undefined
+            }
+            actions={
+              status.totpEnabled && (
+                <Button onClick={() => void newCodes()}>Make new codes</Button>
+              )
+            }
+          />
         </Stack>
       </CardContent>
 
