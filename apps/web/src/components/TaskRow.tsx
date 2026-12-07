@@ -1,8 +1,6 @@
-import { Box, ButtonBase, IconButton, Stack, Typography } from '@mui/material';
+import { Box, ButtonBase, Stack, Typography } from '@mui/material';
 import {
   ArrowsClockwiseIcon,
-  CheckCircleIcon,
-  CircleIcon,
   FlagIcon,
   ListChecksIcon,
   PauseIcon,
@@ -20,6 +18,7 @@ import { useDevice } from '../lib/device';
 import { dueLabel, holdLabel, timeLabel } from '../lib/dueLabel';
 import { sage } from '../theme/tokens';
 import { CategoryIcon } from './CategoryIcon';
+import { RoundCheck } from './RoundCheck';
 
 export interface TaskRowProps {
   task: Task;
@@ -122,19 +121,15 @@ export function TaskRow({
         py: 0.5,
       }}
     >
-      <IconButton
-        onClick={onToggle}
-        aria-label={
-          done ? `Mark ${task.title} not done` : `Mark ${task.title} done`
-        }
-        sx={{ color: done ? 'primary.main' : 'text.secondary', mt: 0.25 }}
-      >
-        {done ? (
-          <CheckCircleIcon size={24} weight="fill" />
-        ) : (
-          <CircleIcon size={24} weight="light" />
-        )}
-      </IconButton>
+      <Box sx={{ mt: 0.25 }}>
+        <RoundCheck
+          checked={!!done}
+          onChange={onToggle}
+          label={
+            done ? `Mark ${task.title} not done` : `Mark ${task.title} done`
+          }
+        />
+      </Box>
       <Box sx={{ flex: 1, minWidth: 0, py: 1 }}>
         <ButtonBase
           onClick={onOpen}

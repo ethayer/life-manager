@@ -1,22 +1,24 @@
 import {
   Alert,
+  Box,
   Button,
+  ButtonBase,
+  Chip,
+  InputBase,
+  Typography,
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
-  MenuItem,
   Snackbar,
   Stack,
-  TextField,
-  ToggleButton,
-  ToggleButtonGroup,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { type QuickAddOptions, QuickAddContext } from '../lib/quickAdd';
 import { useCategories, useOpenTask, useTaskActions } from '../lib/useTaskData';
+import { categoryLook } from '../lib/categoryLook';
+import { sage } from '../theme/tokens';
 import { CategoryIcon } from './CategoryIcon';
 
 const LAST_CATEGORY = 'sage.lastCategory';
@@ -47,8 +49,13 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
     setOpen(true);
   };
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
+    void save(false);
+  };
+
+  /** Adds it; with details, opens it in the editor straight away. */
+  const save = async (details: boolean) => {
     if (!title.trim() || !categoryId) return;
     localStorage.setItem(LAST_CATEGORY, categoryId);
     const id = await actions.create({
@@ -56,8 +63,9 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
       categoryId,
       dueDate: when === 'today' ? actions.today() : null,
     });
-    setAdded({ id, title: title.trim() });
     setOpen(false);
+    if (details) openTask(id);
+    else setAdded({ id, title: title.trim() });
   };
 
   return (
@@ -76,52 +84,124 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
           } as object,
         }}
       >
-        <DialogTitle>New task</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ pt: 1 }}>
-            <TextField
+        <DialogContent sx={{ pt: 3 }}>
+          <Stack spacing={2.5}>
+            <Typography variant="body2" color="text.secondary">
+              New task
+            </Typography>
+            <InputBase
               autoFocus
-              label="What would you like to do?"
+              placeholder="What would you like to do?"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              slotProps={{ htmlInput: { maxLength: 300 } }}
-              fullWidth
+              inputProps={{ maxLength: 300, 'aria-label': 'Title' }}
+              sx={{
+                fontFamily: (t) => t.typography.h2.fontFamily,
+                fontSize: '1.75rem',
+                lineHeight: 1.25,
+              }}
             />
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <TextField
-                select
-                label="Category"
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                sx={{ flex: 1 }}
+            <Stack spacing={1}>
+              <Typography variant="body2" color="text.secondary">
+                Category
+              </Typography>
+              <Box
+                role="radiogroup"
+                aria-label="Category"
+                sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}
               >
-                {categories.map((c) => (
-                  <MenuItem key={c.id} value={c.id}>
-                    <Stack
-                      direction="row"
-                      spacing={1}
-                      sx={{ alignItems: 'center' }}
-                    >
-                      <CategoryIcon name={c.icon} size={18} />
-                      <span>{c.name}</span>
-                    </Stack>
-                  </MenuItem>
-                ))}
-              </TextField>
-              <ToggleButtonGroup
-                exclusive
-                value={when}
-                onChange={(_, v: 'today' | 'someday' | null) => v && setWhen(v)}
+                {categories.map((c) => {
+                  const on = c.id === categoryId;
+                  const look = categoryLook(c.color);
+                  return (
+                    <Chip
+                      key={c.id}
+                      role="radio"
+                      aria-checked={on}
+                      icon={
+                        <CategoryIcon
+                          name={c.icon}
+                          size={16}
+                          color={look.text}
+                        />
+                      }
+                      label={c.name}
+                      onClick={() => setCategoryId(c.id)}
+                      sx={{
+                        borderRadius: 1,
+                        bgcolor: on ? look.tint : 'transparent',
+                        color: on ? sage.ink : 'text.secondary',
+                        border: 1,
+                        borderColor: on ? look.text : 'divider',
+                        '&:hover': { bgcolor: look.tint },
+                        '& .MuiChip-icon': { ml: 1 },
+                      }}
+                    />
+                  );
+                })}
+              </Box>
+            </Stack>
+            <Stack spacing={1}>
+              <Typography variant="body2" color="text.secondary">
+                When
+              </Typography>
+              <Box
+                role="group"
                 aria-label="When"
+                sx={{
+                  display: 'inline-flex',
+                  alignSelf: 'flex-start',
+                  gap: 0.5,
+                  p: 0.5,
+                  borderRadius: 1,
+                  bgcolor: 'background.default',
+                }}
               >
-                <ToggleButton value="today">Today</ToggleButton>
-                <ToggleButton value="someday">Someday</ToggleButton>
-              </ToggleButtonGroup>
+                {(['today', 'someday'] as const).map((v) => (
+                  <ButtonBase
+                    key={v}
+                    aria-pressed={when === v}
+                    onClick={() => setWhen(v)}
+                    sx={{
+                      px: 1.5,
+                      py: 0.5,
+                      borderRadius: 1,
+                      typography: 'body2',
+                      color: when === v ? 'text.primary' : 'text.secondary',
+                      bgcolor: when === v ? 'background.paper' : 'transparent',
+                      boxShadow:
+                        when === v
+                          ? '0 1px 3px rgba(31, 42, 31, 0.12)'
+                          : 'none',
+                    }}
+                  >
+                    {v === 'today' ? 'Today' : 'Someday'}
+                  </ButtonBase>
+                ))}
+              </Box>
             </Stack>
           </Stack>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpen(false)}>Cancel</Button>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button
+            onClick={() => setOpen(false)}
+            sx={{ mr: 'auto', color: 'text.secondary' }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="outlined"
+            disabled={!title.trim() || !categoryId}
+            onClick={() => void save(true)}
+            sx={{
+              color: 'text.primary',
+              borderColor: 'rgba(122, 150, 119, 0.6)',
+              whiteSpace: 'nowrap',
+              px: 2,
+            }}
+          >
+            Add details
+          </Button>
           <Button
             type="submit"
             variant="contained"
