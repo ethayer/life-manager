@@ -4,6 +4,7 @@ import { Invites1796598751019 } from './1796598751019-Invites.js';
 import { EmailTokens1796599805779 } from './1796599805779-EmailTokens.js';
 import { TwoFactor1796604559576 } from './1796604559576-TwoFactor.js';
 import { Passkeys1796605622808 } from './1796605622808-Passkeys.js';
+import { CategoriesWithoutColor1796611265635 } from './1796611265635-CategoriesWithoutColor.js';
 import { SyncChanges1796607812659 } from './1796607812659-SyncChanges.js';
 
 /**
@@ -18,4 +19,5 @@ export const migrations: Function[] = [
   TwoFactor1796604559576,
   Passkeys1796605622808,
   SyncChanges1796607812659,
+  CategoriesWithoutColor1796611265635,
 ];

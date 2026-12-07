@@ -140,7 +140,7 @@ function CategoryField({
   const categories = useCategories() ?? [];
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const current = categories.find((c) => c.id === task.categoryId);
-  const look = categoryLook(current?.color);
+  const look = categoryLook;
   return (
     <>
       <ButtonBase
@@ -176,11 +176,7 @@ function CategoryField({
             }}
           >
             <ListItemIcon>
-              <CategoryIcon
-                name={c.icon}
-                size={18}
-                color={categoryLook(c.color).text}
-              />
+              <CategoryIcon name={c.icon} size={18} color={categoryLook.text} />
             </ListItemIcon>
             {c.name}
           </MenuItem>

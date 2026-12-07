@@ -4,15 +4,14 @@ import type { AffirmationBucket, Season, TimeOfDay } from './vocabulary.js';
 export const DEFAULT_CATEGORIES: ReadonlyArray<{
   name: string;
   icon: string;
-  color: string;
 }> = [
-  { name: 'Home', icon: 'House', color: '#7A9677' },
-  { name: 'Health', icon: 'Heartbeat', color: '#DAA99B' },
-  { name: 'Work', icon: 'Briefcase', color: '#91AFB0' },
-  { name: 'Money', icon: 'Coins', color: '#D7B781' },
-  { name: 'People', icon: 'UsersThree', color: '#DAA99B' },
-  { name: 'Errands', icon: 'ShoppingBag', color: '#91AFB0' },
-  { name: 'Self', icon: 'Flower', color: '#7A9677' },
+  { name: 'Home', icon: 'House' },
+  { name: 'Health', icon: 'Heart' },
+  { name: 'Work', icon: 'Briefcase' },
+  { name: 'Money', icon: 'Coins' },
+  { name: 'People', icon: 'Users' },
+  { name: 'Errands', icon: 'Basket' },
+  { name: 'Self', icon: 'Leaf' },
 ];
 
 interface DefaultAffirmation {

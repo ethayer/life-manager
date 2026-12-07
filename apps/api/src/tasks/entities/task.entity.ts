@@ -46,7 +46,9 @@ export class Task extends OwnedEntity {
   @Column('uuid')
   categoryId: string;
 
-  @ManyToOne(() => Category, { onDelete: 'RESTRICT' })
+  // Categories are only archived (deletedAt) in the app. A hard delete happens
+  // only when the whole household or person goes, and takes the tasks too.
+  @ManyToOne(() => Category, { onDelete: 'CASCADE' })
   @JoinColumn()
   category?: Relation<Category>;
 

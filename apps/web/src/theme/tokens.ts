@@ -3,6 +3,8 @@ export const sage = {
   background: '#E7EFE2',
   surface: '#FFFFFF',
   primary: '#7A9677',
+  /** Soft sage behind category icons. */
+  primaryTint: '#C1D0BD',
   primaryText: '#5C715A',
   ink: '#1F2A1F',
   inkSecondary: '#5B665B',

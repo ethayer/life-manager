@@ -48,6 +48,7 @@ export function TaskGroup({
   showDate,
   showCategory,
   quickActions,
+  flat,
 }: {
   tasks: Task[];
   categories: Map<string, CategoryRow>;
@@ -55,6 +56,8 @@ export function TaskGroup({
   showDate?: boolean;
   showCategory?: boolean;
   quickActions?: boolean;
+  /** Inside a white panel: a quiet outline instead of a raised card. */
+  flat?: boolean;
 }) {
   const actions = useTaskActions();
   const steps = useStepCounts();
@@ -64,7 +67,13 @@ export function TaskGroup({
   );
 
   return (
-    <Card>
+    <Card
+      sx={
+        flat
+          ? { boxShadow: 'none', border: 1, borderColor: 'background.default' }
+          : undefined
+      }
+    >
       {tasks.map((t, i) => (
         <Fragment key={t.id}>
           {i > 0 && <Divider sx={{ ml: 7 }} />}

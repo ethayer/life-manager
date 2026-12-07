@@ -112,7 +112,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
               >
                 {categories.map((c) => {
                   const on = c.id === categoryId;
-                  const look = categoryLook(c.color);
+                  const look = categoryLook;
                   return (
                     <Chip
                       key={c.id}

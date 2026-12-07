@@ -48,8 +48,7 @@ export function CategoryScreen() {
         </Button>
       </Stack>
     );
-
-  const look = categoryLook(category.color);
+  const look = categoryLook;
   const groups = [
     { key: 'today', title: 'Today', tasks: view.today, showDate: true },
     {

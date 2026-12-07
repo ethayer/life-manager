@@ -146,6 +146,38 @@ describe('Sync (e2e)', () => {
     expect(res.body.tasks[0].deletedAt).not.toBeNull();
   });
 
+  it('adds, renames and archives categories', async () => {
+    const id = randomUUID();
+    await push(erik, [
+      op('category', 'put', id, {
+        name: 'Garden',
+        icon: 'Plant',
+        sortOrder: 9,
+      }),
+      op('category', 'patch', id, { name: 'The garden' }),
+    ]);
+    const first = await pull(erik);
+    const garden = first.body.categories.find(
+      (c: { id: string }) => c.id === id,
+    );
+    expect(garden).toMatchObject({ name: 'The garden', icon: 'Plant' });
+    expect(garden).not.toHaveProperty('color');
+
+    const task = newTask(id);
+    await push(erik, [
+      op('task', 'put', task.id, task),
+      op('category', 'delete', id),
+    ]);
+    const next = await pull(erik, first.body.cursor);
+    expect(next.body.categories[0]).toMatchObject({ id });
+    expect(next.body.categories[0].deletedAt).not.toBeNull();
+    // A new task can't go into an archived category.
+    const late = await push(erik, [
+      op('task', 'put', randomUUID(), newTask(id)),
+    ]);
+    expect(late.body.rejected).toHaveLength(1);
+  });
+
   it('refuses bad data and other people’s rows', async () => {
     const { categories } = (await pull(erik)).body;
     const res = await push(erik, [

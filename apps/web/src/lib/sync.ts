@@ -1,4 +1,5 @@
 import type {
+  CategoryRow,
   CompletionRow,
   PullResult,
   PushResult,
@@ -22,6 +23,24 @@ async function applyLocal(db: SageDb, op: SyncOp, userId: string) {
   const now = new Date().toISOString();
   const data = (op.data ?? {}) as Record<string, unknown>;
   switch (op.entity) {
+    case 'category': {
+      const prev = await db.categories.get(op.id);
+      if (op.kind === 'put')
+        await db.categories.put({
+          ...(data as Pick<CategoryRow, 'name' | 'icon' | 'sortOrder'>),
+          id: op.id,
+          ownerUserId: prev?.ownerUserId ?? userId,
+          version: prev?.version ?? 0,
+          deletedAt: null,
+        });
+      else if (prev)
+        await db.categories.put(
+          op.kind === 'patch'
+            ? { ...prev, ...data }
+            : { ...prev, deletedAt: prev.deletedAt ?? now },
+        );
+      return;
+    }
     case 'task': {
       const prev = await db.tasks.get(op.id);
       if (op.kind === 'put') {
@@ -93,7 +112,13 @@ export class SyncEngine {
     const full = ops.map((o) => ({ ...o, opId: crypto.randomUUID() }));
     await this.db.transaction(
       'rw',
-      [this.db.tasks, this.db.subTasks, this.db.completions, this.db.outbox],
+      [
+        this.db.categories,
+        this.db.tasks,
+        this.db.subTasks,
+        this.db.completions,
+        this.db.outbox,
+      ],
       async () => {
         for (const op of full) {
           await applyLocal(this.db, op, this.userId);
@@ -219,6 +244,8 @@ export class SyncEngine {
 
 function tableFor(db: SageDb, entity: SyncEntity) {
   switch (entity) {
+    case 'category':
+      return db.categories;
     case 'task':
       return db.tasks;
     case 'subTask':

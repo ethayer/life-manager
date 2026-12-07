@@ -56,7 +56,6 @@ describe('database', () => {
       ownerUserId: user.id,
       name: 'Home',
       icon: 'House',
-      color: '#7A9677',
     });
     const task = await db.getRepository(Task).save({
       householdId: household.id,

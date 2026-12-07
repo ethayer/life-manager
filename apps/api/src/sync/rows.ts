@@ -16,7 +16,6 @@ export const categoryRow = (c: Category): CategoryRow => ({
   ownerUserId: c.ownerUserId,
   name: c.name,
   icon: c.icon,
-  color: c.color,
   sortOrder: c.sortOrder,
   version: c.version,
   deletedAt: iso(c.deletedAt),

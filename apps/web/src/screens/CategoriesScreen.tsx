@@ -1,96 +1,437 @@
 import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import {
   Box,
+  ButtonBase,
   Card,
-  CardActionArea,
-  CardContent,
+  IconButton,
+  ListItemIcon,
+  Menu,
+  MenuItem,
   Stack,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
-import { listView } from '@sage/shared';
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import {
+  ArchiveIcon,
+  CaretRightIcon,
+  DotsSixVerticalIcon,
+  DotsThreeIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  ShapesIcon,
+} from '@phosphor-icons/react';
+import type { CategoryRow } from '@sage/shared';
+import { type ReactNode, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  CategoryDialog,
+  type CategoryDialogMode,
+} from '../components/CategoryDialog';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { categoryLook } from '../lib/categoryLook';
-import { useNow } from '../lib/device';
-import { useCategories, useTaskActions, useTasks } from '../lib/useTaskData';
-import { desktopTypeOverrides } from '../theme';
+import { useCategorySummaries } from '../lib/categorySummary';
+import { useCategories, useTaskActions } from '../lib/useTaskData';
+import { sage } from '../theme/tokens';
 
-/** One card per category, with what's on today and what's open. */
+export function IconCircle({
+  icon,
+  size = 40,
+}: {
+  icon?: string;
+  size?: number;
+}) {
+  return (
+    <Box
+      sx={{
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        bgcolor: categoryLook.tint,
+        display: 'grid',
+        placeItems: 'center',
+        flexShrink: 0,
+      }}
+    >
+      <CategoryIcon name={icon} size={size * 0.5} color={categoryLook.text} />
+    </Box>
+  );
+}
+
+const rowSx = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'flex-start',
+  gap: 2,
+  width: '100%',
+  textAlign: 'left',
+  px: 0.5,
+  py: 1.5,
+  borderRadius: 1,
+} as const;
+
+function RowText({ name, summary }: { name: string; summary: string }) {
+  return (
+    <Stack spacing={0.25} sx={{ minWidth: 0, flex: 1 }}>
+      <Typography>{name}</Typography>
+      <Typography
+        variant="body2"
+        color="text.secondary"
+        sx={{ textWrap: 'pretty' }}
+      >
+        {summary}
+      </Typography>
+    </Stack>
+  );
+}
+
+/** One row while editing: options and a handle to drag it into place. */
+function SortableRow({
+  category,
+  summary,
+  onMore,
+}: {
+  category: CategoryRow;
+  summary: string;
+  onMore: (anchor: HTMLElement) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: category.id });
+  return (
+    <Box
+      ref={setNodeRef}
+      sx={{
+        ...rowSx,
+        py: 1,
+        position: 'relative',
+        bgcolor: 'background.paper',
+        zIndex: isDragging ? 1 : 'auto',
+        boxShadow: isDragging ? '0 8px 24px rgba(31, 42, 31, 0.12)' : 'none',
+      }}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+    >
+      <IconCircle icon={category.icon} />
+      <RowText name={category.name} summary={summary} />
+      <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>
+        <IconButton
+          size="small"
+          aria-label={`More options for ${category.name}`}
+          onClick={(e) => onMore(e.currentTarget)}
+          sx={{ color: 'text.secondary' }}
+        >
+          <DotsThreeIcon size={20} weight="bold" />
+        </IconButton>
+        <IconButton
+          size="small"
+          ref={setActivatorNodeRef}
+          aria-label={`Reorder ${category.name}`}
+          {...attributes}
+          {...listeners}
+          sx={{
+            color: 'rgba(91, 102, 91, 0.5)',
+            cursor: isDragging ? 'grabbing' : 'grab',
+            touchAction: 'none',
+          }}
+        >
+          <DotsSixVerticalIcon size={20} weight="light" />
+        </IconButton>
+      </Stack>
+    </Box>
+  );
+}
+
+function ListCard({ children }: { children: ReactNode }) {
+  return (
+    <Card
+      sx={{
+        borderRadius: '20px',
+        px: 2,
+        py: 1,
+        '& > * + *': { borderTop: 1, borderColor: 'background.default' },
+      }}
+    >
+      {children}
+    </Card>
+  );
+}
+
+/**
+ * All categories in one list, with what's open and what's next. Edit
+ * shows drag handles to reorder, and each row's options: Rename, Change
+ * icon, Archive. On a wide screen the chosen category's tasks open in the
+ * panel on the right; elsewhere it opens its own page.
+ */
 export function CategoriesScreen() {
+  const theme = useTheme();
+  const desktop = useMediaQuery(theme.breakpoints.up('lg'));
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const selected = params.get('category');
   const categories = useCategories();
-  const tasks = useTasks();
-  const now = useNow();
-  const today = useTaskActions().today();
+  const summaries = useCategorySummaries(categories);
+  const actions = useTaskActions();
+  const [editing, setEditing] = useState(false);
+  const [order, setOrder] = useState<string[] | null>(null);
+  const [menu, setMenu] = useState<{
+    category: CategoryRow;
+    anchor: HTMLElement;
+  } | null>(null);
+  const [dialog, setDialog] = useState<{
+    mode: CategoryDialogMode;
+    category?: CategoryRow;
+  } | null>(null);
 
-  const counts = useMemo(() => {
-    const m = new Map<string, { today: number; open: number }>();
-    for (const c of categories ?? []) {
-      const v = listView(
-        (tasks ?? []).filter((t) => t.categoryId === c.id),
-        today,
-        now,
-      );
-      m.set(c.id, {
-        today: v.today.length,
-        open: v.today.length + v.upcoming.length + v.someday.length,
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 120, tolerance: 6 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  // While dragging, the list follows the local order until it's saved.
+  const list = useMemo(() => {
+    const rows = categories ?? [];
+    if (!order) return rows;
+    const byId = new Map(rows.map((c) => [c.id, c]));
+    return order.map((id) => byId.get(id)).filter((c): c is CategoryRow => !!c);
+  }, [categories, order]);
+
+  if (!categories) return null;
+
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const ids = list.map((c) => c.id);
+    const next = arrayMove(
+      ids,
+      ids.indexOf(String(active.id)),
+      ids.indexOf(String(over.id)),
+    );
+    setOrder(next);
+    void actions
+      .reorderCategories(next, new Map(categories.map((c, i) => [c.id, i])))
+      .then(() => setOrder(null));
+  };
+
+  const open = (c: CategoryRow) => {
+    if (desktop) {
+      setParams((prev) => {
+        const p = new URLSearchParams(prev);
+        p.set('category', c.id);
+        return p;
       });
-    }
-    return m;
-  }, [categories, tasks, today, now]);
+    } else navigate(`/categories/${c.id}`);
+  };
+
+  const summaryText = (id: string) =>
+    summaries.byCategory.get(id) ?? 'Nothing open';
 
   return (
     <Stack spacing={3}>
-      <Typography variant="h1" sx={{ fontSize: desktopTypeOverrides.greeting }}>
-        Categories
-      </Typography>
-      <Box
+      <Stack
+        direction="row"
         sx={{
-          display: 'grid',
-          gap: 2,
-          gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)' },
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          pt: 0.5,
         }}
       >
-        {(categories ?? []).map((c) => {
-          const look = categoryLook(c.color);
-          const n = counts.get(c.id);
-          return (
-            <Card key={c.id}>
-              <CardActionArea
-                component={Link}
-                to={`/categories/${c.id}`}
-                sx={{ height: '100%' }}
+        <Typography variant="h1" sx={{ textWrap: 'balance' }}>
+          Categories
+        </Typography>
+        <ButtonBase
+          onClick={() => setEditing((v) => !v)}
+          sx={{
+            typography: 'body2',
+            color: sage.primaryText,
+            px: 0.5,
+            py: 0.5,
+            borderRadius: 1,
+            '&:hover': { bgcolor: 'rgba(255,255,255,0.6)' },
+          }}
+        >
+          {editing ? 'Done' : 'Edit'}
+        </ButtonBase>
+      </Stack>
+
+      <Card sx={{ borderRadius: '20px' }}>
+        <ButtonBase
+          onClick={() => setDialog({ mode: 'new' })}
+          sx={{ ...rowSx, p: 2, borderRadius: '20px' }}
+        >
+          <Box
+            sx={{
+              width: 40,
+              height: 40,
+              borderRadius: '50%',
+              bgcolor: categoryLook.tint,
+              display: 'grid',
+              placeItems: 'center',
+              color: categoryLook.text,
+            }}
+          >
+            <PlusIcon size={20} />
+          </Box>
+          <Typography>New category</Typography>
+        </ButtonBase>
+      </Card>
+
+      <Stack
+        component="section"
+        aria-label={editing ? 'Edit categories' : 'Your categories'}
+        spacing={1}
+      >
+        {list.length > 0 && editing && (
+          <ListCard>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={onDragEnd}
+            >
+              <SortableContext
+                items={list.map((c) => c.id)}
+                strategy={verticalListSortingStrategy}
               >
-                <CardContent>
-                  <Stack spacing={2}>
-                    <Box
-                      sx={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: 3,
-                        bgcolor: look.tint,
-                        display: 'grid',
-                        placeItems: 'center',
-                      }}
-                    >
-                      <CategoryIcon name={c.icon} size={24} color={look.text} />
-                    </Box>
-                    <Box>
-                      <Typography variant="subtitle1">{c.name}</Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {!n?.open
-                          ? 'Nothing open'
-                          : n.today
-                            ? `${n.today} today · ${n.open} open`
-                            : `${n.open} open`}
-                      </Typography>
-                    </Box>
-                  </Stack>
-                </CardContent>
-              </CardActionArea>
-            </Card>
-          );
-        })}
-      </Box>
+                {list.map((c) => (
+                  <SortableRow
+                    key={c.id}
+                    category={c}
+                    summary={summaryText(c.id)}
+                    onMore={(anchor) => setMenu({ category: c, anchor })}
+                  />
+                ))}
+              </SortableContext>
+            </DndContext>
+          </ListCard>
+        )}
+        {list.length > 0 && !editing && (
+          <ListCard>
+            {list.map((c) => (
+              <ButtonBase
+                key={c.id}
+                onClick={() => open(c)}
+                aria-current={selected === c.id ? 'true' : undefined}
+                sx={{
+                  ...rowSx,
+                  my: 0.25,
+                  bgcolor:
+                    desktop && selected === c.id
+                      ? 'rgba(231, 239, 226, 0.6)'
+                      : 'transparent',
+                  '&:hover': { bgcolor: 'rgba(231, 239, 226, 0.4)' },
+                  '&:hover .caret': { color: 'text.secondary' },
+                }}
+              >
+                <IconCircle icon={c.icon} />
+                <RowText name={c.name} summary={summaryText(c.id)} />
+                <Box
+                  className="caret"
+                  sx={{ color: 'rgba(91, 102, 91, 0.5)', display: 'flex' }}
+                >
+                  <CaretRightIcon size={18} weight="light" />
+                </Box>
+              </ButtonBase>
+            ))}
+          </ListCard>
+        )}
+        {summaries.uncategorized > 0 && (
+          <Typography variant="body2" color="text.secondary" sx={{ px: 0.5 }}>
+            No category · {summaries.uncategorized}{' '}
+            {summaries.uncategorized === 1 ? 'task' : 'tasks'}
+          </Typography>
+        )}
+        {list.length === 0 && (
+          <Typography color="text.secondary">
+            No categories yet. Add one to start sorting your tasks.
+          </Typography>
+        )}
+      </Stack>
+
+      <Menu
+        anchorEl={menu?.anchor}
+        open={!!menu}
+        onClose={() => setMenu(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{ list: { 'aria-label': 'Category actions' } }}
+      >
+        <MenuItem
+          onClick={() => {
+            setDialog({ mode: 'rename', category: menu!.category });
+            setMenu(null);
+          }}
+        >
+          <ListItemIcon>
+            <PencilSimpleIcon size={18} weight="light" />
+          </ListItemIcon>
+          Rename
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setDialog({ mode: 'icon', category: menu!.category });
+            setMenu(null);
+          }}
+        >
+          <ListItemIcon>
+            <ShapesIcon size={18} weight="light" />
+          </ListItemIcon>
+          Change icon
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            void actions.removeCategory(menu!.category.id);
+            setMenu(null);
+          }}
+        >
+          <ListItemIcon>
+            <ArchiveIcon size={18} weight="light" />
+          </ListItemIcon>
+          Archive
+        </MenuItem>
+      </Menu>
+
+      {dialog && (
+        <CategoryDialog
+          mode={dialog.mode}
+          category={dialog.category}
+          onClose={() => setDialog(null)}
+          onSave={({ name, icon }) => {
+            if (dialog.mode === 'new')
+              void actions.addCategory(name, icon, categories.length);
+            else if (dialog.category)
+              void actions.updateCategory(
+                dialog.category.id,
+                dialog.mode === 'rename' ? { name } : { icon },
+              );
+          }}
+        />
+      )}
     </Stack>
   );
 }

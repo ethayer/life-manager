@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import {
+  categoryPatchSchema,
+  categoryPutSchema,
   completionPutSchema,
   type PullResult,
   type PushResult,
@@ -130,6 +132,8 @@ export class SyncService {
 
   private async apply(m: EntityManager, user: AuthUser, op: SyncOp) {
     switch (op.entity) {
+      case 'category':
+        return this.applyCategory(m, user, op);
       case 'task':
         return this.applyTask(m, user, op);
       case 'subTask':
@@ -148,6 +152,44 @@ export class SyncService {
       where: this.visible(user).map((w) => ({ ...w, id: categoryId })),
     });
     if (!ok) throw new Rejected('That category isn’t available.');
+  }
+
+  private async applyCategory(m: EntityManager, user: AuthUser, op: SyncOp) {
+    const repo = m.getRepository(Category);
+    const existing = await repo.findOne({
+      where: this.visible(user).map((w) => ({ ...w, id: op.id })),
+      withDeleted: true,
+    });
+    if (op.kind === 'delete') {
+      // Its tasks stay where they are and show as having no category.
+      if (existing && !existing.deletedAt) {
+        existing.deletedAt = new Date();
+        await repo.save(existing);
+      }
+      return;
+    }
+    if (op.kind === 'put') {
+      const data = this.parse(categoryPutSchema, { ...op.data, id: op.id });
+      if (existing) {
+        await repo.save(repo.merge(existing, data));
+      } else {
+        if (await repo.exists({ where: { id: op.id }, withDeleted: true })) {
+          throw new Rejected('That category isn’t yours.');
+        }
+        await repo.save(
+          repo.create({
+            ...data,
+            householdId: user.householdId,
+            ownerUserId: user.id,
+          }),
+        );
+      }
+      return;
+    }
+    if (!existing) throw new Rejected('That category isn’t here any more.');
+    await repo.save(
+      repo.merge(existing, this.parse(categoryPatchSchema, op.data)),
+    );
   }
 
   private async applyTask(m: EntityManager, user: AuthUser, op: SyncOp) {
@@ -275,6 +317,18 @@ export class SyncService {
       completions: [],
       removed: [],
     };
+
+    const categoryIds = ids('category');
+    if (categoryIds.length) {
+      const rows = await this.db.getRepository(Category).find({
+        where: this.visible(user).map((w) => ({
+          ...w,
+          id: In(categoryIds),
+        })),
+        withDeleted: true,
+      });
+      result.categories = rows.map(categoryRow);
+    }
 
     const taskIds = ids('task');
     if (taskIds.length) {

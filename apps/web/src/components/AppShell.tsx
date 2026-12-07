@@ -22,6 +22,7 @@ import {
 import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuickAdd } from '../lib/quickAdd';
+import { CategoryAside } from './CategoryAside';
 import { OfflineBanner } from './OfflineBanner';
 
 interface NavItem {
@@ -257,6 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <OfflineBanner />
           {content}
         </Box>
+        {desktop && pathname === '/categories' && <CategoryAside />}
       </Box>
     );
   }

@@ -62,7 +62,7 @@ export function TaskRow({
   actions,
 }: TaskRowProps) {
   const { user } = useDevice();
-  const look = categoryLook(category?.color);
+  const look = categoryLook;
   const held = task.status === TaskStatus.OnHold && !isBackFromHold(task);
   const meta: ReactNode[] = [];
   if (showCategory && category)

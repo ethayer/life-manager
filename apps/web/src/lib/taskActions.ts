@@ -172,6 +172,45 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
     removeStep(id: string) {
       return engine.write([{ entity: 'subTask', kind: 'delete', id }]);
     },
+
+    async addCategory(name: string, icon: string, sortOrder: number) {
+      const id = uuid();
+      await engine.write([
+        {
+          entity: 'category',
+          kind: 'put',
+          id,
+          data: { name: name.trim(), icon, sortOrder },
+        },
+      ]);
+      return id;
+    },
+
+    updateCategory(id: string, data: { name?: string; icon?: string }) {
+      return engine.write([{ entity: 'category', kind: 'patch', id, data }]);
+    },
+
+    /** Saves a new order: each category's place in the list. */
+    reorderCategories(ids: string[], current: Map<string, number>) {
+      const ops = ids.flatMap((id, i) =>
+        current.get(id) === i
+          ? []
+          : [
+              {
+                entity: 'category' as const,
+                kind: 'patch' as const,
+                id,
+                data: { sortOrder: i },
+              },
+            ],
+      );
+      return ops.length ? engine.write(ops) : Promise.resolve();
+    },
+
+    /** Archives it; its tasks stay, with no category. */
+    removeCategory(id: string) {
+      return engine.write([{ entity: 'category', kind: 'delete', id }]);
+    },
   };
 }
 

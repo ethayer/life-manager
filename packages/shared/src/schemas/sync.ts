@@ -21,12 +21,23 @@ export const categoryRowSchema = z.object({
   ownerUserId: z.uuid().nullable(),
   name: z.string(),
   icon: z.string(),
-  color: z.string(),
   sortOrder: z.number().int(),
   version: z.number().int(),
   deletedAt: instant.nullable(),
 });
 export type CategoryRow = z.infer<typeof categoryRowSchema>;
+
+const categoryFields = {
+  name: z.string().trim().min(1).max(80),
+  /** Phosphor icon name, such as "House". */
+  icon: z.string().min(1).max(64),
+  sortOrder: z.number().int(),
+};
+export const categoryPutSchema = z.object({
+  id: z.uuid(),
+  ...categoryFields,
+});
+export const categoryPatchSchema = z.object(categoryFields).partial();
 
 const taskFields = {
   categoryId: z.uuid(),
@@ -97,7 +108,12 @@ export const completionPutSchema = z.object({
   ...completionFields,
 });
 
-export const SYNC_ENTITIES = ['task', 'subTask', 'completion'] as const;
+export const SYNC_ENTITIES = [
+  'category',
+  'task',
+  'subTask',
+  'completion',
+] as const;
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];
 
 /** One change made on a device. `put` creates or replaces; `patch` sets fields. */

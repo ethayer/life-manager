@@ -6,7 +6,7 @@ import type { User } from './user.entity.js';
 
 /**
  * Copies the starting categories and affirmations to a new person, owned by
- * them, so each one can be renamed, recolored or deleted.
+ * them, so each one can be renamed or deleted.
  */
 export async function seedUserDefaults(manager: EntityManager, user: User) {
   const owned = { householdId: user.householdId, ownerUserId: user.id };
