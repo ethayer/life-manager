@@ -82,9 +82,8 @@ const rowSx = {
   gap: 2,
   width: '100%',
   textAlign: 'left',
-  px: 0.5,
+  px: 2.5,
   py: 1.5,
-  borderRadius: 1,
 } as const;
 
 function RowText({ name, summary }: { name: string; summary: string }) {
@@ -140,7 +139,6 @@ function CategoryListRow({
       ref={setNodeRef}
       sx={{
         ...rowSx,
-        my: 0.25,
         position: 'relative',
         bgcolor: isDragging
           ? 'background.paper'
@@ -169,7 +167,6 @@ function CategoryListRow({
           flex: 1,
           minWidth: 0,
           textAlign: 'left',
-          borderRadius: 1,
           // The whole row is the target; the trailing buttons sit above it.
           '&::after': editing
             ? undefined
@@ -238,8 +235,7 @@ function ListCard({ children }: { children: ReactNode }) {
     <Card
       sx={{
         borderRadius: '20px',
-        px: 2,
-        py: 1,
+        overflow: 'hidden',
         '& > * + *': { borderTop: 1, borderColor: 'background.default' },
       }}
     >
