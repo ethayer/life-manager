@@ -1,0 +1,283 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Repeat — Monthly — Sage</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#E7EFE2',
+        'surface': '#FFFFFF',
+        'primary': '#7A9677',
+        'primary-tint': '#C1D0BD',
+        'primary-text': '#5C715A',
+        'on-primary': '#1F2A1F',
+        'ink': '#1F2A1F',
+        'ink-secondary': '#5B665B',
+        'cream': '#D7B781',
+        'cream-tint': '#F3EAD7',
+        'cream-text': '#7A6849',
+        'blue': '#91AFB0',
+        'blue-tint': '#E7EEF0',
+        'blue-text': '#5C6F70',
+        'rose': '#DAA99B',
+        'rose-tint': '#F2E2DE',
+        'rose-text': '#80635B',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'hero': ['"Newsreader"', 'sans-serif'],
+        'display': ['"Newsreader"', 'sans-serif'],
+        'title': ['"Newsreader"', 'sans-serif'],
+        'heading': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'small': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'hero': ['4rem', { lineHeight: '1.08', fontWeight: '400' }],
+        'hero-mobile': ['2rem', { lineHeight: '1.15', fontWeight: '400' }],
+        'display': ['2rem', { lineHeight: '1.2', fontWeight: '400' }],
+        'title': ['1.75rem', { lineHeight: '1.25', fontWeight: '400' }],
+        'heading': ['1.25rem', { lineHeight: '1.3', fontWeight: '500' }],
+        'label': ['0.9375rem', { lineHeight: '1.4', fontWeight: '500' }],
+        'body': ['1rem', { lineHeight: '1.5', fontWeight: '400' }],
+        'small': ['0.8125rem', { lineHeight: '1.4', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-background text-ink font-body antialiased selection:bg-primary/20">
+  <div class="min-h-[884px] max-w-md mx-auto relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Background Task Detail for "Pay rent" (peeking behind the bottom sheet) -->
+    <main aria-hidden="true" class="flex-1 px-md pt-md pb-28 flex flex-col gap-md">
+      <div class="flex items-center justify-between pt-xs">
+        <span class="w-10 h-10 flex items-center justify-center text-ink">
+          <i class="ph-light ph-arrow-left text-2xl"></i>
+        </span>
+        <span class="w-10 h-10 flex items-center justify-center text-ink">
+          <i class="ph-light ph-dots-three text-2xl"></i>
+        </span>
+      </div>
+      <div class="flex items-center gap-md px-xs">
+        <span class="w-6 h-6 rounded-full border-2 border-primary shrink-0"></span>
+        <span data-design-text-token="title" class="font-title text-title text-ink">Pay rent</span>
+      </div>
+      <div class="bg-surface rounded-lg p-md flex flex-col gap-sm">
+        <div class="flex items-center justify-between py-xs">
+          <span data-design-text-token="small" class="font-small text-small text-ink">Category</span>
+          <span data-design-text-token="small" class="font-small text-small text-ink">Money</span>
+        </div>
+        <div class="flex items-center justify-between py-xs">
+          <span data-design-text-token="small" class="font-small text-small text-ink">Due</span>
+          <span data-design-text-token="small" class="font-small text-small text-ink">Jan 15</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Scrim -->
+    <div class="fixed inset-0 max-w-md mx-auto bg-ink/25 z-20" aria-hidden="true"></div>
+
+    <!-- Bottom sheet -->
+    <section role="dialog" aria-modal="true" aria-labelledby="sheet-title" class="fixed bottom-0 inset-x-0 max-w-md mx-auto z-30 bg-surface text-ink rounded-t-lg shadow-lg px-md pt-sm pb-lg flex flex-col gap-md">
+      <!-- Grab handle -->
+      <div class="w-10 h-1 rounded-full bg-primary-tint mx-auto" aria-hidden="true"></div>
+
+      <!-- Title -->
+      <header>
+        <h1 id="sheet-title" data-design-text-token="heading" class="font-heading text-heading text-ink">
+          Repeat
+        </h1>
+      </header>
+
+      <!-- 3-option segmented control -->
+      <div role="radiogroup" aria-label="Repeat type" class="grid grid-cols-3 bg-background rounded-sm p-xs gap-xs">
+        <button type="button" role="radio" aria-checked="false" class="px-xs py-xs rounded-sm font-small text-small text-ink-secondary hover:text-ink text-center transition-colors duration-200">
+          <span data-design-text-token="small">Doesn&#39;t repeat</span>
+        </button>
+        <button type="button" role="radio" aria-checked="true" class="px-xs py-xs rounded-sm font-small text-small bg-surface text-ink shadow-sm text-center transition-colors duration-200">
+          <span data-design-text-token="small">On set dates</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" class="px-xs py-xs rounded-sm font-small text-small text-ink-secondary hover:text-ink text-center transition-colors duration-200">
+          <span data-design-text-token="small">After I finish it</span>
+        </button>
+      </div>
+
+      <!-- Every row: stepper + unit dropdown -->
+      <div class="flex items-center gap-sm">
+        <span data-design-text-token="body" class="font-body text-body text-ink">Every</span>
+        <div class="inline-flex items-center bg-background rounded-sm p-xs gap-xs">
+          <button id="step-minus" type="button" aria-label="Decrease interval" class="w-7 h-7 rounded-sm flex items-center justify-center text-ink-secondary hover:bg-surface hover:text-ink transition-colors duration-200">
+            <i class="ph-light ph-minus text-sm" aria-hidden="true"></i>
+          </button>
+          <span id="step-val" data-design-text-token="body" class="font-body text-body text-ink w-6 text-center tabular-nums">1</span>
+          <button id="step-plus" type="button" aria-label="Increase interval" class="w-7 h-7 rounded-sm flex items-center justify-center text-ink-secondary hover:bg-surface hover:text-ink transition-colors duration-200">
+            <i class="ph-light ph-plus text-sm" aria-hidden="true"></i>
+          </button>
+        </div>
+        <select aria-label="Repeat unit" class="rounded-sm border-primary-tint bg-background/60 text-ink pl-sm pr-lg py-xs font-body text-body focus:border-primary focus:ring-primary">
+          <option value="day">day</option>
+          <option value="week">week</option>
+          <option value="month" selected>month</option>
+          <option value="year">year</option>
+        </select>
+      </div>
+
+      <!-- Stacked radio choices for month -->
+      <div class="flex flex-col gap-sm">
+        <!-- Option 1: On day (selected) -->
+        <div class="flex flex-col gap-sm">
+          <label class="inline-flex items-center gap-sm cursor-pointer">
+            <input type="radio" name="month-mode" value="day" checked class="sr-only peer">
+            <span class="w-5 h-5 rounded-full border-2 border-primary flex items-center justify-center peer-checked:border-primary">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+            </span>
+            <span data-design-text-token="body" class="font-body text-body text-ink">On day</span>
+          </label>
+
+          <!-- 7-column compact day grid (1-31 + Last) -->
+          <div class="grid grid-cols-7 gap-xs pl-7" role="radiogroup" aria-label="Day of month">
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">1</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">2</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">3</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">4</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">5</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">6</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">7</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">8</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">9</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">10</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">11</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">12</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">13</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">14</button>
+            <button type="button" aria-checked="true" class="day-cell h-8 rounded-full bg-primary text-on-primary font-small text-small tabular-nums flex items-center justify-center">15</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">16</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">17</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">18</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">19</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">20</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">21</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">22</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">23</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">24</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">25</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">26</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">27</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">28</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">29</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">30</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink hover:bg-background tabular-nums flex items-center justify-center">31</button>
+            <button type="button" class="day-cell h-8 rounded-full font-small text-small text-ink-secondary hover:bg-background flex items-center justify-center">Last</button>
+          </div>
+
+          <p id="day-31-note" class="hidden pl-7 font-small text-small text-ink-secondary">
+            In shorter months, it falls on the last day.
+          </p>
+        </div>
+
+        <!-- Option 2: On the -->
+        <div class="flex items-center gap-sm flex-wrap">
+          <label class="inline-flex items-center gap-sm cursor-pointer">
+            <input type="radio" name="month-mode" value="ordinal" class="sr-only peer">
+            <span class="w-5 h-5 rounded-full border-2 border-primary/50 flex items-center justify-center"></span>
+            <span data-design-text-token="body" class="font-body text-body text-ink">On the</span>
+          </label>
+          <select aria-label="Ordinal week" class="rounded-sm border-primary-tint bg-background/60 text-ink px-sm py-xs font-small text-small focus:border-primary focus:ring-primary">
+            <option selected>first</option>
+            <option>second</option>
+            <option>third</option>
+            <option>fourth</option>
+            <option>last</option>
+          </select>
+          <select aria-label="Day of week" class="rounded-sm border-primary-tint bg-background/60 text-ink px-sm py-xs font-small text-small focus:border-primary focus:ring-primary">
+            <option>Sunday</option>
+            <option>Monday</option>
+            <option>Tuesday</option>
+            <option>Wednesday</option>
+            <option>Thursday</option>
+            <option>Friday</option>
+            <option selected>Saturday</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Cream-tint preview strip -->
+      <div class="bg-cream-tint text-ink rounded-sm px-md py-sm flex items-center gap-sm">
+        <i class="ph-light ph-calendar-blank text-lg text-cream-text shrink-0" aria-hidden="true"></i>
+        <span data-design-text-token="small" class="font-small text-small text-ink tabular-nums">
+          Next: Thu, Jan 15 · Sun, Feb 15 · Sun, Mar 15
+        </span>
+      </div>
+
+      <!-- Bottom buttons -->
+      <div class="grid grid-cols-2 gap-sm pt-xs">
+        <button type="button" class="min-h-12 inline-flex items-center justify-center rounded-sm px-md py-sm font-label text-label text-ink-secondary hover:bg-background transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label">Cancel</span>
+        </button>
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="min-h-12 inline-flex items-center justify-center bg-primary text-on-primary rounded-sm px-md py-sm font-label text-label hover:opacity-90 transition-opacity duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label">Done</span>
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      const stepVal = document.getElementById('step-val');
+      const minus = document.getElementById('step-minus');
+      const plus = document.getElementById('step-plus');
+      let count = 1;
+      if (minus && plus && stepVal) {
+        minus.addEventListener('click', () => {
+          if (count > 1) { count -= 1; stepVal.textContent = String(count); }
+        });
+        plus.addEventListener('click', () => {
+          count += 1; stepVal.textContent = String(count);
+        });
+      }
+
+      const dayNote = document.getElementById('day-31-note');
+      const cells = document.querySelectorAll('.day-cell');
+      cells.forEach((cell) => {
+        cell.addEventListener('click', () => {
+          cells.forEach((c) => {
+            c.classList.remove('bg-primary', 'text-on-primary');
+            c.classList.add('text-ink', 'hover:bg-background');
+            c.removeAttribute('aria-checked');
+          });
+          cell.classList.remove('text-ink', 'text-ink-secondary', 'hover:bg-background');
+          cell.classList.add('bg-primary', 'text-on-primary');
+          cell.setAttribute('aria-checked', 'true');
+          if (dayNote) {
+            dayNote.classList.toggle('hidden', cell.textContent.trim() !== '31');
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

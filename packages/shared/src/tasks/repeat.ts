@@ -15,16 +15,22 @@ import {
  * the standard and can move to a full library later:
  *   FREQ=DAILY[;INTERVAL=n]
  *   FREQ=WEEKLY[;INTERVAL=n];BYDAY=MO,WE,FR
- *   FREQ=MONTHLY[;INTERVAL=n];BYMONTHDAY=1    (31 = the last day in short months)
+ *   FREQ=MONTHLY[;INTERVAL=n];BYMONTHDAY=15   (29–31 fall on the last day in
+ *                                             short months; -1 is the last day)
+ *   FREQ=MONTHLY[;INTERVAL=n];BYDAY=1SA       (first Saturday; -1FR is the last Friday)
  *   FREQ=YEARLY;BYMONTH=5;BYMONTHDAY=3
  */
 export type Schedule =
   | { freq: 'daily'; interval: number }
   | { freq: 'weekly'; interval: number; days: number[] }
   | { freq: 'monthly'; interval: number; day: number }
+  | { freq: 'monthly'; interval: number; nth: number; weekday: number }
   | { freq: 'yearly'; month: number; day: number };
 
 const DAY_CODES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+
+/** BYMONTHDAY value for "the last day of the month". */
+export const LAST_DAY = -1;
 
 export function parseSchedule(rule: string): Schedule | null {
   const f = Object.fromEntries(
@@ -47,8 +53,19 @@ export function parseSchedule(rule: string): Schedule | null {
       return days.length ? { freq: 'weekly', interval, days } : null;
     }
     case 'MONTHLY': {
+      const byDay = /^(-1|[1-4])(SU|MO|TU|WE|TH|FR|SA)$/.exec(f.BYDAY ?? '');
+      if (byDay) {
+        return {
+          freq: 'monthly',
+          interval,
+          nth: Number(byDay[1]),
+          weekday: DAY_CODES.indexOf(byDay[2]!),
+        };
+      }
       const day = Number(f.BYMONTHDAY);
-      return day >= 1 && day <= 31 ? { freq: 'monthly', interval, day } : null;
+      return day === LAST_DAY || (day >= 1 && day <= 31)
+        ? { freq: 'monthly', interval, day }
+        : null;
     }
     case 'YEARLY': {
       const month = Number(f.BYMONTH);
@@ -71,14 +88,36 @@ export function formatSchedule(s: Schedule): string {
     case 'weekly':
       return `FREQ=WEEKLY${every};BYDAY=${s.days.map((d) => DAY_CODES[d]).join(',')}`;
     case 'monthly':
-      return `FREQ=MONTHLY${every};BYMONTHDAY=${s.day}`;
+      return 'day' in s
+        ? `FREQ=MONTHLY${every};BYMONTHDAY=${s.day}`
+        : `FREQ=MONTHLY${every};BYDAY=${s.nth}${DAY_CODES[s.weekday]}`;
     case 'yearly':
       return `FREQ=YEARLY;BYMONTH=${s.month};BYMONTHDAY=${s.day}`;
   }
 }
 
 const clampDay = (y: number, m: number, day: number) =>
-  toIsoDate(y, m, Math.min(day, daysInMonth(y, m)));
+  toIsoDate(
+    y,
+    m,
+    day === LAST_DAY ? daysInMonth(y, m) : Math.min(day, daysInMonth(y, m)),
+  );
+
+/** The day a monthly schedule falls on in month `m` of year `y`. */
+function dayInMonth(
+  s: Extract<Schedule, { freq: 'monthly' }>,
+  y: number,
+  m: number,
+): IsoDate {
+  if ('day' in s) return clampDay(y, m, s.day);
+  if (s.nth === LAST_DAY) {
+    const last = toIsoDate(y, m, daysInMonth(y, m));
+    return addDays(last, -((weekday(last) - s.weekday + 7) % 7));
+  }
+  const first = toIsoDate(y, m, 1);
+  const firstMatch = addDays(first, (s.weekday - weekday(first) + 7) % 7);
+  return addDays(firstMatch, (s.nth - 1) * 7);
+}
 
 /**
  * The first date the schedule falls on strictly after `after`. `anchor` is
@@ -118,7 +157,7 @@ export function nextOccurrence(
           monthsFromAnchor + k * s.interval,
         );
         const p = parts(start);
-        const candidate = clampDay(p.y, p.m, s.day);
+        const candidate = dayInMonth(s, p.y, p.m);
         if (candidate > after) return candidate;
       }
       return addMonths(after, s.interval);
@@ -129,6 +168,17 @@ export function nextOccurrence(
       return thisYear > after ? thisYear : clampDay(y + 1, s.month, s.day);
     }
   }
+}
+
+/** The first date the schedule falls on, on or after `from`. */
+export const firstOccurrence = (s: Schedule, from: IsoDate): IsoDate =>
+  nextOccurrence(s, addDays(from, -1), from);
+
+/** The next `count` dates of a schedule, starting on or after `from`. */
+export function upcoming(s: Schedule, from: IsoDate, count: number): IsoDate[] {
+  const out = [firstOccurrence(s, from)];
+  while (out.length < count) out.push(nextOccurrence(s, out.at(-1)!, out[0]));
+  return out;
 }
 
 export function addInterval(
@@ -178,6 +228,9 @@ export function nextDueDate(task: Repeating, doneOn: IsoDate): IsoDate | null {
 export const isRepeating = (t: Pick<Repeating, 'repeatMode'>) =>
   t.repeatMode !== RepeatMode.None;
 
+/** Ordinals for "the first Saturday"; index 0 is the last one. */
+export const NTH = ['last', 'first', 'second', 'third', 'fourth'];
+
 /** Plain words for a repeat, such as "Every Monday and Thursday". */
 export function describeRepeat(
   task: Omit<Repeating, 'dueDate'>,
@@ -189,9 +242,7 @@ export function describeRepeat(
   ) {
     const unit =
       task.repeatEvery === 1 ? task.repeatUnit : `${task.repeatUnit}s`;
-    return task.repeatEvery === 1
-      ? `Every ${unit} after it’s done`
-      : `Every ${task.repeatEvery} ${unit} after it’s done`;
+    return `${task.repeatEvery} ${unit} after you finish it`;
   }
   if (task.repeatMode !== RepeatMode.Schedule || !task.repeatRule) return null;
   const s = parseSchedule(task.repeatRule);
@@ -236,10 +287,17 @@ export function describeRepeat(
         ? `Every ${joined}`
         : `Every ${s.interval} weeks on ${joined}`;
     }
-    case 'monthly':
+    case 'monthly': {
+      const on =
+        'day' in s
+          ? s.day === LAST_DAY
+            ? 'the last day'
+            : `the ${ordinal(s.day)}`
+          : `the ${NTH[s.nth === LAST_DAY ? 0 : s.nth]} ${names[s.weekday]}`;
       return s.interval === 1
-        ? `Monthly on the ${ordinal(s.day)}`
-        : `Every ${s.interval} months on the ${ordinal(s.day)}`;
+        ? `Every month on ${on}`
+        : `Every ${s.interval} months on ${on}`;
+    }
     case 'yearly':
       return `Every year on ${months[s.month - 1]} ${s.day}`;
   }
