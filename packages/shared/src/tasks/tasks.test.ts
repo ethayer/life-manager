@@ -6,6 +6,7 @@ import {
   formatSchedule,
   nextDueDate,
   parseSchedule,
+  upcoming,
 } from './repeat.js';
 import { todayView } from './views.js';
 
@@ -91,6 +92,65 @@ describe('repeats on a schedule', () => {
   });
 });
 
+describe('monthly repeats', () => {
+  it('lands on a chosen day, the last day, or the nth weekday', () => {
+    const on15 = parseSchedule('FREQ=MONTHLY;BYMONTHDAY=15')!;
+    expect(upcoming(on15, '2026-12-08', 3)).toEqual([
+      '2026-12-15',
+      '2027-01-15',
+      '2027-02-15',
+    ]);
+    const last = parseSchedule('FREQ=MONTHLY;BYMONTHDAY=-1')!;
+    expect(upcoming(last, '2027-01-31', 3)).toEqual([
+      '2027-01-31',
+      '2027-02-28',
+      '2027-03-31',
+    ]);
+    // December 2026 starts on a Tuesday.
+    const firstSat = parseSchedule('FREQ=MONTHLY;BYDAY=1SA')!;
+    expect(upcoming(firstSat, '2026-12-08', 2)).toEqual([
+      '2027-01-02',
+      '2027-02-06',
+    ]);
+    const lastFri = parseSchedule('FREQ=MONTHLY;INTERVAL=2;BYDAY=-1FR')!;
+    expect(upcoming(lastFri, '2026-12-01', 2)).toEqual([
+      '2026-12-25',
+      '2027-02-26',
+    ]);
+  });
+
+  it('keeps a late finish on the schedule', () => {
+    expect(
+      nextDueDate(
+        schedule('FREQ=MONTHLY;BYDAY=1SA', '2027-01-02'),
+        '2027-01-05',
+      ),
+    ).toBe('2027-02-06');
+  });
+
+  it('round-trips and describes them', () => {
+    for (const rule of [
+      'FREQ=MONTHLY;BYMONTHDAY=-1',
+      'FREQ=MONTHLY;INTERVAL=2;BYDAY=3TU',
+      'FREQ=MONTHLY;BYDAY=-1FR',
+    ]) {
+      expect(formatSchedule(parseSchedule(rule)!)).toBe(rule);
+    }
+    expect(describeRepeat(schedule('FREQ=MONTHLY;BYMONTHDAY=15', null))).toBe(
+      'Every month on the 15th',
+    );
+    expect(describeRepeat(schedule('FREQ=MONTHLY;BYMONTHDAY=-1', null))).toBe(
+      'Every month on the last day',
+    );
+    expect(describeRepeat(schedule('FREQ=MONTHLY;BYDAY=1SA', null))).toBe(
+      'Every month on the first Saturday',
+    );
+    expect(
+      describeRepeat(schedule('FREQ=MONTHLY;INTERVAL=2;BYDAY=-1FR', null)),
+    ).toBe('Every 2 months on the last Friday');
+  });
+});
+
 describe('repeats every N', () => {
   it('counts from the day it was done', () => {
     const t = {
@@ -101,7 +161,7 @@ describe('repeats every N', () => {
       dueDate: '2026-12-01',
     };
     expect(nextDueDate(t, '2026-12-04')).toBe('2026-12-07');
-    expect(describeRepeat(t)).toBe('Every 3 days after it’s done');
+    expect(describeRepeat(t)).toBe('3 days after you finish it');
   });
 });
 

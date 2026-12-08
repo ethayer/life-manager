@@ -224,3 +224,47 @@ The Today screen with a slim soft blue banner at the top: a cloud icon and "You'
 
 **Desktop Generate only this one screen.**
 Search as a command-style overlay centered at the top of the window, results grouped the same way.
+
+---
+
+## 8. Repeat picker
+
+What this fixes: the current picker anchors a monthly repeat to whatever day it happens to be, and its explanations ("If you finish late, the next one stays on the schedule", "Some time after it's done", "The next date counts from the day you finish it") make people stop and think. The new picker should say what will happen in plain words and show the next few dates, so nobody has to work it out.
+
+Two kinds of repeat, named by what the person is thinking:
+- **On set dates**: the calendar decides. Rent on the 1st, bins every Tuesday. Finishing late doesn't move the next one.
+- **After I finish it**: the last time decides. Change the litter 3 days after I last did it. Haircut 6 weeks after the last one.
+
+Copy to use (replaces the old lines):
+- Options: "Doesn't repeat", "On set dates", "After I finish it".
+- Under "On set dates", no explanation line. Instead a preview: "Next: Thu, Jan 15 · Sun, Feb 15 · Sun, Mar 15".
+- Under "After I finish it": "Each time you finish, the next one is due 3 days later."
+- First one (after I finish it only): "First one due" with three choices, "Today", "In 3 days" (follows the number and unit), and "Pick a date".
+- Monthly: "On day 31" shows a small note "In shorter months, it falls on the last day."
+- Summary shown back on the task: "Every month on the 15th", "Every month on the first Saturday", "Every month on the last day", "Every 2 weeks on Mon and Thu", "3 days after you finish it".
+
+**Phone (iPhone, 390 x 844). Generate only this one screen.**
+A bottom sheet titled "Repeat" in Newsreader section size, over the task detail for "Pay rent" (screen 2), dimmed behind it. White sheet, 20 px top corners, small grab handle.
+
+- A three-option segmented control at the top: "Doesn't repeat", "On set dates" (selected), "After I finish it".
+- An "Every" row: a small number stepper showing 1 (minus and plus buttons around the number), then a dropdown showing "month". Dropdown options: day, week, month, year.
+- Because "month" is chosen, a two-option choice beneath it as two stacked radio rows:
+  - "On day" (selected) with a compact day picker: a 7-column grid of the numbers 1 to 31 plus a final cell "Last", with 15 selected as a filled sage circle with dark ink text.
+  - "On the" with two small dropdowns, "first" (first, second, third, fourth, last) and "Saturday".
+- A cream-tint #F3EAD7 preview strip near the bottom with a small calendar icon: "Next: Thu, Jan 15 · Sun, Feb 15 · Sun, Mar 15".
+- Bottom: a text button "Cancel" and a filled sage "Done" button with dark ink label.
+- No explanation paragraphs, no info icons, no red.
+
+**Phone, weekly (follow-up). Generate only this one screen.**
+The same sheet with "Every 2 weeks" chosen. In place of the day grid, a row of seven round day toggles, S M T W T F S, with Mon and Thu selected. Preview: "Next: Mon, Dec 7 · Thu, Dec 10 · Mon, Dec 21". Don't change anything else.
+
+**Phone, after I finish it (follow-up). Generate only this one screen.**
+The same sheet for "Change the kitty litter" with "After I finish it" selected.
+- One sentence-style row: the number stepper showing 3, a dropdown "days", and the words "after I finish it".
+- A plain line beneath in secondary text: "Each time you finish, the next one is due 3 days later."
+- A "First one due" label with three pill choices: "Today" (selected), "In 3 days", "Pick a date".
+- Preview strip: "If you finish it today, the next one is due Wed, Dec 9."
+- Don't change anything else.
+
+**Desktop (1440 x 900). Generate only this one screen.**
+The same picker as a 400 px popover anchored to the Repeat row in the task side panel (screen 2, desktop), with "On set dates", every 1 month, "On day 15" selected, and the preview strip. Same controls and copy as the phone sheet, laid out in one column.

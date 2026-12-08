@@ -41,3 +41,16 @@ export function holdLabel(until: string, timeZone: string, today: IsoDate) {
   });
   return `${dueLabel(date, today)}, ${time}`;
 }
+
+/** "Thu, Jan 15", with the year only when it's most of a year away. */
+export function shortDate(date: IsoDate, today: IsoDate): string {
+  const { y, m, d } = parts(date);
+  const far = Math.abs(daysBetween(today, date)) > 330;
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: far ? 'numeric' : undefined,
+    timeZone: 'UTC',
+  });
+}

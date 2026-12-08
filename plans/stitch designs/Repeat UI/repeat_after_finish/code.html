@@ -1,0 +1,213 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Repeat — After I finish it — Sage</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#E7EFE2',
+        'surface': '#FFFFFF',
+        'primary': '#7A9677',
+        'primary-tint': '#C1D0BD',
+        'primary-text': '#5C715A',
+        'on-primary': '#1F2A1F',
+        'ink': '#1F2A1F',
+        'ink-secondary': '#5B665B',
+        'cream': '#D7B781',
+        'cream-tint': '#F3EAD7',
+        'cream-text': '#7A6849',
+        'blue': '#91AFB0',
+        'blue-tint': '#E7EEF0',
+        'blue-text': '#5C6F70',
+        'rose': '#DAA99B',
+        'rose-tint': '#F2E2DE',
+        'rose-text': '#80635B',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'hero': ['"Newsreader"', 'sans-serif'],
+        'display': ['"Newsreader"', 'sans-serif'],
+        'title': ['"Newsreader"', 'sans-serif'],
+        'heading': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'small': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'hero': ['4rem', { lineHeight: '1.08', fontWeight: '400' }],
+        'hero-mobile': ['2rem', { lineHeight: '1.15', fontWeight: '400' }],
+        'display': ['2rem', { lineHeight: '1.2', fontWeight: '400' }],
+        'title': ['1.75rem', { lineHeight: '1.25', fontWeight: '400' }],
+        'heading': ['1.25rem', { lineHeight: '1.3', fontWeight: '500' }],
+        'label': ['0.9375rem', { lineHeight: '1.4', fontWeight: '500' }],
+        'body': ['1rem', { lineHeight: '1.5', fontWeight: '400' }],
+        'small': ['0.8125rem', { lineHeight: '1.4', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-background text-ink font-body antialiased selection:bg-primary/20">
+  <div class="min-h-[884px] max-w-md mx-auto relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Background Task Detail for "Change the kitty litter" (peeking behind the bottom sheet) -->
+    <main aria-hidden="true" class="flex-1 px-md pt-md pb-28 flex flex-col gap-md">
+      <div class="flex items-center justify-between pt-xs">
+        <span class="w-10 h-10 flex items-center justify-center text-ink">
+          <i class="ph-light ph-arrow-left text-2xl"></i>
+        </span>
+        <span class="w-10 h-10 flex items-center justify-center text-ink">
+          <i class="ph-light ph-dots-three text-2xl"></i>
+        </span>
+      </div>
+      <div class="flex items-center gap-md px-xs">
+        <span class="w-6 h-6 rounded-full border-2 border-primary shrink-0"></span>
+        <span data-design-text-token="title" class="font-title text-title text-ink">Change the kitty litter</span>
+      </div>
+      <div class="bg-surface rounded-lg p-md flex flex-col gap-sm">
+        <div class="flex items-center justify-between py-xs">
+          <span data-design-text-token="small" class="font-small text-small text-ink">Category</span>
+          <span data-design-text-token="small" class="font-small text-small text-ink">Home</span>
+        </div>
+        <div class="flex items-center justify-between py-xs">
+          <span data-design-text-token="small" class="font-small text-small text-ink">Due</span>
+          <span data-design-text-token="small" class="font-small text-small text-ink">Today</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Scrim -->
+    <div class="fixed inset-0 max-w-md mx-auto bg-ink/25 z-20" aria-hidden="true"></div>
+
+    <!-- Bottom sheet -->
+    <section role="dialog" aria-modal="true" aria-labelledby="sheet-title" class="fixed bottom-0 inset-x-0 max-w-md mx-auto z-30 bg-surface text-ink rounded-t-lg shadow-lg px-md pt-sm pb-lg flex flex-col gap-lg">
+      <!-- Grab handle -->
+      <div class="w-10 h-1 rounded-full bg-primary-tint mx-auto" aria-hidden="true"></div>
+
+      <!-- Title -->
+      <header>
+        <h1 id="sheet-title" data-design-text-token="heading" class="font-heading text-heading text-ink">
+          Repeat
+        </h1>
+      </header>
+
+      <!-- 3-option segmented control -->
+      <div role="radiogroup" aria-label="Repeat type" class="grid grid-cols-3 bg-background rounded-sm p-xs gap-xs">
+        <button type="button" role="radio" aria-checked="false" class="px-xs py-xs rounded-sm font-small text-small text-ink-secondary hover:text-ink text-center transition-colors duration-200">
+          <span data-design-text-token="small">Doesn&#39;t repeat</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" class="px-xs py-xs rounded-sm font-small text-small text-ink-secondary hover:text-ink text-center transition-colors duration-200">
+          <span data-design-text-token="small">On set dates</span>
+        </button>
+        <button type="button" role="radio" aria-checked="true" class="px-xs py-xs rounded-sm font-small text-small bg-surface text-ink shadow-sm text-center transition-colors duration-200">
+          <span data-design-text-token="small">After I finish it</span>
+        </button>
+      </div>
+
+      <!-- Sentence-style row + plain secondary line -->
+      <div class="flex flex-col gap-sm">
+        <div class="flex items-center gap-sm flex-wrap">
+          <div class="inline-flex items-center bg-background rounded-sm p-xs gap-xs">
+            <button id="after-minus" type="button" aria-label="Decrease interval" class="w-7 h-7 rounded-sm flex items-center justify-center text-ink-secondary hover:bg-surface hover:text-ink transition-colors duration-200">
+              <i class="ph-light ph-minus text-sm" aria-hidden="true"></i>
+            </button>
+            <span id="after-val" data-design-text-token="body" class="font-body text-body text-ink w-6 text-center tabular-nums">3</span>
+            <button id="after-plus" type="button" aria-label="Increase interval" class="w-7 h-7 rounded-sm flex items-center justify-center text-ink-secondary hover:bg-surface hover:text-ink transition-colors duration-200">
+              <i class="ph-light ph-plus text-sm" aria-hidden="true"></i>
+            </button>
+          </div>
+          <select id="after-unit" aria-label="Repeat unit" class="rounded-sm border-primary-tint bg-background/60 text-ink pl-sm pr-lg py-xs font-body text-body focus:border-primary focus:ring-primary">
+            <option value="days" selected>days</option>
+            <option value="weeks">weeks</option>
+            <option value="months">months</option>
+            <option value="years">years</option>
+          </select>
+          <span data-design-text-token="body" class="font-body text-body text-ink">
+            after I finish it
+          </span>
+        </div>
+
+        <p id="after-summary" data-design-text-token="small" class="font-small text-small text-ink-secondary text-pretty">
+          Each time you finish, the next one is due 3 days later.
+        </p>
+      </div>
+
+      <!-- First one due -->
+      <div class="flex flex-col gap-sm">
+        <span data-design-text-token="small" class="font-small text-small text-ink-secondary">
+          First one due
+        </span>
+        <div role="radiogroup" aria-label="First one due" class="flex items-center gap-sm flex-wrap">
+          <button type="button" aria-checked="true" class="first-due-pill rounded-sm px-md py-xs bg-primary text-on-primary font-small text-small transition-colors duration-200">
+            <span data-design-text-token="small">Today</span>
+          </button>
+          <button type="button" aria-checked="false" id="in-n-days-pill" class="first-due-pill rounded-sm px-md py-xs bg-background text-ink font-small text-small hover:bg-primary-tint/50 transition-colors duration-200">
+            <span data-design-text-token="small">In 3 days</span>
+          </button>
+          <button type="button" aria-checked="false" class="first-due-pill rounded-sm px-md py-xs bg-background text-ink font-small text-small hover:bg-primary-tint/50 transition-colors duration-200">
+            <span data-design-text-token="small">Pick a date</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cream-tint preview strip -->
+      <div class="bg-cream-tint text-ink rounded-sm px-md py-sm flex items-center gap-sm">
+        <i class="ph-light ph-calendar-blank text-lg text-cream-text shrink-0" aria-hidden="true"></i>
+        <span data-design-text-token="small" class="font-small text-small text-ink text-pretty">
+          If you finish it today, the next one is due Wed, Dec 9.
+        </span>
+      </div>
+
+      <!-- Bottom buttons -->
+      <div class="grid grid-cols-2 gap-sm pt-xs">
+        <button type="button" class="min-h-12 inline-flex items-center justify-center rounded-sm px-md py-sm font-label text-label text-ink-secondary hover:bg-background transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label">Cancel</span>
+        </button>
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="min-h-12 inline-flex items-center justify-center bg-primary text-on-primary rounded-sm px-md py-sm font-label text-label hover:opacity-90 transition-opacity duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label">Done</span>
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      const pills = document.querySelectorAll('.first-due-pill');
+      pills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          pills.forEach((p) => {
+            p.classList.remove('bg-primary', 'text-on-primary');
+            p.classList.add('bg-background', 'text-ink');
+            p.setAttribute('aria-checked', 'false');
+          });
+          pill.classList.remove('bg-background', 'text-ink');
+          pill.classList.add('bg-primary', 'text-on-primary');
+          pill.setAttribute('aria-checked', 'true');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
