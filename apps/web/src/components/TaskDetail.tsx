@@ -44,7 +44,7 @@ import {
   type TaskRow,
   TaskStatus,
 } from '@sage/shared';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { categoryLook } from '../lib/categoryLook';
 import { blankTask } from '../lib/taskActions';
 import { useDevice } from '../lib/device';
@@ -1104,14 +1104,23 @@ export function TaskDetailHost() {
       <Box />
     );
 
+  // While the pane slides away, keep showing the task it had.
+  const lastPanel = useRef<ReactNode>(null);
+  const panelBody = isOpen ? body('panel') : lastPanel.current;
+  useEffect(() => {
+    if (isOpen) lastPanel.current = panelBody;
+  });
+
   return (
     <>
       {wide ? (
-        isOpen && (
-          <ResizablePane storageKey={PANE_WIDTH_KEY} label="Task details">
-            {body('panel')}
-          </ResizablePane>
-        )
+        <ResizablePane
+          open={isOpen}
+          storageKey={PANE_WIDTH_KEY}
+          label="Task details"
+        >
+          {panelBody}
+        </ResizablePane>
       ) : (
         <Dialog
           fullScreen
