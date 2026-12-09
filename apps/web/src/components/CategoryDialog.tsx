@@ -22,11 +22,12 @@ export interface CategoryDraft {
   icon: string;
   iconWeight: IconWeight;
   description: string | null;
+  notes: string | null;
 }
 
 /**
- * One editor for a category, new or existing: its name, description and
- * icon, all in one place.
+ * One editor for a category, new or existing: its name, description,
+ * notes and icon, all in one place.
  */
 export function CategoryDialog({
   category,
@@ -46,6 +47,7 @@ export function CategoryDialog({
   // The description saves as you leave it, which can be on the way to
   // the Save button, so the latest is kept outside the render too.
   const description = useRef<string | null>(category?.description ?? null);
+  const notes = useRef<string | null>(category?.notes ?? null);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
@@ -54,6 +56,7 @@ export function CategoryDialog({
       icon,
       iconWeight,
       description: description.current,
+      notes: notes.current,
     });
     onClose();
   };
@@ -100,7 +103,20 @@ export function CategoryDialog({
               onSave={(html) => (description.current = html)}
               placeholder="What belongs here, if it helps"
               label="Description"
-              minLines={3}
+              minLines={2}
+              simple
+            />
+          </Stack>
+          <Stack spacing={1}>
+            <Typography variant="body2" color="text.secondary">
+              Notes
+            </Typography>
+            <RichTextField
+              value={category?.notes ?? null}
+              onSave={(html) => (notes.current = html)}
+              placeholder="Anything worth keeping: lists, links, reminders"
+              label="Notes"
+              minLines={4}
             />
           </Stack>
           <Stack spacing={1}>

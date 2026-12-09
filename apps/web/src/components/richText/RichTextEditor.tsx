@@ -7,10 +7,13 @@ import { toolbarSx } from './toolbarSx';
 
 /** Only what a note needs: emphasis, lists and links. */
 const TOOLBAR = 'bold italic underline strikethrough | bullist numlist | link';
+/** A short description: emphasis only. */
+const SIMPLE_TOOLBAR = 'bold italic underline strikethrough';
 
-/** The tags the editor keeps; the server allows the same set. */
+/** The tags the editor keeps; the server allows the same sets. */
 const VALID_ELEMENTS =
   'p,br,strong/b,em/i,u,s/strike,ul,ol,li,a[href|target|rel]';
+const SIMPLE_ELEMENTS = 'p,br,strong/b,em/i,u,s/strike';
 
 export interface RichTextEditorProps {
   value: string;
@@ -19,6 +22,8 @@ export interface RichTextEditorProps {
   onBlur: () => void;
   placeholder: string;
   label: string;
+  /** Emphasis only: no lists or links. */
+  simple?: boolean;
 }
 
 /**
@@ -32,6 +37,7 @@ export default function RichTextEditor({
   onBlur,
   placeholder,
   label,
+  simple,
 }: RichTextEditorProps) {
   const theme = useTheme();
   const dark = theme.palette.mode === 'dark';
@@ -66,15 +72,15 @@ export default function RichTextEditor({
             statusbar: false,
             branding: false,
             promotion: false,
-            plugins: 'autolink link lists',
-            toolbar: TOOLBAR,
+            plugins: simple ? '' : 'autolink link lists',
+            toolbar: simple ? SIMPLE_TOOLBAR : TOOLBAR,
             toolbar_mode: 'scrolling',
             fixed_toolbar_container_target: toolbar,
             // Always shown, so nothing moves when you start writing.
             toolbar_persist: true,
             placeholder,
             iframe_aria_text: label,
-            valid_elements: VALID_ELEMENTS,
+            valid_elements: simple ? SIMPLE_ELEMENTS : VALID_ELEMENTS,
             // Pasted text keeps its words and simple formatting, not its looks.
             paste_data_images: false,
             paste_webkit_styles: 'none',

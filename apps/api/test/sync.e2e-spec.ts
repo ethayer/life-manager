@@ -146,6 +146,28 @@ describe('Sync (e2e)', () => {
     expect(res.body.tasks[0].deletedAt).not.toBeNull();
   });
 
+  it('keeps a category description to emphasis, and notes in full', async () => {
+    const id = randomUUID();
+    await push(erik, [
+      op('category', 'put', id, {
+        name: 'Garden',
+        icon: 'Plant',
+        sortOrder: 4,
+        description:
+          '<p><strong>Calm</strong> <a href="https://e.com">beds</a></p><ul><li>one</li></ul>',
+        notes: '<ul><li><a href="https://e.com">Seeds</a></li></ul>',
+      }),
+    ]);
+    const res = await pull(erik);
+    const garden = res.body.categories.find((c: { id: string }) => c.id === id);
+    expect(garden.description).toBe(
+      '<p><strong>Calm</strong> beds</p><p>one</p>',
+    );
+    expect(garden.notes).toBe(
+      '<ul><li><a href="https://e.com" target="_blank" rel="noopener noreferrer">Seeds</a></li></ul>',
+    );
+  });
+
   it('keeps the weight a category icon is drawn in', async () => {
     const id = randomUUID();
     await push(erik, [

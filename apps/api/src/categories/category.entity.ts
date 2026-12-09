@@ -16,9 +16,13 @@ export class Category extends OwnedEntity {
   @Column('simple-enum', { enum: ICON_WEIGHTS, default: IconWeight.Duotone })
   iconWeight: IconWeight;
 
-  /** Rich text, as sanitized HTML. */
+  /** Rich text, as sanitized HTML: emphasis only. */
   @Column('text', { nullable: true })
   description: string | null;
+
+  /** Longer rich text notes, as sanitized HTML: lists and links too. */
+  @Column('text', { nullable: true })
+  notes: string | null;
 
   @Column('integer', { default: 0 })
   sortOrder: number;

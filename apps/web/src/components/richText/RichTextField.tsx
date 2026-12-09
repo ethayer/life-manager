@@ -32,6 +32,7 @@ export function RichTextField({
   label,
   sx,
   minLines = 4,
+  simple,
 }: {
   /** Stored HTML (older notes may be plain text), or null. */
   value: string | null;
@@ -42,6 +43,8 @@ export function RichTextField({
   sx?: SxProps<Theme>;
   /** Room for this many lines before it grows. */
   minLines?: number;
+  /** Emphasis only (bold, italic, underline, strikethrough), no lists or links. */
+  simple?: boolean;
 }) {
   const stored = asRichText(value);
   const [draft, setDraft] = useState(stored);
@@ -121,6 +124,7 @@ export function RichTextField({
           onBlur={save}
           placeholder={placeholder}
           label={label}
+          simple={simple}
         />
       </Suspense>
     </Box>

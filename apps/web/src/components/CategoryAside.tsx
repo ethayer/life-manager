@@ -93,6 +93,7 @@ export function CategoryAside() {
         }
         placeholder="Add a description"
         label={`${category.name} description`}
+        simple
         sx={{
           typography: 'body2',
           color: 'text.secondary',

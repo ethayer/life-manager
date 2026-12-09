@@ -10,6 +10,7 @@ import { CheckboxShape1796790000000 } from './1796790000000-CheckboxShape.js';
 import { CheckboxSlider1796800000000 } from './1796800000000-CheckboxSlider.js';
 import { ClosedCategories1796810000000 } from './1796810000000-ClosedCategories.js';
 import { CategoryIconWeight1796820000000 } from './1796820000000-CategoryIconWeight.js';
+import { CategoryNotes1796830000000 } from './1796830000000-CategoryNotes.js';
 import { SyncChanges1796607812659 } from './1796607812659-SyncChanges.js';
 
 /**
@@ -30,4 +31,5 @@ export const migrations: Function[] = [
   CheckboxSlider1796800000000,
   ClosedCategories1796810000000,
   CategoryIconWeight1796820000000,
+  CategoryNotes1796830000000,
 ];

@@ -27,6 +27,17 @@ describe('cleanRichText', () => {
     );
   });
 
+  it('keeps only emphasis in a description', () => {
+    expect(
+      cleanRichText(
+        '<p><strong>B</strong> <em>i</em> <u>u</u> <s>s</s> <a href="https://e.com">link</a></p><ul><li>one</li><li>two</li></ul>',
+        'simple',
+      ),
+    ).toBe(
+      '<p><strong>B</strong> <em>i</em> <u>u</u> <s>s</s> link</p><p>one</p><p>two</p>',
+    );
+  });
+
   it('turns an emptied editor into null', () => {
     expect(cleanRichText('<p></p>')).toBeNull();
     expect(cleanRichText('<p>&nbsp;</p><p><br></p>')).toBeNull();

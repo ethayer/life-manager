@@ -26,7 +26,7 @@ import { Completion } from '../tasks/entities/completion.entity.js';
 import { SubTask } from '../tasks/entities/sub-task.entity.js';
 import { Task } from '../tasks/entities/task.entity.js';
 import { Change } from './change.entity.js';
-import { cleanRichText } from './rich-text.js';
+import { cleanRichText, type RichTextKind } from './rich-text.js';
 import { categoryRow, completionRow, subTaskRow, taskRow } from './rows.js';
 
 /** Completions older than this stay on the server only. */
@@ -42,10 +42,18 @@ const DATE_FIELDS = ['holdUntil', 'completedAt', 'deletedAt'] as const;
 function withCleanText<T extends Record<string, unknown>>(
   data: T,
   field: 'notes' | 'description',
+  kind: RichTextKind = 'full',
 ): T {
   if (!(field in data)) return data;
-  return { ...data, [field]: cleanRichText(data[field] as string | null) };
+  return {
+    ...data,
+    [field]: cleanRichText(data[field] as string | null, kind),
+  };
 }
+
+/** A category's description takes emphasis only; its notes, everything. */
+const withCleanCategoryText = <T extends Record<string, unknown>>(data: T) =>
+  withCleanText(withCleanText(data, 'description', 'simple'), 'notes');
 
 function withDates<T extends Record<string, unknown>>(data: T): T {
   const out: Record<string, unknown> = { ...data };
@@ -179,9 +187,8 @@ export class SyncService {
       return;
     }
     if (op.kind === 'put') {
-      const data = withCleanText(
+      const data = withCleanCategoryText(
         this.parse(categoryPutSchema, { ...op.data, id: op.id }),
-        'description',
       );
       if (existing) {
         await repo.save(repo.merge(existing, data));
@@ -203,7 +210,7 @@ export class SyncService {
     await repo.save(
       repo.merge(
         existing,
-        withCleanText(this.parse(categoryPatchSchema, op.data), 'description'),
+        withCleanCategoryText(this.parse(categoryPatchSchema, op.data)),
       ),
     );
   }

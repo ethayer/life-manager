@@ -18,6 +18,7 @@ export const categoryRow = (c: Category): CategoryRow => ({
   icon: c.icon,
   iconWeight: c.iconWeight ?? 'duotone',
   description: c.description ?? null,
+  notes: c.notes ?? null,
   sortOrder: c.sortOrder,
   version: c.version,
   deletedAt: iso(c.deletedAt),

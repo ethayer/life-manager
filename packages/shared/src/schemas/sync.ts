@@ -23,8 +23,10 @@ export const categoryRowSchema = z.object({
   name: z.string(),
   icon: z.string(),
   iconWeight: z.enum(ICON_WEIGHTS),
-  /** Rich text (sanitized HTML), or null. */
+  /** Rich text (sanitized HTML): emphasis only. Or null. */
   description: z.string().nullable(),
+  /** Rich text (sanitized HTML), or null. */
+  notes: z.string().nullable(),
   sortOrder: z.number().int(),
   version: z.number().int(),
   deletedAt: instant.nullable(),
@@ -39,6 +41,8 @@ const categoryFields = {
   iconWeight: z.enum(ICON_WEIGHTS).optional(),
   /** Rich text (HTML); the server sanitizes it. Optional for older apps. */
   description: z.string().max(20_000).nullable().optional(),
+  /** Rich text (HTML); the server sanitizes it. Optional for older apps. */
+  notes: z.string().max(20_000).nullable().optional(),
   sortOrder: z.number().int(),
 };
 export const categoryPutSchema = z.object({

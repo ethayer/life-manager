@@ -91,6 +91,17 @@ export function CategoryScreen() {
           placeholder="Add a description"
           label={`${category.name} description`}
           sx={{ typography: 'body1', color: 'text.secondary' }}
+          minLines={2}
+          simple
+        />
+        <RichTextField
+          key={`${category.id}-notes`}
+          value={category.notes ?? null}
+          onSave={(notes) => actions.updateCategory(category.id, { notes })}
+          placeholder="Add notes"
+          label={`${category.name} notes`}
+          sx={{ typography: 'body2' }}
+          minLines={3}
         />
       </Stack>
 

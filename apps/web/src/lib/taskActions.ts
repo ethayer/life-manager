@@ -245,6 +245,7 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
         icon: string;
         iconWeight: IconWeight;
         description: string | null;
+        notes: string | null;
       },
       sortOrder: number,
     ) {
@@ -267,6 +268,7 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
         icon?: string;
         iconWeight?: IconWeight;
         description?: string | null;
+        notes?: string | null;
       },
     ) {
       return engine.write([{ entity: 'category', kind: 'patch', id, data }]);
