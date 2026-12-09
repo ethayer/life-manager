@@ -700,7 +700,7 @@ function TaskForm({
           onChange={(v) =>
             v
               ? void actions.complete(task)
-              : update({ status: TaskStatus.Open, completedAt: null })
+              : void actions.uncheck(task)
           }
         />
       </Box>

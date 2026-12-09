@@ -3,6 +3,8 @@ import {
   holdUntil,
   holdUntilDate,
   type HoldChoice,
+  isQuickUndo,
+  QUICK_UNDO_MINUTES,
   isRepeating,
   nextDueDate,
   Priority,
@@ -13,10 +15,21 @@ import {
   type TaskPatch,
   type TaskRow,
   TaskStatus,
+  taskBefore,
+  type TaskBefore,
+  undoTaskPatch,
 } from '@sage/shared';
 import type { SyncEngine } from './sync';
 
 const uuid = () => crypto.randomUUID();
+
+/**
+ * How each task looked just before a check-off made on this device, so a
+ * quick undo can put back its hold and ticked steps too. Kept only for
+ * the quick-undo window.
+ */
+const recentlyDone = new Map<string, TaskBefore>();
+const QUICK_UNDO_MS = QUICK_UNDO_MINUTES * 60_000;
 
 /** Everything you can do to a task. Each writes on the device first. */
 /** A task with nothing filled in yet, for the New task form. */
@@ -47,7 +60,7 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
     engine.write([{ entity: 'task', kind: 'patch', id, data }]);
   const today = () => dateInZone(timeZone);
 
-  return {
+  const actions = {
     today,
 
     /** Saves a task made in the form, with its steps, in one go. */
@@ -83,18 +96,29 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
      */
     async complete(task: TaskRow) {
       const now = new Date().toISOString();
+      const id = uuid();
       const completion = {
         entity: 'completion' as const,
         kind: 'put' as const,
-        id: uuid(),
+        id,
         data: { taskId: task.id, completedAt: now, dueDateWas: task.dueDate },
       };
+      const subTasks = await engine.db.subTasks
+        .where('taskId')
+        .equals(task.id)
+        .toArray();
+      const doneSteps = subTasks.filter((s) => s.done);
+      recentlyDone.set(
+        id,
+        taskBefore(
+          task,
+          doneSteps.map((s) => s.id),
+        ),
+      );
+      setTimeout(() => recentlyDone.delete(id), QUICK_UNDO_MS);
+
       const next = isRepeating(task) ? nextDueDate(task, today()) : null;
       if (next) {
-        const subTasks = await engine.db.subTasks
-          .where('taskId')
-          .equals(task.id)
-          .toArray();
         await engine.write([
           completion,
           {
@@ -103,14 +127,12 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
             id: task.id,
             data: { dueDate: next, status: TaskStatus.Open, holdUntil: null },
           },
-          ...subTasks
-            .filter((s) => s.done)
-            .map((s) => ({
-              entity: 'subTask' as const,
-              kind: 'patch' as const,
-              id: s.id,
-              data: { done: false },
-            })),
+          ...doneSteps.map((s) => ({
+            entity: 'subTask' as const,
+            kind: 'patch' as const,
+            id: s.id,
+            data: { done: false },
+          })),
         ]);
       } else {
         await engine.write([
@@ -129,21 +151,49 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
       }
     },
 
-    /** Undo a check-off: it goes back to the date it had. */
-    undo(completion: CompletionRow) {
+    /**
+     * Take back a check-off: its record goes and the task returns to the
+     * date it had. Within the quick-undo window, on the device that
+     * checked it, its hold and ticked steps come back too.
+     */
+    async undo(completion: CompletionRow) {
+      const before = isQuickUndo(completion)
+        ? recentlyDone.get(completion.id)
+        : undefined;
+      recentlyDone.delete(completion.id);
+      const steps = before?.doneStepIds.length
+        ? (await engine.db.subTasks.bulkGet(before.doneStepIds)).filter(
+            (s) => s && s.taskId === completion.taskId && !s.done,
+          )
+        : [];
       return engine.write([
         { entity: 'completion', kind: 'delete', id: completion.id },
         {
           entity: 'task',
           kind: 'patch',
           id: completion.taskId,
-          data: {
-            status: TaskStatus.Open,
-            completedAt: null,
-            dueDate: completion.dueDateWas,
-          },
+          data: undoTaskPatch(completion, before),
         },
+        ...steps.map((s) => ({
+          entity: 'subTask' as const,
+          kind: 'patch' as const,
+          id: s!.id,
+          data: { done: true },
+        })),
       ]);
+    },
+
+    /**
+     * Untick a finished task. Straight after checking it off that was a
+     * slip, so the check-off is undone and leaves no record. Later, the
+     * task simply opens again and its completion stays in the history.
+     */
+    async uncheck(task: TaskRow) {
+      const latest = (
+        await engine.db.completions.where('taskId').equals(task.id).toArray()
+      ).sort((a, b) => b.completedAt.localeCompare(a.completedAt))[0];
+      if (latest && isQuickUndo(latest)) return actions.undo(latest);
+      return patch(task.id, { status: TaskStatus.Open, completedAt: null });
     },
 
     /** Set aside until a time, or with no end date. The schedule stays. */
@@ -227,6 +277,7 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
       return engine.write([{ entity: 'category', kind: 'delete', id }]);
     },
   };
+  return actions;
 }
 
 export type TaskActions = ReturnType<typeof taskActions>;
