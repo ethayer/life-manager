@@ -179,48 +179,36 @@ export function TodayLists() {
     () => todayView(tasks ?? [], today, now),
     [tasks, today, now],
   );
-  // Every grouping follows My day order inside its groups.
+  // Overdue tasks sit in the day with everything else, in your own order;
+  // every grouping follows that order inside its groups.
   const myDay = useMemo(
-    () => orderMyDay(view.today, placements ?? [], today),
-    [view.today, placements, today],
+    () =>
+      orderMyDay(
+        [...view.stillWaiting, ...view.today],
+        placements ?? [],
+        today,
+      ),
+    [view.stillWaiting, view.today, placements, today],
   );
   const finished = (completions ?? []).filter((c) => byId.has(c.taskId));
-  // The bar is about today only: Still waiting tasks don't count, so a
-  // check-off of something overdue isn't counted as done either.
-  const doneToday = finished.filter(
-    (c) => !c.dueDateWas || c.dueDateWas >= today,
-  ).length;
-  const highLeft = view.today.filter((t) => t.priority === Priority.High).length;
-  const restLeft = view.today.length - highLeft;
+  const highLeft = myDay.filter((t) => t.priority === Priority.High).length;
+  const restLeft = myDay.length - highLeft;
 
   if (!tasks || !categoryRows || !placements) return null;
 
   return (
     <Stack spacing={4}>
-      {doneToday + view.today.length > 0 && (
-        <DayProgress done={doneToday} high={highLeft} rest={restLeft} />
-      )}
-
-      {view.stillWaiting.length > 0 && (
-        <Stack spacing={1.5}>
-          <GroupHeading
-            title="Still waiting"
-            count={view.stillWaiting.length}
-            hint="No rush. Finish it, move it to tomorrow, or set it aside."
-          />
-          <TaskGroup
-            tasks={view.stillWaiting}
-            categories={categories}
-            today={today}
-            showDate
-            quickActions
-          />
-        </Stack>
+      {finished.length + myDay.length > 0 && (
+        <DayProgress
+          done={finished.length}
+          high={highLeft}
+          rest={restLeft}
+        />
       )}
 
       <Stack spacing={2}>
         <TodayGroupingSwitch value={grouping} onChange={setGrouping} />
-        {view.today.length > 0 ? (
+        {myDay.length > 0 ? (
           <>
             {grouping === TodayGrouping.MyDay ? (
               <MyDayList tasks={myDay} categories={categories} today={today} />
@@ -247,11 +235,7 @@ export function TodayLists() {
               sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}
             >
               <SparkleIcon size={24} weight="duotone" />
-              <Typography>
-                {view.stillWaiting.length
-                  ? 'Nothing else planned for today.'
-                  : 'That’s everything for today. Well done.'}
-              </Typography>
+              <Typography>That’s everything for today. Well done.</Typography>
             </CardContent>
           </Card>
         ) : (
