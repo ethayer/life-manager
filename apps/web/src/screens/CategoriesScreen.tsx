@@ -1,10 +1,18 @@
 import {
+  type CollisionDetection,
   closestCenter,
   DndContext,
   type DragEndEvent,
+  type DragOverEvent,
+  DragOverlay,
+  type DragStartEvent,
   KeyboardSensor,
-  PointerSensor,
+  MeasuringStrategy,
+  MouseSensor,
+  pointerWithin,
+  rectIntersection,
   TouchSensor,
+  type UniqueIdentifier,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
@@ -20,6 +28,8 @@ import {
   Box,
   ButtonBase,
   Card,
+  Collapse,
+  Divider,
   IconButton,
   ListItemIcon,
   Menu,
@@ -38,17 +48,31 @@ import {
   PlusIcon,
   ShapesIcon,
 } from '@phosphor-icons/react';
-import type { CategoryRow } from '@sage/shared';
-import { type ReactNode, useMemo, useState } from 'react';
+import {
+  type CategoryRow,
+  isActive,
+  isHeld,
+  type TaskRow as Task,
+} from '@sage/shared';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CategoryDialog,
   type CategoryDialogMode,
 } from '../components/CategoryDialog';
 import { CategoryIcon } from '../components/CategoryIcon';
+import { TaskRow } from '../components/TaskRow';
 import { categoryLook } from '../lib/categoryLook';
 import { useCategorySummaries } from '../lib/categorySummary';
-import { useCategories, useTaskActions } from '../lib/useTaskData';
+import { useNow } from '../lib/device';
+import { useQuickAdd } from '../lib/quickAdd';
+import {
+  useCategories,
+  useOpenTask,
+  useStepCounts,
+  useTaskActions,
+  useTasks,
+} from '../lib/useTaskData';
 import { sage } from '../theme/tokens';
 
 export function IconCircle({
@@ -105,24 +129,138 @@ function RowText({ name, summary }: { name: string; summary: string }) {
 const TRAILING_WIDTH = 72;
 const trailingButtonSx = { width: 32, height: 32, p: 0 } as const;
 
+/** Which categories are open, kept on this device between visits. */
+const OPEN_KEY = 'sage.categories.open';
+function useOpenCategories() {
+  const [open, setOpen] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]'));
+    } catch {
+      return new Set();
+    }
+  });
+  useEffect(() => {
+    localStorage.setItem(OPEN_KEY, JSON.stringify([...open]));
+  }, [open]);
+  const toggle = (id: string, to?: boolean) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (to ?? !next.has(id)) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  return { open, toggle };
+}
+
+/** Open tasks in the order they were put in. */
+const byOwnOrder = (a: Task, b: Task) =>
+  a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt);
+
+type DragData = { type: 'category' } | { type: 'task'; categoryId: string };
+
+const dataOf = (d: unknown) => d as DragData | undefined;
+
 /**
- * One category row, the same in both modes so nothing moves when Edit is
- * turned on: it opens the category normally, and while editing swaps the
- * caret for its options and a handle to drag it into place.
+ * Tasks land on the task under the finger, or on a category when it's
+ * closed or empty. Categories only ever trade places with each other.
  */
-function CategoryListRow({
+const collide: CollisionDetection = (args) => {
+  const kind = dataOf(args.active.data.current)?.type;
+  const tiles = args.droppableContainers.filter(
+    (c) => dataOf(c.data.current)?.type === 'category',
+  );
+  if (kind === 'category')
+    return closestCenter({ ...args, droppableContainers: tiles });
+  const hit =
+    pointerWithin({ ...args, droppableContainers: tiles })[0] ??
+    rectIntersection({ ...args, droppableContainers: tiles })[0];
+  if (!hit) return [];
+  const inside = args.droppableContainers.filter((c) => {
+    const d = dataOf(c.data.current);
+    return d?.type === 'task' && d.categoryId === hit.id;
+  });
+  if (inside.length) {
+    const near = closestCenter({ ...args, droppableContainers: inside });
+    if (near.length) return near;
+  }
+  return [hit];
+};
+
+/** A task in an open category: press and hold (or drag with a mouse) to move it. */
+function SortableTask({
+  task,
+  categoryId,
+  today,
+  steps,
+  onToggle,
+  onOpen,
+}: {
+  task: Task;
+  categoryId: string;
+  today: string;
+  steps?: { done: number; total: number };
+  onToggle: () => void;
+  onOpen: () => void;
+}) {
+  const { listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({
+      id: task.id,
+      data: { type: 'task', categoryId } satisfies DragData,
+    });
+  // The keyboard sensor stays with the category handles, so Enter and
+  // Space still open and tick tasks.
+  const { onKeyDown: _k, ...pointerListeners } = listeners ?? {};
+  return (
+    <Box
+      ref={setNodeRef}
+      {...pointerListeners}
+      sx={{
+        opacity: isDragging ? 0.35 : 1,
+        WebkitTouchCallout: 'none',
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+      }}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+    >
+      <TaskRow
+        task={task}
+        category={undefined}
+        today={today}
+        steps={steps}
+        showDate
+        showCategory={false}
+        onToggle={onToggle}
+        onOpen={onOpen}
+      />
+    </Box>
+  );
+}
+
+/**
+ * One category: its row, and under it, when open, its tasks. The row is
+ * the same in both modes so nothing moves when Edit is turned on; editing
+ * closes every category and swaps the caret for options and a handle.
+ */
+function CategoryTile({
   category,
   summary,
   editing,
+  expanded,
   selected,
-  onOpen,
+  dropTarget,
+  children,
+  onToggle,
   onMore,
 }: {
   category: CategoryRow;
   summary: string;
   editing: boolean;
+  expanded: boolean;
   selected: boolean;
-  onOpen: () => void;
+  /** A task is being dragged over this closed category. */
+  dropTarget: boolean;
+  children: ReactNode;
+  onToggle: () => void;
   onMore: (anchor: HTMLElement) => void;
 }) {
   const {
@@ -133,100 +271,165 @@ function CategoryListRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: category.id, disabled: !editing });
+  } = useSortable({
+    id: category.id,
+    data: { type: 'category' } satisfies DragData,
+    // Always a place to drop tasks; only draggable while editing.
+    disabled: { draggable: !editing, droppable: false },
+  });
+  const contentId = `category-${category.id}-tasks`;
   return (
     <Box
       ref={setNodeRef}
       sx={{
-        ...rowSx,
         position: 'relative',
-        bgcolor: isDragging
-          ? 'background.paper'
-          : selected
-            ? 'rgba(231, 239, 226, 0.6)'
-            : 'transparent',
+        bgcolor: isDragging ? 'background.paper' : undefined,
         zIndex: isDragging ? 1 : 'auto',
         boxShadow: isDragging ? '0 8px 24px rgba(31, 42, 31, 0.12)' : 'none',
-        ...(!editing && {
-          cursor: 'pointer',
-          '&:hover': { bgcolor: 'rgba(231, 239, 226, 0.4)' },
-          '&:hover .caret': { color: 'text.secondary' },
-        }),
       }}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
-      <ButtonBase
-        onClick={onOpen}
-        disabled={editing}
-        aria-current={selected ? 'true' : undefined}
+      <Box
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'flex-start',
-          gap: 2,
-          flex: 1,
-          minWidth: 0,
-          textAlign: 'left',
-          // The whole row is the target; the trailing buttons sit above it.
-          '&::after': editing
-            ? undefined
-            : { content: '""', position: 'absolute', inset: 0 },
-        }}
-      >
-        <IconCircle icon={category.icon} />
-        <RowText name={category.name} summary={summary} />
-      </ButtonBase>
-      <Stack
-        direction="row"
-        spacing={0.5}
-        sx={{
-          width: TRAILING_WIDTH,
-          height: 32,
-          flexShrink: 0,
-          alignItems: 'center',
-          justifyContent: 'flex-end',
+          ...rowSx,
           position: 'relative',
+          transition: 'background-color 200ms',
+          bgcolor: dropTarget
+            ? 'rgba(231, 239, 226, 0.9)'
+            : selected
+              ? 'rgba(231, 239, 226, 0.6)'
+              : 'transparent',
+          ...(!editing && {
+            cursor: 'pointer',
+            '@media (hover: hover)': {
+              '&:hover': { bgcolor: 'rgba(231, 239, 226, 0.4)' },
+              '&:hover .caret': { color: 'text.secondary' },
+            },
+          }),
         }}
       >
-        {editing ? (
-          <>
-            <IconButton
-              aria-label={`More options for ${category.name}`}
-              onClick={(e) => onMore(e.currentTarget)}
-              sx={{ ...trailingButtonSx, color: 'text.secondary' }}
-            >
-              <DotsThreeIcon size={20} weight="bold" />
-            </IconButton>
-            <IconButton
-              ref={setActivatorNodeRef}
-              aria-label={`Reorder ${category.name}`}
-              {...attributes}
-              {...listeners}
+        <ButtonBase
+          onClick={onToggle}
+          disabled={editing}
+          aria-expanded={editing ? undefined : expanded}
+          aria-controls={editing ? undefined : contentId}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-start',
+            gap: 2,
+            flex: 1,
+            minWidth: 0,
+            textAlign: 'left',
+            // The whole row is the target; the trailing buttons sit above it.
+            '&::after': editing
+              ? undefined
+              : { content: '""', position: 'absolute', inset: 0 },
+          }}
+        >
+          <IconCircle icon={category.icon} />
+          <RowText name={category.name} summary={summary} />
+        </ButtonBase>
+        <Stack
+          direction="row"
+          spacing={0.5}
+          sx={{
+            width: TRAILING_WIDTH,
+            height: 32,
+            flexShrink: 0,
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            position: 'relative',
+          }}
+        >
+          {editing ? (
+            <>
+              <IconButton
+                aria-label={`More options for ${category.name}`}
+                onClick={(e) => onMore(e.currentTarget)}
+                sx={{ ...trailingButtonSx, color: 'text.secondary' }}
+              >
+                <DotsThreeIcon size={20} weight="bold" />
+              </IconButton>
+              <IconButton
+                ref={setActivatorNodeRef}
+                aria-label={`Reorder ${category.name}`}
+                {...attributes}
+                {...listeners}
+                sx={{
+                  ...trailingButtonSx,
+                  color: 'rgba(91, 102, 91, 0.5)',
+                  cursor: isDragging ? 'grabbing' : 'grab',
+                  touchAction: 'none',
+                }}
+              >
+                <DotsSixVerticalIcon size={20} weight="light" />
+              </IconButton>
+            </>
+          ) : (
+            <Box
+              className="caret"
               sx={{
                 ...trailingButtonSx,
                 color: 'rgba(91, 102, 91, 0.5)',
-                cursor: isDragging ? 'grabbing' : 'grab',
-                touchAction: 'none',
+                display: 'grid',
+                placeItems: 'center',
+                transition: 'transform 200ms',
+                transform: expanded ? 'rotate(90deg)' : 'none',
               }}
             >
-              <DotsSixVerticalIcon size={20} weight="light" />
-            </IconButton>
-          </>
-        ) : (
-          <Box
-            className="caret"
-            sx={{
-              ...trailingButtonSx,
-              color: 'rgba(91, 102, 91, 0.5)',
-              display: 'grid',
-              placeItems: 'center',
-            }}
-          >
-            <CaretRightIcon size={18} weight="light" />
-          </Box>
-        )}
-      </Stack>
+              <CaretRightIcon size={18} weight="light" />
+            </Box>
+          )}
+        </Stack>
+      </Box>
+      <Collapse in={expanded && !editing} unmountOnExit>
+        <Box id={contentId} role="region" aria-label={`${category.name} tasks`}>
+          {children}
+        </Box>
+      </Collapse>
     </Box>
+  );
+}
+
+/** Under an open category's tasks: add one, or see the whole category. */
+function TileFooter({
+  name,
+  held,
+  onAdd,
+  onSeeAll,
+}: {
+  name: string;
+  held: number;
+  onAdd: () => void;
+  onSeeAll: () => void;
+}) {
+  const linkSx = {
+    typography: 'body2',
+    color: sage.primaryText,
+    px: 1,
+    py: 0.75,
+    borderRadius: 1,
+    '@media (hover: hover)': { '&:hover': { bgcolor: 'action.hover' } },
+  } as const;
+  return (
+    <Stack
+      direction="row"
+      sx={{
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        px: 1.5,
+        py: 0.5,
+      }}
+    >
+      <ButtonBase onClick={onAdd} sx={{ ...linkSx, gap: 0.75 }}>
+        <PlusIcon size={16} />
+        Add a task
+      </ButtonBase>
+      <ButtonBase onClick={onSeeAll} sx={linkSx} aria-label={`Open ${name}`}>
+        {held > 0 ? `${held} on hold · See all` : 'See all'}
+      </ButtonBase>
+    </Stack>
   );
 }
 
@@ -245,10 +448,12 @@ function ListCard({ children }: { children: ReactNode }) {
 }
 
 /**
- * All categories in one list, with what's open and what's next. Edit
- * shows drag handles to reorder, and each row's options: Rename, Change
- * icon, Archive. On a wide screen the chosen category's tasks open in the
- * panel on the right; elsewhere it opens its own page.
+ * All categories in one list, each opening in place to show its tasks.
+ * Tasks drag to a new place, or onto another category to move there.
+ * Edit closes them all and shows drag handles to reorder the categories,
+ * and each one's options: Rename, Change icon, Archive. "See all" opens
+ * the whole category (with On Hold): in the panel on the right on a wide
+ * screen, elsewhere on its own page.
  */
 export function CategoriesScreen() {
   const theme = useTheme();
@@ -257,10 +462,24 @@ export function CategoriesScreen() {
   const [params, setParams] = useSearchParams();
   const selected = params.get('category');
   const categories = useCategories();
+  const tasks = useTasks();
+  const now = useNow();
   const summaries = useCategorySummaries(categories);
+  const steps = useStepCounts();
   const actions = useTaskActions();
+  const today = actions.today();
+  const quickAdd = useQuickAdd();
+  const { open: openTask } = useOpenTask();
+  const expandedSet = useOpenCategories();
   const [editing, setEditing] = useState(false);
   const [order, setOrder] = useState<string[] | null>(null);
+  /** Each category's task ids while a task is dragged or being saved. */
+  const [moving, setMoving] = useState<Record<string, string[]> | null>(null);
+  const [dragging, setDragging] = useState<
+    { type: 'task'; id: string } | { type: 'category'; id: string } | null
+  >(null);
+  const [overClosed, setOverClosed] = useState<string | null>(null);
+  const justDragged = useRef(false);
   const [menu, setMenu] = useState<{
     category: CategoryRow;
     anchor: HTMLElement;
@@ -271,9 +490,10 @@ export function CategoriesScreen() {
   } | null>(null);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    // Press and hold, so a swipe still scrolls the page.
     useSensor(TouchSensor, {
-      activationConstraint: { delay: 120, tolerance: 6 },
+      activationConstraint: { delay: 220, tolerance: 8 },
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
@@ -288,23 +508,160 @@ export function CategoriesScreen() {
     return order.map((id) => byId.get(id)).filter((c): c is CategoryRow => !!c);
   }, [categories, order]);
 
-  if (!categories) return null;
+  const taskById = useMemo(
+    () => new Map((tasks ?? []).map((t) => [t.id, t])),
+    [tasks],
+  );
 
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return;
-    const ids = list.map((c) => c.id);
-    const next = arrayMove(
-      ids,
-      ids.indexOf(String(active.id)),
-      ids.indexOf(String(over.id)),
-    );
-    setOrder(next);
-    void actions
-      .reorderCategories(next, new Map(categories.map((c, i) => [c.id, i])))
-      .then(() => setOrder(null));
+  /** Each category's open tasks, in their own order, and how many are held. */
+  const byCategory = useMemo(() => {
+    const open = new Map<string, Task[]>();
+    const held = new Map<string, number>();
+    for (const t of tasks ?? []) {
+      if (isActive(t, now)) {
+        const l = open.get(t.categoryId) ?? [];
+        l.push(t);
+        open.set(t.categoryId, l);
+      } else if (!t.deletedAt && isHeld(t, now))
+        held.set(t.categoryId, (held.get(t.categoryId) ?? 0) + 1);
+    }
+    const ids = new Map<string, string[]>();
+    for (const [id, l] of open)
+      ids.set(
+        id,
+        l.sort(byOwnOrder).map((t) => t.id),
+      );
+    return { ids, held };
+  }, [tasks, now]);
+
+  const idsIn = (categoryId: string) =>
+    moving?.[categoryId] ?? byCategory.ids.get(categoryId) ?? [];
+
+  const isOpen = (id: string) => !editing && expandedSet.open.has(id);
+
+  // Holding a task over a closed category opens it, to drop in place.
+  useEffect(() => {
+    if (!overClosed) return;
+    const t = setTimeout(() => expandedSet.toggle(overClosed, true), 650);
+    return () => clearTimeout(t);
+  }, [overClosed]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!categories || !tasks) return null;
+
+  /** The category whose list holds this task right now. */
+  const containerOf = (taskId: string, state: Record<string, string[]>) =>
+    Object.keys(state).find((k) => state[k].includes(taskId));
+
+  const snapshot = () =>
+    Object.fromEntries(categories.map((c) => [c.id, [...idsIn(c.id)]]));
+
+  const onDragStart = ({ active }: DragStartEvent) => {
+    justDragged.current = true;
+    const kind = dataOf(active.data.current)?.type;
+    if (kind === 'task') {
+      setDragging({ type: 'task', id: String(active.id) });
+      setMoving(snapshot());
+    } else setDragging({ type: 'category', id: String(active.id) });
   };
 
-  const open = (c: CategoryRow) => {
+  const overCategory = (over: { id: UniqueIdentifier; data: unknown }) => {
+    const d = dataOf((over.data as { current?: unknown }).current);
+    return d?.type === 'task' ? d.categoryId : String(over.id);
+  };
+
+  const onDragOver = ({ active, over }: DragOverEvent) => {
+    const kind = dataOf(active.data.current)?.type;
+    if (kind !== 'task' || !over || !moving) return;
+    const target = overCategory(over);
+    if (!isOpen(target)) {
+      setOverClosed(target);
+      return;
+    }
+    setOverClosed(null);
+    const from = containerOf(String(active.id), moving);
+    if (!from || from === target) return;
+    setMoving((prev) => {
+      if (!prev) return prev;
+      const source = prev[from].filter((id) => id !== active.id);
+      const dest = [...prev[target]];
+      const at = dest.indexOf(String(over.id));
+      dest.splice(at < 0 ? dest.length : at, 0, String(active.id));
+      return { ...prev, [from]: source, [target]: dest };
+    });
+  };
+
+  const endDrag = () => {
+    setDragging(null);
+    setOverClosed(null);
+    // Let the click that ends a mouse drag pass without opening anything.
+    setTimeout(() => (justDragged.current = false), 0);
+  };
+
+  const onDragCancel = () => {
+    setMoving(null);
+    endDrag();
+  };
+
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    const kind = dataOf(active.data.current)?.type;
+    endDrag();
+    if (kind === 'category') {
+      if (!over || active.id === over.id) return;
+      const ids = list.map((c) => c.id);
+      const next = arrayMove(
+        ids,
+        ids.indexOf(String(active.id)),
+        ids.indexOf(String(over.id)),
+      );
+      setOrder(next);
+      void actions
+        .reorderCategories(next, new Map(categories.map((c, i) => [c.id, i])))
+        .then(() => setOrder(null));
+      return;
+    }
+    if (!moving) return;
+    const id = String(active.id);
+    if (!over) return setMoving(null);
+    let target = overCategory(over);
+    let ids: string[];
+    if (!isOpen(target)) {
+      // Dropped on a closed category: to the end of its list.
+      ids = [...(byCategory.ids.get(target) ?? []).filter((t) => t !== id), id];
+    } else if (containerOf(id, moving) !== target) {
+      // It opened under the finger and nothing moved yet: in it goes.
+      const dest = moving[target].filter((t) => t !== id);
+      const at = dest.indexOf(String(over.id));
+      dest.splice(at < 0 ? dest.length : at, 0, id);
+      ids = dest;
+    } else {
+      ids = moving[target];
+      const from = ids.indexOf(id);
+      const to = ids.indexOf(String(over.id));
+      if (to >= 0 && from !== to) ids = arrayMove(ids, from, to);
+    }
+    const settled = Object.fromEntries(
+      Object.entries(moving).map(([k, v]) => [
+        k,
+        k === target ? ids : v.filter((t) => t !== id),
+      ]),
+    );
+    setMoving(settled);
+    const current = new Map(
+      ids.map((t) => {
+        const row = taskById.get(t);
+        return [
+          t,
+          {
+            categoryId: row?.categoryId ?? '',
+            sortOrder: row?.sortOrder ?? -1,
+          },
+        ];
+      }),
+    );
+    void actions.moveTasks(target, ids, current).finally(() => setMoving(null));
+  };
+
+  const seeAll = (c: CategoryRow) => {
     if (desktop) {
       setParams((prev) => {
         const p = new URLSearchParams(prev);
@@ -316,6 +673,9 @@ export function CategoriesScreen() {
 
   const summaryText = (id: string) =>
     summaries.byCategory.get(id) ?? 'Nothing open';
+
+  const activeTask =
+    dragging?.type === 'task' ? taskById.get(dragging.id) : undefined;
 
   return (
     <Stack spacing={3}>
@@ -371,30 +731,112 @@ export function CategoriesScreen() {
         component="section"
         aria-label={editing ? 'Edit categories' : 'Your categories'}
         spacing={1}
+        onClickCapture={(e) => {
+          if (!justDragged.current) return;
+          e.stopPropagation();
+          e.preventDefault();
+        }}
       >
         {list.length > 0 && (
           <ListCard>
             <DndContext
               sensors={sensors}
-              collisionDetection={closestCenter}
+              collisionDetection={collide}
+              // Tiles grow and shrink as tasks move between them.
+              measuring={{
+                droppable: { strategy: MeasuringStrategy.Always },
+              }}
+              onDragStart={onDragStart}
+              onDragOver={onDragOver}
               onDragEnd={onDragEnd}
+              onDragCancel={onDragCancel}
             >
               <SortableContext
                 items={list.map((c) => c.id)}
                 strategy={verticalListSortingStrategy}
               >
-                {list.map((c) => (
-                  <CategoryListRow
-                    key={c.id}
-                    category={c}
-                    summary={summaryText(c.id)}
-                    editing={editing}
-                    selected={desktop && !editing && selected === c.id}
-                    onOpen={() => open(c)}
-                    onMore={(anchor) => setMenu({ category: c, anchor })}
-                  />
-                ))}
+                {list.map((c) => {
+                  const ids = idsIn(c.id);
+                  return (
+                    <CategoryTile
+                      key={c.id}
+                      category={c}
+                      summary={summaryText(c.id)}
+                      editing={editing}
+                      expanded={isOpen(c.id)}
+                      selected={desktop && !editing && selected === c.id}
+                      dropTarget={overClosed === c.id}
+                      onToggle={() => expandedSet.toggle(c.id)}
+                      onMore={(anchor) => setMenu({ category: c, anchor })}
+                    >
+                      <Box
+                        sx={{ borderTop: 1, borderColor: 'background.default' }}
+                      >
+                        <SortableContext
+                          items={ids}
+                          strategy={verticalListSortingStrategy}
+                        >
+                          {ids.length === 0 && (
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              sx={{ px: 2.5, pt: 1.5, pb: 0.5 }}
+                            >
+                              Nothing open. Drag a task here to move it.
+                            </Typography>
+                          )}
+                          {ids.map((id, i) => {
+                            const t = taskById.get(id);
+                            if (!t) return null;
+                            return (
+                              <Box key={id}>
+                                {i > 0 && <Divider sx={{ ml: 7 }} />}
+                                <SortableTask
+                                  task={t}
+                                  categoryId={c.id}
+                                  today={today}
+                                  steps={steps.get(id)}
+                                  onToggle={() => void actions.complete(t)}
+                                  onOpen={() => openTask(id)}
+                                />
+                              </Box>
+                            );
+                          })}
+                        </SortableContext>
+                        <TileFooter
+                          name={c.name}
+                          held={byCategory.held.get(c.id) ?? 0}
+                          onAdd={() =>
+                            quickAdd({ categoryId: c.id, someday: true })
+                          }
+                          onSeeAll={() => seeAll(c)}
+                        />
+                      </Box>
+                    </CategoryTile>
+                  );
+                })}
               </SortableContext>
+              <DragOverlay>
+                {activeTask && (
+                  <Card
+                    sx={{
+                      boxShadow: '0 12px 32px rgba(31, 42, 31, 0.18)',
+                      cursor: 'grabbing',
+                    }}
+                  >
+                    <TaskRow
+                      task={activeTask}
+                      category={undefined}
+                      today={today}
+                      steps={steps.get(activeTask.id)}
+                      showDate
+                      showCategory={false}
+                      onToggle={() => undefined}
+                      onOpen={() => undefined}
+                    />
+                  </Card>
+                )}
+              </DragOverlay>
             </DndContext>
           </ListCard>
         )}

@@ -275,6 +275,27 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
       return ops.length ? engine.write(ops) : Promise.resolve();
     },
 
+    /**
+     * Saves a category's task order: each task's place in the list. Tasks
+     * dragged in from another category move into this one.
+     */
+    moveTasks(
+      categoryId: string,
+      ids: string[],
+      current: Map<string, { categoryId: string; sortOrder: number }>,
+    ) {
+      const ops = ids.flatMap((id, i) => {
+        const was = current.get(id);
+        const data: TaskPatch = {};
+        if (was?.categoryId !== categoryId) data.categoryId = categoryId;
+        if (was?.sortOrder !== i) data.sortOrder = i;
+        return Object.keys(data).length
+          ? [{ entity: 'task' as const, kind: 'patch' as const, id, data }]
+          : [];
+      });
+      return ops.length ? engine.write(ops) : Promise.resolve();
+    },
+
     /** Archives it; its tasks stay, with no category. */
     removeCategory(id: string) {
       return engine.write([{ entity: 'category', kind: 'delete', id }]);
