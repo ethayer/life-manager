@@ -63,6 +63,7 @@ import { CategoryIcon } from './CategoryIcon';
 import { HoldMenu } from './HoldMenu';
 import { RepeatDialog } from './RepeatDialog';
 import { RoundCheck } from './RoundCheck';
+import { RichTextField } from './richText/RichTextField';
 
 const PANEL_WIDTH = 400;
 
@@ -539,31 +540,18 @@ function Notes({
   layout: Layout;
   update: (d: TaskPatch) => void;
 }) {
-  const value = task.notes ?? '';
-  const [draft, setDraft] = useState(value);
-  const [seen, setSeen] = useState(value);
-  // Another device changed it: show theirs.
-  if (value !== seen) {
-    setSeen(value);
-    setDraft(value);
-  }
   return (
     <Stack spacing={1}>
       <SectionHeading layout={layout}>Notes</SectionHeading>
-      <InputBase
-        multiline
-        minRows={layout === 'page' ? 3 : 2}
-        value={draft}
+      <RichTextField
+        key={task.id}
+        value={task.notes}
+        onSave={(notes) => update({ notes })}
         placeholder="Anything worth remembering"
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() =>
-          draft !== value && update({ notes: draft.trim() ? draft : null })
-        }
-        inputProps={{ 'aria-label': 'Notes' }}
+        label="Notes"
         sx={{
           typography: layout === 'page' ? 'body1' : 'body2',
-          color: 'text.secondary',
-          '&.Mui-focused': { color: 'text.primary' },
+          minHeight: layout === 'page' ? '4.5em' : '3em',
           ...(layout === 'panel' && {
             bgcolor: 'rgba(231, 239, 226, 0.6)',
             borderRadius: 1,
@@ -698,9 +686,7 @@ function TaskForm({
             done ? `Mark ${task.title} not done` : `Mark ${task.title} done`
           }
           onChange={(v) =>
-            v
-              ? void actions.complete(task)
-              : void actions.uncheck(task)
+            v ? void actions.complete(task) : void actions.uncheck(task)
           }
         />
       </Box>

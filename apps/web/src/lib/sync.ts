@@ -28,6 +28,7 @@ async function applyLocal(db: SageDb, op: SyncOp, userId: string) {
       if (op.kind === 'put')
         await db.categories.put({
           ...(data as Pick<CategoryRow, 'name' | 'icon' | 'sortOrder'>),
+          description: (data.description as string | null) ?? null,
           id: op.id,
           ownerUserId: prev?.ownerUserId ?? userId,
           version: prev?.version ?? 0,

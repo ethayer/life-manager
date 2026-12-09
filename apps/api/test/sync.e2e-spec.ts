@@ -178,6 +178,33 @@ describe('Sync (e2e)', () => {
     expect(late.body.rejected).toHaveLength(1);
   });
 
+  it('stores notes and descriptions only once sanitized', async () => {
+    const { categories } = (await pull(erik)).body;
+    const home = categories[0];
+    expect(home.description).toBeNull();
+    const task = newTask(home.id, {
+      notes:
+        '<p onclick="x()">Buy <strong>seeds</strong><script>bad()</script></p>',
+    });
+    const res = await push(erik, [
+      op('task', 'put', task.id, task),
+      op('category', 'patch', home.id, {
+        description: '<p>Inside and out<img src=x onerror=bad()></p>',
+      }),
+    ]);
+    expect(res.body.rejected).toEqual([]);
+    let body = (await pull(erik)).body;
+    expect(body.tasks[0].notes).toBe('<p>Buy <strong>seeds</strong></p>');
+    expect(
+      body.categories.find((c: { id: string }) => c.id === home.id).description,
+    ).toBe('<p>Inside and out</p>');
+
+    // Emptying the editor clears the field.
+    await push(erik, [op('task', 'patch', task.id, { notes: '<p><br></p>' })]);
+    body = (await pull(erik)).body;
+    expect(body.tasks[0].notes).toBeNull();
+  });
+
   it('refuses bad data and other people’s rows', async () => {
     const { categories } = (await pull(erik)).body;
     const res = await push(erik, [

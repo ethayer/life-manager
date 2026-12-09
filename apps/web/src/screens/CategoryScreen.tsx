@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { GroupHeading, TaskGroup } from '../components/TaskGroup';
+import { RichTextField } from '../components/richText/RichTextField';
 import { categoryLook } from '../lib/categoryLook';
 import { useNow } from '../lib/device';
 import { useQuickAdd } from '../lib/quickAdd';
@@ -17,7 +18,8 @@ export function CategoryScreen() {
   const categories = useCategories();
   const tasks = useTasks();
   const now = useNow();
-  const today = useTaskActions().today();
+  const actions = useTaskActions();
+  const today = actions.today();
   const quickAdd = useQuickAdd();
   const category = categories?.find((c) => c.id === id);
   const map = useMemo(
@@ -100,6 +102,16 @@ export function CategoryScreen() {
             Add
           </Button>
         </Stack>
+        <RichTextField
+          key={category.id}
+          value={category.description}
+          onSave={(description) =>
+            actions.updateCategory(category.id, { description })
+          }
+          placeholder="Add a description"
+          label={`${category.name} description`}
+          sx={{ typography: 'body1', color: 'text.secondary' }}
+        />
       </Stack>
 
       {groups.length === 0 && (

@@ -7,6 +7,7 @@ import { categoryLook } from '../lib/categoryLook';
 import { useNow } from '../lib/device';
 import { useCategories, useTaskActions, useTasks } from '../lib/useTaskData';
 import { CategoryIcon } from './CategoryIcon';
+import { RichTextField } from './richText/RichTextField';
 import { GroupHeading, TaskGroup } from './TaskGroup';
 
 const ASIDE_WIDTH = 400;
@@ -18,7 +19,8 @@ export function CategoryAside() {
   const categories = useCategories();
   const tasks = useTasks();
   const now = useNow();
-  const today = useTaskActions().today();
+  const actions = useTaskActions();
+  const today = actions.today();
   const category = categories?.find((c) => c.id === id);
   const map = useMemo(
     () => new Map((categories ?? []).map((c) => [c.id, c])),
@@ -107,6 +109,20 @@ export function CategoryAside() {
           Open
         </Button>
       </Stack>
+      <RichTextField
+        key={category.id}
+        value={category.description}
+        onSave={(description) =>
+          actions.updateCategory(category.id, { description })
+        }
+        placeholder="Add a description"
+        label={`${category.name} description`}
+        sx={{
+          typography: 'body2',
+          color: 'text.secondary',
+          mt: '12px !important',
+        }}
+      />
       {groups.length === 0 && (
         <Typography color="text.secondary">Nothing here yet.</Typography>
       )}

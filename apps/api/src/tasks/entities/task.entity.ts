@@ -63,7 +63,7 @@ export class Task extends OwnedEntity {
   @Column('varchar', { length: 300 })
   title: string;
 
-  /** Editor JSON, so it can render anywhere. */
+  /** Rich text, as sanitized HTML (a JSON string in this column). */
   @Column(JSON_TEXT, { nullable: true })
   notes: unknown;
 

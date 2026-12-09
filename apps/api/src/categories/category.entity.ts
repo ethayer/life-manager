@@ -11,6 +11,10 @@ export class Category extends OwnedEntity {
   @Column('varchar', { length: 64 })
   icon: string;
 
+  /** Rich text, as sanitized HTML. */
+  @Column('text', { nullable: true })
+  description: string | null;
+
   @Column('integer', { default: 0 })
   sortOrder: number;
 }

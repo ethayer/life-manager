@@ -21,6 +21,8 @@ export const categoryRowSchema = z.object({
   ownerUserId: z.uuid().nullable(),
   name: z.string(),
   icon: z.string(),
+  /** Rich text (sanitized HTML), or null. */
+  description: z.string().nullable(),
   sortOrder: z.number().int(),
   version: z.number().int(),
   deletedAt: instant.nullable(),
@@ -31,6 +33,8 @@ const categoryFields = {
   name: z.string().trim().min(1).max(80),
   /** Phosphor icon name, such as "House". */
   icon: z.string().min(1).max(64),
+  /** Rich text (HTML); the server sanitizes it. Optional for older apps. */
+  description: z.string().max(20_000).nullable().optional(),
   sortOrder: z.number().int(),
 };
 export const categoryPutSchema = z.object({
@@ -42,6 +46,7 @@ export const categoryPatchSchema = z.object(categoryFields).partial();
 const taskFields = {
   categoryId: z.uuid(),
   title: z.string().trim().min(1).max(300),
+  /** Rich text (HTML); the server sanitizes it. */
   notes: z.string().max(20_000).nullable(),
   priority: z.enum(PRIORITIES),
   dueDate: isoDate.nullable(),

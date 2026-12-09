@@ -26,6 +26,7 @@ import { Completion } from '../tasks/entities/completion.entity.js';
 import { SubTask } from '../tasks/entities/sub-task.entity.js';
 import { Task } from '../tasks/entities/task.entity.js';
 import { Change } from './change.entity.js';
+import { cleanRichText } from './rich-text.js';
 import { categoryRow, completionRow, subTaskRow, taskRow } from './rows.js';
 
 /** Completions older than this stay on the server only. */
@@ -37,6 +38,15 @@ const toDate = (v: unknown) => (typeof v === 'string' ? new Date(v) : v);
 const DATE_FIELDS = ['holdUntil', 'completedAt', 'deletedAt'] as const;
 
 /** Turns ISO strings from the app into Dates for TypeORM. */
+/** Rich text fields are stored only once sanitized. */
+function withCleanText<T extends Record<string, unknown>>(
+  data: T,
+  field: 'notes' | 'description',
+): T {
+  if (!(field in data)) return data;
+  return { ...data, [field]: cleanRichText(data[field] as string | null) };
+}
+
 function withDates<T extends Record<string, unknown>>(data: T): T {
   const out: Record<string, unknown> = { ...data };
   for (const f of DATE_FIELDS) if (f in out) out[f] = toDate(out[f]);
@@ -169,7 +179,10 @@ export class SyncService {
       return;
     }
     if (op.kind === 'put') {
-      const data = this.parse(categoryPutSchema, { ...op.data, id: op.id });
+      const data = withCleanText(
+        this.parse(categoryPutSchema, { ...op.data, id: op.id }),
+        'description',
+      );
       if (existing) {
         await repo.save(repo.merge(existing, data));
       } else {
@@ -188,7 +201,10 @@ export class SyncService {
     }
     if (!existing) throw new Rejected('That category isn’t here any more.');
     await repo.save(
-      repo.merge(existing, this.parse(categoryPatchSchema, op.data)),
+      repo.merge(
+        existing,
+        withCleanText(this.parse(categoryPatchSchema, op.data), 'description'),
+      ),
     );
   }
 
@@ -204,7 +220,10 @@ export class SyncService {
       return;
     }
     if (op.kind === 'put') {
-      const data = this.parse(taskPutSchema, { ...op.data, id: op.id });
+      const data = withCleanText(
+        this.parse(taskPutSchema, { ...op.data, id: op.id }),
+        'notes',
+      );
       await this.checkCategory(m, user, data.categoryId);
       if (existing) {
         await repo.save(repo.merge(existing, withDates(data) as never));
@@ -223,7 +242,7 @@ export class SyncService {
       return;
     }
     if (!existing) throw new Rejected('That task isn’t here any more.');
-    const patch = this.parse(taskPatchSchema, op.data);
+    const patch = withCleanText(this.parse(taskPatchSchema, op.data), 'notes');
     if (patch.categoryId) await this.checkCategory(m, user, patch.categoryId);
     await repo.save(repo.merge(existing, withDates(patch) as never));
   }

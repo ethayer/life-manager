@@ -245,13 +245,16 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
           entity: 'category',
           kind: 'put',
           id,
-          data: { name: name.trim(), icon, sortOrder },
+          data: { name: name.trim(), icon, description: null, sortOrder },
         },
       ]);
       return id;
     },
 
-    updateCategory(id: string, data: { name?: string; icon?: string }) {
+    updateCategory(
+      id: string,
+      data: { name?: string; icon?: string; description?: string | null },
+    ) {
       return engine.write([{ entity: 'category', kind: 'patch', id, data }]);
     },
 

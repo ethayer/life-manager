@@ -30,6 +30,8 @@ export default defineConfig({
         // The API and its event stream are never served from the cache.
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The notes editor (TinyMCE) is one large chunk; keep it offline too.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),
   ],
