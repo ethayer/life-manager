@@ -24,7 +24,7 @@ export interface TaskRowProps {
   category: CategoryRow | undefined;
   today: string;
   steps?: { done: number; total: number };
-  /** Show the due date, for lists beyond today. */
+  /** Show the due date at the end of the row; on unless turned off. */
   showDate?: boolean;
   /** Show the category, off on a category's own page. */
   showCategory?: boolean;
@@ -108,7 +108,8 @@ export function TaskRow({
   category,
   today,
   steps,
-  showDate,
+  // On by default, so every list shows its date the same way.
+  showDate = true,
   showCategory = true,
   done,
   onToggle,
