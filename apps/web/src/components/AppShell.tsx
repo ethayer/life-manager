@@ -3,6 +3,7 @@ import {
   BottomNavigationAction,
   Box,
   Button,
+  Divider,
   Fab,
   Stack,
   Tooltip,
@@ -21,7 +22,10 @@ import {
 } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { categoryLook } from '../lib/categoryLook';
 import { useQuickAdd } from '../lib/quickAdd';
+import { useCategories } from '../lib/useTaskData';
+import { CategoryIcon } from './CategoryIcon';
 import { OfflineBanner } from './OfflineBanner';
 import { TaskDetailHost } from './TaskDetail';
 
@@ -51,8 +55,81 @@ const SIDEBAR_WIDTH = 240;
 /** Page highlight on a white bar: the sage background, as in the design. */
 const selectedSx = { color: 'text.primary', bgcolor: 'background.default' };
 
+/** Under the main links: each category, one click from anywhere. */
+function CategoryLinks({ currentCategory }: { currentCategory?: string }) {
+  const categories = useCategories();
+  if (!categories?.length) return null;
+  return (
+    <Stack component="section" aria-label="Categories" spacing={0.5}>
+      <Typography
+        variant="body2"
+        color="text.secondary"
+        sx={{ px: 1.5, pb: 0.5 }}
+      >
+        Categories
+      </Typography>
+      <Stack
+        component="ul"
+        spacing={0.25}
+        sx={{ listStyle: 'none', m: 0, p: 0 }}
+      >
+        {categories.map((c) => {
+          const selected = c.id === currentCategory;
+          return (
+            <li key={c.id}>
+              <Button
+                component={Link}
+                to={`/categories/${c.id}`}
+                fullWidth
+                aria-current={selected ? 'page' : undefined}
+                startIcon={
+                  <CategoryIcon
+                    name={c.icon}
+                    weight={c.iconWeight}
+                    size={18}
+                    color={categoryLook.text}
+                  />
+                }
+                sx={{
+                  justifyContent: 'flex-start',
+                  gap: 0.25,
+                  px: 1.5,
+                  py: 0.5,
+                  typography: 'body2',
+                  color: 'text.secondary',
+                  '&:hover': { bgcolor: 'background.default' },
+                  ...(selected && selectedSx),
+                }}
+              >
+                <Box
+                  component="span"
+                  sx={{
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {c.name}
+                </Box>
+              </Button>
+            </li>
+          );
+        })}
+      </Stack>
+    </Stack>
+  );
+}
+
 /** Desktop: the full sidebar with labels beside the icons. */
-function Sidebar({ current, onAdd }: { current: string; onAdd: () => void }) {
+function Sidebar({
+  current,
+  currentCategory,
+  onAdd,
+}: {
+  current: string;
+  currentCategory?: string;
+  onAdd: () => void;
+}) {
   return (
     <Stack
       component="nav"
@@ -65,6 +142,7 @@ function Sidebar({ current, onAdd }: { current: string; onAdd: () => void }) {
         position: 'sticky',
         top: 0,
         height: '100dvh',
+        overflowY: 'auto',
         bgcolor: 'background.paper',
         borderRight: 1,
         borderColor: 'background.default',
@@ -144,6 +222,8 @@ function Sidebar({ current, onAdd }: { current: string; onAdd: () => void }) {
           );
         })}
       </Stack>
+      <Divider />
+      <CategoryLinks currentCategory={currentCategory} />
     </Stack>
   );
 }
@@ -250,7 +330,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
       <Box sx={{ display: 'flex', minHeight: '100dvh' }}>
         {desktop ? (
-          <Sidebar current={current} onAdd={add} />
+          <Sidebar current={current} currentCategory={onCategory} onAdd={add} />
         ) : (
           <Rail current={current} onAdd={add} />
         )}

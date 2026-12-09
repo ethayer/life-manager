@@ -91,6 +91,23 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
 
     update: patch,
 
+    /** A quick task, just a title, at the end of a category, with no date. */
+    addTask(categoryId: string, title: string, sortOrder: number) {
+      const now = new Date().toISOString();
+      return actions.createTask(
+        {
+          ...blankTask(),
+          id: uuid(),
+          categoryId,
+          title: title.trim(),
+          sortOrder,
+          createdAt: now,
+          updatedAt: now,
+        },
+        [],
+      );
+    },
+
     /**
      * Check it off. A repeating task moves to its next date and its
      * sub-tasks clear; a one-off is done.

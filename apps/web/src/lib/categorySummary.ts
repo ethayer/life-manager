@@ -25,16 +25,16 @@ function shortDay(date: string, today: string) {
   );
 }
 
-/** "8 open · Next: Clean the gutters, Sat", "6 open · Nothing due". */
+/** How many are open, and what's next: "Clean the gutters, Sat". */
 export function summarize(tasks: TaskRow[], today: string, now: Date) {
   const v = listView(tasks, today, now);
   const open = v.today.length + v.upcoming.length + v.someday.length;
-  if (!open) return 'Nothing open';
   const dated = [...v.today, ...v.upcoming].filter((t) => t.dueDate);
   const next = dated.sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))[0];
-  return next
-    ? `${open} open · Next: ${next.title}, ${shortDay(next.dueDate!, today)}`
-    : `${open} open · Nothing due`;
+  return {
+    open,
+    next: next ? `${next.title}, ${shortDay(next.dueDate!, today)}` : null,
+  };
 }
 
 /** A summary line per category, and how many open tasks have none. */
@@ -49,7 +49,7 @@ export function useCategorySummaries(categories: CategoryRow[] | undefined) {
       list.push(t);
       groups.set(t.categoryId, list);
     }
-    const byCategory = new Map<string, string>();
+    const byCategory = new Map<string, ReturnType<typeof summarize>>();
     const known = new Set((categories ?? []).map((c) => c.id));
     for (const c of categories ?? [])
       byCategory.set(c.id, summarize(groups.get(c.id) ?? [], today, now));

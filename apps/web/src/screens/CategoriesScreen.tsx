@@ -20,11 +20,13 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import {
   Box,
+  Button,
   ButtonBase,
   Card,
   Collapse,
   Divider,
   IconButton,
+  InputBase,
   ListItemIcon,
   Menu,
   MenuItem,
@@ -33,7 +35,8 @@ import {
 } from '@mui/material';
 import {
   ArchiveIcon,
-  CaretRightIcon,
+  ArrowSquareOutIcon,
+  CaretDownIcon,
   DotsSixVerticalIcon,
   DotsThreeIcon,
   PencilSimpleIcon,
@@ -43,7 +46,6 @@ import {
   type CategoryRow,
   type IconWeight,
   isActive,
-  isHeld,
   type TaskRow as Task,
 } from '@sage/shared';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -59,7 +61,6 @@ import { categoryLook } from '../lib/categoryLook';
 import { useOpenCategories } from '../lib/closedCategories';
 import { useCategorySummaries } from '../lib/categorySummary';
 import { useNow } from '../lib/device';
-import { useQuickAdd } from '../lib/quickAdd';
 import {
   byOwnOrder,
   categoryOrder,
@@ -117,24 +118,49 @@ const rowSx = {
   py: 1.5,
 } as const;
 
-function RowText({ name, summary }: { name: string; summary: string }) {
+/** The name with how many are open, and what's next under it. */
+function CategoryHeading({
+  name,
+  open,
+  next,
+}: {
+  name: string;
+  open: number;
+  next: string | null;
+}) {
   return (
     <Stack spacing={0.25} sx={{ minWidth: 0, flex: 1 }}>
-      <Typography>{name}</Typography>
-      <Typography
-        variant="body2"
-        color="text.secondary"
-        sx={{ textWrap: 'pretty' }}
+      <Stack
+        direction="row"
+        sx={{ alignItems: 'baseline', columnGap: 1, flexWrap: 'wrap' }}
       >
-        {summary}
-      </Typography>
+        <Typography variant="h3" component="h2">
+          {name}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {open ? `${open} open` : 'Nothing open'}
+        </Typography>
+      </Stack>
+      {open > 0 && (
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ textWrap: 'pretty' }}
+        >
+          {next ? `Next: ${next}` : 'Nothing due'}
+        </Typography>
+      )}
     </Stack>
   );
 }
 
-/** Room for the caret, or the ⋯ and drag handle, so rows never change size. */
-const TRAILING_WIDTH = 72;
-const trailingButtonSx = { width: 32, height: 32, p: 0 } as const;
+const trailingButtonSx = {
+  width: 32,
+  height: 32,
+  p: 0,
+  borderRadius: 2,
+  color: 'text.secondary',
+} as const;
 
 type DragData = { type: 'category' } | { type: 'task'; categoryId: string };
 
@@ -167,13 +193,15 @@ const collide: CollisionDetection = (args) => {
 };
 
 /**
- * One category: its row, and under it, when open, its tasks. The row is
- * the same in both modes so nothing moves when Edit is turned on; editing
- * closes every category and swaps the caret for options and a handle.
+ * One category, as its own card: its heading, and under it, when open,
+ * its description, tasks and a field to add one. The heading is the same
+ * in both modes so nothing moves when Edit is turned on; editing closes
+ * every category and swaps the caret for a handle to drag it into place.
  */
 function CategoryTile({
   category,
-  summary,
+  open,
+  next,
   editing,
   expanded,
   dropTarget,
@@ -182,7 +210,8 @@ function CategoryTile({
   onMore,
 }: {
   category: CategoryRow;
-  summary: string;
+  open: number;
+  next: string | null;
   editing: boolean;
   expanded: boolean;
   /** A task is being dragged over this closed category. */
@@ -206,28 +235,33 @@ function CategoryTile({
     disabled: { draggable: !editing, droppable: false },
   });
   const contentId = `category-${category.id}-tasks`;
+  const label = editing
+    ? undefined
+    : `${expanded ? 'Close' : 'Open'} ${category.name}`;
   return (
-    <Box
+    <Card
       ref={setNodeRef}
+      component="article"
       sx={{
         position: 'relative',
-        bgcolor: isDragging ? 'background.paper' : undefined,
         zIndex: isDragging ? 1 : 'auto',
-        boxShadow: isDragging ? '0 8px 24px rgba(31, 42, 31, 0.12)' : 'none',
+        ...(isDragging && { boxShadow: '0 12px 32px rgba(31, 42, 31, 0.16)' }),
       }}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       <Box
         sx={{
-          ...rowSx,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 2,
+          p: 2,
           position: 'relative',
           transition: 'background-color 200ms',
           bgcolor: dropTarget ? 'rgba(231, 239, 226, 0.9)' : 'transparent',
           ...(!editing && {
             cursor: 'pointer',
             '@media (hover: hover)': {
-              '&:hover': { bgcolor: 'rgba(231, 239, 226, 0.4)' },
-              '&:hover .caret': { color: 'text.secondary' },
+              '&:hover': { bgcolor: 'rgba(231, 239, 226, 0.35)' },
             },
           }),
         }}
@@ -245,9 +279,8 @@ function CategoryTile({
             flex: 1,
             minWidth: 0,
             textAlign: 'left',
-            // Static, so the hit area and the ripple fill the whole row,
-            // caret included, as on task rows. While editing, the ⋯ and
-            // the handle sit above it and act on their own.
+            // Static, so the hit area and the ripple fill the whole heading,
+            // as on task rows. The ⋯, caret and handle sit above it.
             position: 'static',
             '&::before': editing
               ? undefined
@@ -258,124 +291,145 @@ function CategoryTile({
           }}
         >
           <IconCircle icon={category.icon} weight={category.iconWeight} />
-          <RowText name={category.name} summary={summary} />
+          <CategoryHeading name={category.name} open={open} next={next} />
         </ButtonBase>
         <Stack
           direction="row"
           spacing={0.5}
-          sx={{
-            width: TRAILING_WIDTH,
-            height: 32,
-            flexShrink: 0,
-            alignItems: 'center',
-            justifyContent: 'flex-end',
-            position: 'relative',
-            // The caret is part of the row's target, not a target of its own.
-            pointerEvents: editing ? 'auto' : 'none',
-          }}
+          sx={{ flexShrink: 0, alignItems: 'center', position: 'relative' }}
         >
+          <IconButton
+            aria-label={`More options for ${category.name}`}
+            aria-haspopup="menu"
+            onClick={(e) => onMore(e.currentTarget)}
+            sx={trailingButtonSx}
+          >
+            <DotsThreeIcon size={20} weight="bold" />
+          </IconButton>
           {editing ? (
-            <>
-              <IconButton
-                aria-label={`More options for ${category.name}`}
-                onClick={(e) => onMore(e.currentTarget)}
-                sx={{ ...trailingButtonSx, color: 'text.secondary' }}
-              >
-                <DotsThreeIcon size={20} weight="bold" />
-              </IconButton>
-              <IconButton
-                ref={setActivatorNodeRef}
-                aria-label={`Reorder ${category.name}`}
-                {...attributes}
-                {...listeners}
-                sx={{
-                  ...trailingButtonSx,
-                  color: 'rgba(91, 102, 91, 0.5)',
-                  cursor: isDragging ? 'grabbing' : 'grab',
-                  touchAction: 'none',
-                }}
-              >
-                <DotsSixVerticalIcon size={20} weight="light" />
-              </IconButton>
-            </>
-          ) : (
-            <Box
-              className="caret"
+            <IconButton
+              ref={setActivatorNodeRef}
+              aria-label={`Reorder ${category.name}`}
+              {...attributes}
+              {...listeners}
               sx={{
                 ...trailingButtonSx,
                 color: 'rgba(91, 102, 91, 0.5)',
-                display: 'grid',
-                placeItems: 'center',
-                transition: 'transform 200ms',
-                transform: expanded ? 'rotate(90deg)' : 'none',
+                cursor: isDragging ? 'grabbing' : 'grab',
+                touchAction: 'none',
               }}
             >
-              <CaretRightIcon size={18} weight="light" />
-            </Box>
+              <DotsSixVerticalIcon size={20} weight="light" />
+            </IconButton>
+          ) : (
+            <IconButton
+              aria-label={label}
+              aria-expanded={expanded}
+              aria-controls={contentId}
+              onClick={onToggle}
+              sx={trailingButtonSx}
+            >
+              <CaretDownIcon
+                size={18}
+                weight="light"
+                style={{
+                  transition: 'transform 200ms',
+                  transform: expanded ? 'rotate(180deg)' : 'none',
+                }}
+              />
+            </IconButton>
           )}
         </Stack>
       </Box>
       <Collapse in={expanded && !editing} unmountOnExit>
-        <Box id={contentId} role="region" aria-label={`${category.name} tasks`}>
+        <Box
+          id={contentId}
+          role="region"
+          aria-label={`${category.name} tasks`}
+          // A straight rule between the heading and the tasks.
+          sx={{
+            borderTop: 1,
+            borderColor: 'background.default',
+            borderRadius: 0,
+          }}
+        >
           {children}
         </Box>
       </Collapse>
+    </Card>
+  );
+}
+
+/** Under an open category's tasks: type a title and add it at the end. */
+function AddTaskField({
+  name,
+  onAdd,
+}: {
+  name: string;
+  onAdd: (title: string) => void;
+}) {
+  const [title, setTitle] = useState('');
+  return (
+    <Box
+      component="form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!title.trim()) return;
+        onAdd(title.trim());
+        setTitle('');
+      }}
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1,
+        mx: 2,
+        mt: 1,
+        mb: 2,
+        pl: 1.5,
+        pr: 0.5,
+        py: 0.25,
+        borderRadius: 2,
+        bgcolor: 'rgba(231, 239, 226, 0.6)',
+        transition: 'box-shadow 200ms',
+        '&:focus-within': (t) => ({
+          boxShadow: `0 0 0 2px ${t.palette.primary.main}`,
+        }),
+      }}
+    >
+      <PlusIcon size={18} color={sage.primaryText} aria-hidden />
+      <InputBase
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder={`Add a task to ${name}…`}
+        inputProps={{ 'aria-label': `Add a task to ${name}`, maxLength: 300 }}
+        sx={{ flex: 1, py: 0.75 }}
+      />
+      <Button type="submit" size="small" disabled={!title.trim()}>
+        Add
+      </Button>
     </Box>
   );
 }
 
-/** Under an open category's tasks: add one, or see the whole category. */
-function TileFooter({
-  name,
-  held,
-  onAdd,
-  onSeeAll,
-}: {
-  name: string;
-  held: number;
-  onAdd: () => void;
-  onSeeAll: () => void;
-}) {
-  const linkSx = {
-    typography: 'body2',
-    color: sage.primaryText,
-    px: 1,
-    py: 0.75,
-    borderRadius: 1,
-    '@media (hover: hover)': { '&:hover': { bgcolor: 'action.hover' } },
-  } as const;
+/** A category's description, as it was written: emphasis only. */
+function Description({ html }: { html: string }) {
   return (
-    <Stack
-      direction="row"
+    <Typography
+      component="div"
+      variant="body2"
+      color="text.secondary"
       sx={{
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        px: 1.5,
-        py: 0.5,
+        pt: 2,
+        pr: 2,
+        // In line with the name, past the icon.
+        pl: 9,
+        textWrap: 'pretty',
+        '& p': { m: 0 },
+        '& p + p': { mt: 0.75 },
       }}
-    >
-      <ButtonBase onClick={onAdd} sx={{ ...linkSx, gap: 0.75 }}>
-        <PlusIcon size={16} />
-        Add a task
-      </ButtonBase>
-      <ButtonBase onClick={onSeeAll} sx={linkSx} aria-label={`Open ${name}`}>
-        {held > 0 ? `${held} on hold · See all` : 'See all'}
-      </ButtonBase>
-    </Stack>
-  );
-}
-
-function ListCard({ children }: { children: ReactNode }) {
-  return (
-    <Card
-      sx={{
-        borderRadius: '20px',
-        overflow: 'hidden',
-        '& > * + *': { borderTop: 1, borderColor: 'background.default' },
-      }}
-    >
-      {children}
-    </Card>
+      // Sanitized by the editor and again by the server.
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
   );
 }
 
@@ -385,7 +439,8 @@ function ListCard({ children }: { children: ReactNode }) {
  * Edit closes them all and shows drag handles to reorder the categories,
  * and each one's options: Edit (the same editor as New) and Archive.
  * Categories start open; the ones you close stay closed on every device.
- * "See all" opens the category's own page, with On Hold.
+ * Each is its own card; its ⋯ menu opens the category's own page (with
+ * On Hold) or its editor.
  */
 export function CategoriesScreen() {
   const navigate = useNavigate();
@@ -396,7 +451,6 @@ export function CategoriesScreen() {
   const steps = useStepCounts();
   const actions = useTaskActions();
   const today = actions.today();
-  const quickAdd = useQuickAdd();
   const { open: openTask } = useOpenTask();
   const expandedSet = useOpenCategories();
   const [editing, setEditing] = useState(false);
@@ -430,17 +484,15 @@ export function CategoriesScreen() {
     [tasks],
   );
 
-  /** Each category's open tasks, in their own order, and how many are held. */
+  /** Each category's open tasks, in their own order. */
   const byCategory = useMemo(() => {
     const open = new Map<string, Task[]>();
-    const held = new Map<string, number>();
     for (const t of tasks ?? []) {
       if (isActive(t, now)) {
         const l = open.get(t.categoryId) ?? [];
         l.push(t);
         open.set(t.categoryId, l);
-      } else if (!t.deletedAt && isHeld(t, now))
-        held.set(t.categoryId, (held.get(t.categoryId) ?? 0) + 1);
+      }
     }
     const ids = new Map<string, string[]>();
     for (const [id, l] of open)
@@ -448,7 +500,7 @@ export function CategoriesScreen() {
         id,
         l.sort(byOwnOrder).map((t) => t.id),
       );
-    return { ids, held };
+    return { ids };
   }, [tasks, now]);
 
   const idsIn = (categoryId: string) =>
@@ -570,10 +622,17 @@ export function CategoriesScreen() {
       .finally(() => setMoving(null));
   };
 
-  const seeAll = (c: CategoryRow) => navigate(`/categories/${c.id}`);
-
-  const summaryText = (id: string) =>
-    summaries.byCategory.get(id) ?? 'Nothing open';
+  /** A quick task at the end of the category, with no date. */
+  const addTask = (categoryId: string, title: string) => {
+    const order = categoryOrder(tasks, categoryId).map(
+      (id) => taskById.get(id)?.sortOrder ?? 0,
+    );
+    void actions.addTask(
+      categoryId,
+      title,
+      order.length ? Math.max(...order) + 1 : 0,
+    );
+  };
 
   const activeTask =
     dragging?.type === 'task' ? taskById.get(dragging.id) : undefined;
@@ -606,28 +665,6 @@ export function CategoriesScreen() {
         </ButtonBase>
       </Stack>
 
-      <Card sx={{ borderRadius: '20px' }}>
-        <ButtonBase
-          onClick={() => setDialog({})}
-          sx={{ ...rowSx, p: 2, borderRadius: '20px' }}
-        >
-          <Box
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: '50%',
-              bgcolor: categoryLook.tint,
-              display: 'grid',
-              placeItems: 'center',
-              color: categoryLook.text,
-            }}
-          >
-            <PlusIcon size={20} />
-          </Box>
-          <Typography>New category</Typography>
-        </ButtonBase>
-      </Card>
-
       <Stack
         component="section"
         aria-label={editing ? 'Edit categories' : 'Your categories'}
@@ -639,7 +676,7 @@ export function CategoriesScreen() {
         }}
       >
         {list.length > 0 && (
-          <ListCard>
+          <Stack spacing={1.5}>
             <DndContext
               sensors={sensors}
               collisionDetection={collide}
@@ -662,16 +699,16 @@ export function CategoriesScreen() {
                     <CategoryTile
                       key={c.id}
                       category={c}
-                      summary={summaryText(c.id)}
+                      open={summaries.byCategory.get(c.id)?.open ?? 0}
+                      next={summaries.byCategory.get(c.id)?.next ?? null}
                       editing={editing}
                       expanded={isOpen(c.id)}
                       dropTarget={overClosed === c.id}
                       onToggle={() => expandedSet.toggle(c.id)}
                       onMore={(anchor) => setMenu({ category: c, anchor })}
                     >
-                      <Box
-                        sx={{ borderTop: 1, borderColor: 'background.default' }}
-                      >
+                      <>
+                        {c.description && <Description html={c.description} />}
                         <SortableContext
                           items={ids}
                           strategy={verticalListSortingStrategy}
@@ -680,7 +717,7 @@ export function CategoriesScreen() {
                             <Typography
                               variant="body2"
                               color="text.secondary"
-                              sx={{ px: 2.5, pt: 1.5, pb: 0.5 }}
+                              sx={{ px: 2, pl: 9, pt: 1.5, pb: 0.5 }}
                             >
                               Nothing open. Drag a task here to move it.
                             </Typography>
@@ -703,15 +740,11 @@ export function CategoriesScreen() {
                             );
                           })}
                         </SortableContext>
-                        <TileFooter
+                        <AddTaskField
                           name={c.name}
-                          held={byCategory.held.get(c.id) ?? 0}
-                          onAdd={() =>
-                            quickAdd({ categoryId: c.id, someday: true })
-                          }
-                          onSeeAll={() => seeAll(c)}
+                          onAdd={(title) => addTask(c.id, title)}
                         />
-                      </Box>
+                      </>
                     </CategoryTile>
                   );
                 })}
@@ -738,7 +771,7 @@ export function CategoriesScreen() {
                 )}
               </DragOverlay>
             </DndContext>
-          </ListCard>
+          </Stack>
         )}
         {summaries.uncategorized > 0 && (
           <Typography variant="body2" color="text.secondary" sx={{ px: 0.5 }}>
@@ -748,10 +781,33 @@ export function CategoriesScreen() {
         )}
         {list.length === 0 && (
           <Typography color="text.secondary">
-            No categories yet. Add one to start sorting your tasks.
+            No categories yet. Add one below to start sorting your tasks.
           </Typography>
         )}
       </Stack>
+
+      {/* At the bottom, after the categories you have. */}
+      <Card sx={{ borderRadius: '20px' }}>
+        <ButtonBase
+          onClick={() => setDialog({})}
+          sx={{ ...rowSx, p: 2, borderRadius: '20px' }}
+        >
+          <Box
+            sx={{
+              width: 40,
+              height: 40,
+              borderRadius: '50%',
+              bgcolor: categoryLook.tint,
+              display: 'grid',
+              placeItems: 'center',
+              color: categoryLook.text,
+            }}
+          >
+            <PlusIcon size={20} />
+          </Box>
+          <Typography>New category</Typography>
+        </ButtonBase>
+      </Card>
 
       <Menu
         anchorEl={menu?.anchor}
@@ -763,6 +819,17 @@ export function CategoriesScreen() {
       >
         <MenuItem
           onClick={() => {
+            navigate(`/categories/${menu!.category.id}`);
+            setMenu(null);
+          }}
+        >
+          <ListItemIcon>
+            <ArrowSquareOutIcon size={18} weight="light" />
+          </ListItemIcon>
+          Open category
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
             setDialog({ category: menu!.category });
             setMenu(null);
           }}
@@ -770,7 +837,7 @@ export function CategoriesScreen() {
           <ListItemIcon>
             <PencilSimpleIcon size={18} weight="light" />
           </ListItemIcon>
-          Edit
+          Edit category
         </MenuItem>
         <MenuItem
           onClick={() => {
