@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Patch,
   Post,
   Req,
   Res,
@@ -20,6 +21,8 @@ import {
   type PasskeyAnswer,
   passkeyAnswerSchema,
   type PasskeyOptions,
+  type PreferencesUpdate,
+  preferencesUpdateSchema,
   type WebauthnOptions,
   type EmailLinkSignIn,
   emailRequestSchema,
@@ -276,5 +279,17 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser): SessionUser {
     return publicSessionUser(user);
+  }
+
+  /** Saves personal choices, such as checkbox shape, so every device shows them. */
+  @Patch('me')
+  async updateMe(
+    @CurrentUser() user: AuthUser,
+    @Body({ schema: preferencesUpdateSchema }) body: PreferencesUpdate,
+  ): Promise<SessionUser> {
+    if (Object.keys(body).length > 0) {
+      await this.db.getRepository(User).update(user.id, body);
+    }
+    return publicSessionUser({ ...user, ...body });
   }
 }

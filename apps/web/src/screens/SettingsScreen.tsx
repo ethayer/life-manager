@@ -16,6 +16,7 @@ import {
   CaretRightIcon,
   HardDrivesIcon,
   type Icon,
+  PaletteIcon,
   ShieldCheckIcon,
   UserCircleIcon,
   UsersThreeIcon,
@@ -24,6 +25,7 @@ import { can } from '@sage/shared';
 import type { ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AccountCard } from '../components/AccountCard';
+import { AppearanceCard } from '../components/AppearanceCard';
 import { EmailCard } from '../components/EmailCard';
 import { PeopleCard } from '../components/PeopleCard';
 import { SecurityCard } from '../components/SecurityCard';
@@ -47,6 +49,13 @@ function useSections(): Section[] {
       hint: 'Your name and signing out',
       icon: UserCircleIcon,
       element: <AccountCard />,
+    },
+    {
+      path: 'appearance',
+      label: 'Appearance',
+      hint: 'Checkbox shape',
+      icon: PaletteIcon,
+      element: <AppearanceCard />,
     },
     {
       path: 'security',

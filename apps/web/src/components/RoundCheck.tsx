@@ -1,7 +1,10 @@
-import { Box, ButtonBase } from '@mui/material';
-import { CheckIcon } from '@phosphor-icons/react';
+import { ButtonBase } from '@mui/material';
+import { CheckMark } from './CheckMark';
 
-/** The round sage check from the designs: an outlined ring that fills when done. */
+/**
+ * The task check from the designs: an outlined sage box that fills when done.
+ * Its shape (square to circle) follows the person's setting.
+ */
 export function RoundCheck({
   checked,
   onChange,
@@ -24,28 +27,12 @@ export function RoundCheck({
         height: size + 16,
         borderRadius: '50%',
         flexShrink: 0,
-        '&:hover > span': {
+        '&:hover > .sage-check-mark': {
           bgcolor: checked ? 'primary.main' : 'background.default',
         },
       }}
     >
-      <Box
-        component="span"
-        sx={{
-          width: size,
-          height: size,
-          borderRadius: '50%',
-          border: 2,
-          borderColor: 'primary.main',
-          bgcolor: checked ? 'primary.main' : 'transparent',
-          color: '#fff',
-          display: 'grid',
-          placeItems: 'center',
-          transition: 'background-color 200ms',
-        }}
-      >
-        {checked && <CheckIcon size={size * 0.55} weight="bold" />}
-      </Box>
+      <CheckMark state={checked ? 'on' : 'off'} size={size} />
     </ButtonBase>
   );
 }

@@ -105,6 +105,24 @@ export const ThemeName = {
 export type ThemeName = (typeof ThemeName)[keyof typeof ThemeName];
 export const THEME_NAMES = values(ThemeName);
 
+/** How checkboxes look, from square to circle. Each person picks their own. */
+export const CheckboxShape = {
+  Square: 'square',
+  Soft: 'soft',
+  Rounded: 'rounded',
+  Circle: 'circle',
+} as const;
+export type CheckboxShape = (typeof CheckboxShape)[keyof typeof CheckboxShape];
+export const CHECKBOX_SHAPES = values(CheckboxShape);
+
+/** Plain names for the settings screen, in order from square to circle. */
+export const CHECKBOX_SHAPE_LABELS: Record<CheckboxShape, string> = {
+  square: 'Square',
+  soft: 'Soft square',
+  rounded: 'Rounded',
+  circle: 'Circle',
+};
+
 export interface HealthStatus {
   status: 'ok';
   version: string;

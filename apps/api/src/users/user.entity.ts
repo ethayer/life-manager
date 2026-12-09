@@ -1,4 +1,6 @@
 import {
+  CHECKBOX_SHAPES,
+  CheckboxShape,
   HOUSEHOLD_ROLES,
   HouseholdRole,
   SERVER_ROLES,
@@ -77,4 +79,8 @@ export class User extends BaseEntity {
 
   @Column('simple-enum', { enum: THEME_NAMES, default: ThemeName.Meadow })
   theme: ThemeName;
+
+  /** Square, soft square, rounded or circle; the same on every device. */
+  @Column('simple-enum', { enum: CHECKBOX_SHAPES, default: CheckboxShape.Soft })
+  checkboxShape: CheckboxShape;
 }

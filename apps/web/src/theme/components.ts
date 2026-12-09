@@ -1,4 +1,6 @@
 import type { Components, Theme } from '@mui/material/styles';
+import { createElement } from 'react';
+import { CheckMark } from '../components/CheckMark';
 import type { Scheme } from './index';
 
 /** Component overrides: soft shapes, soft shadows, no all-caps. */
@@ -53,6 +55,14 @@ export function components(s: Scheme): Components<Theme> {
     MuiBottomNavigationAction: {
       styleOverrides: {
         root: { color: s.inkSecondary, '&.Mui-selected': { color: s.ink } },
+      },
+    },
+    // Every checkbox draws the same mark as task checks, in the person's chosen shape.
+    MuiCheckbox: {
+      defaultProps: {
+        icon: createElement(CheckMark, { state: 'off' }),
+        checkedIcon: createElement(CheckMark, { state: 'on' }),
+        indeterminateIcon: createElement(CheckMark, { state: 'some' }),
       },
     },
     MuiChip: {

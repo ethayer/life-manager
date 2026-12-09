@@ -1,10 +1,27 @@
 import { createTheme, type Theme } from '@mui/material/styles';
-import { ThemeName } from '@sage/shared';
+import { CheckboxShape, ThemeName } from '@sage/shared';
 import { components } from './components';
 import { evening, sage } from './tokens';
 
 const serif = '"Newsreader Variable", Newsreader, Georgia, serif';
 const sans = '"Inter Variable", Inter, system-ui, sans-serif';
+
+/** Corner rounding for each checkbox shape, as a share of the box. */
+export const checkRadius: Record<CheckboxShape, string> = {
+  square: '8%',
+  soft: '22%',
+  rounded: '36%',
+  circle: '50%',
+};
+
+declare module '@mui/material/styles' {
+  interface Theme {
+    sage: { checkRadius: string };
+  }
+  interface ThemeOptions {
+    sage?: { checkRadius: string };
+  }
+}
 
 export interface Scheme {
   mode: 'light' | 'dark';
@@ -51,9 +68,13 @@ const schemes: Record<ThemeName, Scheme> = {
 };
 
 /** MUI theme shaped toward Material 3: quiet color, Newsreader and Inter. */
-export function createSageTheme(name: ThemeName = ThemeName.Meadow): Theme {
+export function createSageTheme(
+  name: ThemeName = ThemeName.Meadow,
+  checkboxShape: CheckboxShape = CheckboxShape.Soft,
+): Theme {
   const s = schemes[name];
   return createTheme({
+    sage: { checkRadius: checkRadius[checkboxShape] ?? checkRadius.soft },
     palette: {
       mode: s.mode,
       primary: { main: s.primary, contrastText: sage.ink },
