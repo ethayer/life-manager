@@ -88,4 +88,11 @@ export class User extends BaseEntity {
   /** The mark inside a checked box. */
   @Column('simple-enum', { enum: CHECK_STYLES, default: CheckStyle.Check })
   checkStyle: CheckStyle;
+
+  /**
+   * Categories this person closed on the Categories list. They start open,
+   * and stay as left on every device.
+   */
+  @Column('simple-json', { default: '[]' })
+  closedCategoryIds: string[];
 }

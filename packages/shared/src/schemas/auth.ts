@@ -72,6 +72,8 @@ export const sessionUserSchema = z.object({
   theme: z.enum(THEME_NAMES),
   checkboxRoundness: z.number(),
   checkStyle: z.enum(CHECK_STYLES),
+  /** Categories closed on the Categories list; the rest are open. */
+  closedCategoryIds: z.array(z.string()),
   permissions: z.array(z.string()),
 });
 export type SessionUser = z.infer<typeof sessionUserSchema>;
@@ -81,6 +83,7 @@ export const preferencesUpdateSchema = z
   .object({
     checkboxRoundness: z.int().min(0).max(CHECKBOX_ROUNDNESS_MAX),
     checkStyle: z.enum(CHECK_STYLES),
+    closedCategoryIds: z.array(z.uuid()).max(1000),
   })
   .partial();
 export type PreferencesUpdate = z.input<typeof preferencesUpdateSchema>;

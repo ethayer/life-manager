@@ -8,6 +8,7 @@ import { CategoriesWithoutColor1796611265635 } from './1796611265635-CategoriesW
 import { CategoryDescriptions1796780000000 } from './1796780000000-CategoryDescriptions.js';
 import { CheckboxShape1796790000000 } from './1796790000000-CheckboxShape.js';
 import { CheckboxSlider1796800000000 } from './1796800000000-CheckboxSlider.js';
+import { ClosedCategories1796810000000 } from './1796810000000-ClosedCategories.js';
 import { SyncChanges1796607812659 } from './1796607812659-SyncChanges.js';
 
 /**
@@ -26,4 +27,5 @@ export const migrations: Function[] = [
   CategoryDescriptions1796780000000,
   CheckboxShape1796790000000,
   CheckboxSlider1796800000000,
+  ClosedCategories1796810000000,
 ];

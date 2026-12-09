@@ -238,14 +238,17 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
       return engine.write([{ entity: 'subTask', kind: 'delete', id }]);
     },
 
-    async addCategory(name: string, icon: string, sortOrder: number) {
+    async addCategory(
+      v: { name: string; icon: string; description: string | null },
+      sortOrder: number,
+    ) {
       const id = uuid();
       await engine.write([
         {
           entity: 'category',
           kind: 'put',
           id,
-          data: { name: name.trim(), icon, description: null, sortOrder },
+          data: { ...v, name: v.name.trim(), sortOrder },
         },
       ]);
       return id;

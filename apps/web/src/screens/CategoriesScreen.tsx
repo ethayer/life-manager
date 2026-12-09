@@ -30,8 +30,6 @@ import {
   MenuItem,
   Stack,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from '@mui/material';
 import {
   ArchiveIcon,
@@ -40,7 +38,6 @@ import {
   DotsThreeIcon,
   PencilSimpleIcon,
   PlusIcon,
-  ShapesIcon,
 } from '@phosphor-icons/react';
 import {
   type CategoryRow,
@@ -49,11 +46,8 @@ import {
   type TaskRow as Task,
 } from '@sage/shared';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  CategoryDialog,
-  type CategoryDialogMode,
-} from '../components/CategoryDialog';
+import { useNavigate } from 'react-router-dom';
+import { CategoryDialog } from '../components/CategoryDialog';
 import { CategoryIcon } from '../components/CategoryIcon';
 import {
   SortableTaskRow,
@@ -61,6 +55,7 @@ import {
 } from '../components/SortableTaskRow';
 import { TaskRow } from '../components/TaskRow';
 import { categoryLook } from '../lib/categoryLook';
+import { useOpenCategories } from '../lib/closedCategories';
 import { useCategorySummaries } from '../lib/categorySummary';
 import { useNow } from '../lib/device';
 import { useQuickAdd } from '../lib/quickAdd';
@@ -133,29 +128,6 @@ function RowText({ name, summary }: { name: string; summary: string }) {
 const TRAILING_WIDTH = 72;
 const trailingButtonSx = { width: 32, height: 32, p: 0 } as const;
 
-/** Which categories are open, kept on this device between visits. */
-const OPEN_KEY = 'sage.categories.open';
-function useOpenCategories() {
-  const [open, setOpen] = useState<Set<string>>(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]'));
-    } catch {
-      return new Set();
-    }
-  });
-  useEffect(() => {
-    localStorage.setItem(OPEN_KEY, JSON.stringify([...open]));
-  }, [open]);
-  const toggle = (id: string, to?: boolean) =>
-    setOpen((prev) => {
-      const next = new Set(prev);
-      if (to ?? !next.has(id)) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  return { open, toggle };
-}
-
 type DragData = { type: 'category' } | { type: 'task'; categoryId: string };
 
 const dataOf = (d: unknown) => d as DragData | undefined;
@@ -196,7 +168,6 @@ function CategoryTile({
   summary,
   editing,
   expanded,
-  selected,
   dropTarget,
   children,
   onToggle,
@@ -206,7 +177,6 @@ function CategoryTile({
   summary: string;
   editing: boolean;
   expanded: boolean;
-  selected: boolean;
   /** A task is being dragged over this closed category. */
   dropTarget: boolean;
   children: ReactNode;
@@ -244,11 +214,7 @@ function CategoryTile({
           ...rowSx,
           position: 'relative',
           transition: 'background-color 200ms',
-          bgcolor: dropTarget
-            ? 'rgba(231, 239, 226, 0.9)'
-            : selected
-              ? 'rgba(231, 239, 226, 0.6)'
-              : 'transparent',
+          bgcolor: dropTarget ? 'rgba(231, 239, 226, 0.9)' : 'transparent',
           ...(!editing && {
             cursor: 'pointer',
             '@media (hover: hover)': {
@@ -409,16 +375,12 @@ function ListCard({ children }: { children: ReactNode }) {
  * All categories in one list, each opening in place to show its tasks.
  * Tasks drag to a new place, or onto another category to move there.
  * Edit closes them all and shows drag handles to reorder the categories,
- * and each one's options: Rename, Change icon, Archive. "See all" opens
- * the whole category (with On Hold): in the panel on the right on a wide
- * screen, elsewhere on its own page.
+ * and each one's options: Edit (the same editor as New) and Archive.
+ * Categories start open; the ones you close stay closed on every device.
+ * "See all" opens the category's own page, with On Hold.
  */
 export function CategoriesScreen() {
-  const theme = useTheme();
-  const desktop = useMediaQuery(theme.breakpoints.up('lg'));
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const selected = params.get('category');
   const categories = useCategories();
   const tasks = useTasks();
   const now = useNow();
@@ -442,10 +404,8 @@ export function CategoriesScreen() {
     category: CategoryRow;
     anchor: HTMLElement;
   } | null>(null);
-  const [dialog, setDialog] = useState<{
-    mode: CategoryDialogMode;
-    category?: CategoryRow;
-  } | null>(null);
+  /** The category editor: empty for a new one. */
+  const [dialog, setDialog] = useState<{ category?: CategoryRow } | null>(null);
 
   const sensors = useTaskDragSensors();
 
@@ -486,7 +446,7 @@ export function CategoriesScreen() {
   const idsIn = (categoryId: string) =>
     moving?.[categoryId] ?? byCategory.ids.get(categoryId) ?? [];
 
-  const isOpen = (id: string) => !editing && expandedSet.open.has(id);
+  const isOpen = (id: string) => !editing && expandedSet.isOpen(id);
 
   // Holding a task over a closed category opens it, to drop in place.
   useEffect(() => {
@@ -602,15 +562,7 @@ export function CategoriesScreen() {
       .finally(() => setMoving(null));
   };
 
-  const seeAll = (c: CategoryRow) => {
-    if (desktop) {
-      setParams((prev) => {
-        const p = new URLSearchParams(prev);
-        p.set('category', c.id);
-        return p;
-      });
-    } else navigate(`/categories/${c.id}`);
-  };
+  const seeAll = (c: CategoryRow) => navigate(`/categories/${c.id}`);
 
   const summaryText = (id: string) =>
     summaries.byCategory.get(id) ?? 'Nothing open';
@@ -648,7 +600,7 @@ export function CategoriesScreen() {
 
       <Card sx={{ borderRadius: '20px' }}>
         <ButtonBase
-          onClick={() => setDialog({ mode: 'new' })}
+          onClick={() => setDialog({})}
           sx={{ ...rowSx, p: 2, borderRadius: '20px' }}
         >
           <Box
@@ -705,7 +657,6 @@ export function CategoriesScreen() {
                       summary={summaryText(c.id)}
                       editing={editing}
                       expanded={isOpen(c.id)}
-                      selected={desktop && !editing && selected === c.id}
                       dropTarget={overClosed === c.id}
                       onToggle={() => expandedSet.toggle(c.id)}
                       onMore={(anchor) => setMenu({ category: c, anchor })}
@@ -804,25 +755,14 @@ export function CategoriesScreen() {
       >
         <MenuItem
           onClick={() => {
-            setDialog({ mode: 'rename', category: menu!.category });
+            setDialog({ category: menu!.category });
             setMenu(null);
           }}
         >
           <ListItemIcon>
             <PencilSimpleIcon size={18} weight="light" />
           </ListItemIcon>
-          Rename
-        </MenuItem>
-        <MenuItem
-          onClick={() => {
-            setDialog({ mode: 'icon', category: menu!.category });
-            setMenu(null);
-          }}
-        >
-          <ListItemIcon>
-            <ShapesIcon size={18} weight="light" />
-          </ListItemIcon>
-          Change icon
+          Edit
         </MenuItem>
         <MenuItem
           onClick={() => {
@@ -839,17 +779,12 @@ export function CategoriesScreen() {
 
       {dialog && (
         <CategoryDialog
-          mode={dialog.mode}
           category={dialog.category}
           onClose={() => setDialog(null)}
-          onSave={({ name, icon }) => {
-            if (dialog.mode === 'new')
-              void actions.addCategory(name, icon, categories.length);
-            else if (dialog.category)
-              void actions.updateCategory(
-                dialog.category.id,
-                dialog.mode === 'rename' ? { name } : { icon },
-              );
+          onSave={(draft) => {
+            if (dialog.category)
+              void actions.updateCategory(dialog.category.id, draft);
+            else void actions.addCategory(draft, categories.length);
           }}
         />
       )}

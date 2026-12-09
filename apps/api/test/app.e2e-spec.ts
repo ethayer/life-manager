@@ -151,6 +151,32 @@ describe('API (e2e)', () => {
     expect(after.body).toMatchObject({ checkboxRoundness: 50, checkStyle: 'leaf' });
   });
 
+  it('remembers which categories the person closed', async () => {
+    const cookie = await setUp();
+    const before = await http()
+      .get('/api/auth/me')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(before.body.closedCategoryIds).toEqual([]);
+
+    await http()
+      .patch('/api/auth/me')
+      .set('Cookie', cookie)
+      .send({ closedCategoryIds: ['not-an-id'] })
+      .expect(400);
+    const id = '0b6f3c1e-8a4d-4c2b-9f1e-2d3c4b5a6f70';
+    await http()
+      .patch('/api/auth/me')
+      .set('Cookie', cookie)
+      .send({ closedCategoryIds: [id] })
+      .expect(200);
+    const after = await http()
+      .get('/api/auth/me')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(after.body.closedCategoryIds).toEqual([id]);
+  });
+
   it('signs in and out with email and password', async () => {
     await setUp();
     await http()

@@ -22,7 +22,6 @@ import {
 import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuickAdd } from '../lib/quickAdd';
-import { CategoryAside } from './CategoryAside';
 import { OfflineBanner } from './OfflineBanner';
 import { TaskDetailHost } from './TaskDetail';
 
@@ -228,7 +227,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   // On a category page, new tasks start in that category.
   const onCategory = /^\/categories\/([^/]+)/.exec(pathname)?.[1];
   const add = () => quickAdd(onCategory ? { categoryId: onCategory } : {});
-  const categoryAside = desktop && pathname === '/categories';
   const current =
     nav.find((n) => n.path !== '/' && pathname.startsWith(n.path))?.path ?? '/';
 
@@ -256,16 +254,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         ) : (
           <Rail current={current} onAdd={add} />
         )}
-        {/* Keeps room for the page when the task pane is open beside it
-            (less beside the Categories panel, so all three fit at 1200px). */}
-        <Box
-          data-split-main
-          sx={{ flex: 1, minWidth: { xs: 0, md: categoryAside ? 240 : 360 } }}
-        >
+        {/* Keeps room for the page when the task pane is open beside it. */}
+        <Box data-split-main sx={{ flex: 1, minWidth: { xs: 0, md: 360 } }}>
           <OfflineBanner />
           {content}
         </Box>
-        {categoryAside && <CategoryAside />}
         <TaskDetailHost />
       </Box>
     );

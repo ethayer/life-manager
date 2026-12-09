@@ -31,6 +31,7 @@ export function toAuthUser(
     theme: user.theme,
     checkboxRoundness: user.checkboxRoundness,
     checkStyle: user.checkStyle,
+    closedCategoryIds: user.closedCategoryIds ?? [],
     permissions: permissionsFor(user),
     sessionId,
   };
