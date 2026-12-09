@@ -1,4 +1,19 @@
-import { Button, Card, Divider, Stack, Typography } from '@mui/material';
+import {
+  Card,
+  Divider,
+  IconButton,
+  ListItemIcon,
+  Menu,
+  MenuItem,
+  Stack,
+  Typography,
+} from '@mui/material';
+import {
+  CheckIcon,
+  DotsThreeIcon,
+  PauseIcon,
+  SunHorizonIcon,
+} from '@phosphor-icons/react';
 import {
   HoldChoice,
   type CategoryRow,
@@ -38,8 +53,8 @@ export function GroupHeading({
 }
 
 /**
- * A card of task rows. With `quickActions`, each row offers Done,
- * Tomorrow and On Hold, as Still waiting does.
+ * A card of task rows. With `quickActions`, each row has a ⋯ menu with
+ * Done, Tomorrow and On Hold, as Still waiting does.
  */
 export function TaskGroup({
   tasks,
@@ -65,6 +80,9 @@ export function TaskGroup({
   const [hold, setHold] = useState<{ task: Task; anchor: HTMLElement } | null>(
     null,
   );
+  const [menu, setMenu] = useState<{ task: Task; anchor: HTMLElement } | null>(
+    null,
+  );
 
   return (
     <Card
@@ -86,32 +104,64 @@ export function TaskGroup({
             showCategory={showCategory}
             onToggle={() => void actions.complete(t)}
             onOpen={() => open(t.id)}
-            actions={
+            trailing={
               quickActions && (
-                <>
-                  <Button size="small" onClick={() => void actions.complete(t)}>
-                    Done
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => void actions.hold(t, HoldChoice.Tomorrow)}
-                  >
-                    Tomorrow
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={(e) =>
-                      setHold({ task: t, anchor: e.currentTarget })
-                    }
-                  >
-                    On Hold
-                  </Button>
-                </>
+                <IconButton
+                  aria-label={`More for ${t.title}`}
+                  aria-haspopup="menu"
+                  onClick={(e) => setMenu({ task: t, anchor: e.currentTarget })}
+                  sx={{ width: 36, height: 36, color: 'text.secondary' }}
+                >
+                  <DotsThreeIcon size={20} weight="bold" />
+                </IconButton>
               )
             }
           />
         </Fragment>
       ))}
+      <Menu
+        anchorEl={menu?.anchor}
+        open={!!menu}
+        onClose={() => setMenu(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{ list: { 'aria-label': 'Task actions' } }}
+      >
+        <MenuItem
+          onClick={() => {
+            void actions.complete(menu!.task);
+            setMenu(null);
+          }}
+        >
+          <ListItemIcon>
+            <CheckIcon size={18} weight="light" />
+          </ListItemIcon>
+          Done
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            void actions.hold(menu!.task, HoldChoice.Tomorrow);
+            setMenu(null);
+          }}
+        >
+          <ListItemIcon>
+            <SunHorizonIcon size={18} weight="light" />
+          </ListItemIcon>
+          Tomorrow
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            // The hold choices open from the same ⋯, in its place.
+            setHold(menu);
+            setMenu(null);
+          }}
+        >
+          <ListItemIcon>
+            <PauseIcon size={18} weight="light" />
+          </ListItemIcon>
+          On Hold…
+        </MenuItem>
+      </Menu>
       {hold && (
         <HoldMenu
           task={hold.task}

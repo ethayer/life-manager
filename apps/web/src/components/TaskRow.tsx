@@ -32,8 +32,8 @@ export interface TaskRowProps {
   done?: boolean;
   onToggle: () => void;
   onOpen: () => void;
-  /** Quick actions under the row, such as Still waiting's. */
-  actions?: ReactNode;
+  /** A control at the row's end, such as Still waiting's ⋯ menu. */
+  trailing?: ReactNode;
 }
 
 function Meta({ children }: { children: ReactNode }) {
@@ -48,6 +48,55 @@ function Meta({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Which category a task is in, beside its title where tasks from many
+ * categories mix (Today). Categories have no colours: one quiet tint.
+ */
+function CategoryChip({
+  category,
+  muted,
+}: {
+  category: CategoryRow;
+  muted?: boolean;
+}) {
+  return (
+    <Box
+      component="span"
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 0.5,
+        maxWidth: '100%',
+        px: 1,
+        py: 0.25,
+        borderRadius: 999,
+        bgcolor: 'background.default',
+        color: categoryLook.text,
+        opacity: muted ? 0.6 : 1,
+        flexShrink: 0,
+      }}
+    >
+      <CategoryIcon
+        name={category.icon}
+        weight={category.iconWeight}
+        size={14}
+        color={categoryLook.text}
+      />
+      <Typography
+        variant="caption"
+        sx={{
+          color: 'inherit',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}
+      >
+        {category.name}
+      </Typography>
+    </Box>
+  );
+}
+
 /** One task in a list: a round check, the title and a quiet line of details. */
 export function TaskRow({
   task,
@@ -59,24 +108,11 @@ export function TaskRow({
   done,
   onToggle,
   onOpen,
-  actions,
+  trailing,
 }: TaskRowProps) {
   const { user } = useDevice();
-  const look = categoryLook;
   const held = task.status === TaskStatus.OnHold && !isBackFromHold(task);
   const meta: ReactNode[] = [];
-  if (showCategory && category)
-    meta.push(
-      <Meta key="c">
-        <CategoryIcon
-          name={category.icon}
-          weight={category.iconWeight}
-          size={14}
-          color={look.text}
-        />
-        <Typography variant="caption">{category.name}</Typography>
-      </Meta>,
-    );
   if (held)
     meta.push(
       <Meta key="h">
@@ -162,27 +198,43 @@ export function TaskRow({
             '& .MuiTouchRipple-ripplePulsate': { opacity: 0.08 },
           }}
         >
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <Typography
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+            <Box
               sx={{
                 flex: 1,
                 minWidth: 0,
-                overflowWrap: 'anywhere',
-                ...(done && {
-                  color: 'text.secondary',
-                  textDecoration: 'line-through',
-                }),
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                columnGap: 1,
+                rowGap: 0.5,
               }}
             >
-              {task.title}
-            </Typography>
+              <Typography
+                sx={{
+                  minWidth: 0,
+                  overflowWrap: 'anywhere',
+                  ...(done && {
+                    color: 'text.secondary',
+                    textDecoration: 'line-through',
+                  }),
+                }}
+              >
+                {task.title}
+              </Typography>
+              {showCategory && category && (
+                <CategoryChip category={category} muted={done} />
+              )}
+            </Box>
             {task.priority === 'high' && !done && (
-              <FlagIcon
-                size={16}
-                weight="fill"
-                color={sage.rose}
-                aria-label="High priority"
-              />
+              <Box sx={{ display: 'flex', pt: 0.5 }}>
+                <FlagIcon
+                  size={16}
+                  weight="fill"
+                  color={sage.rose}
+                  aria-label="High priority"
+                />
+              </Box>
             )}
           </Stack>
           {meta.length > 0 && !done && (
@@ -200,22 +252,12 @@ export function TaskRow({
             </Stack>
           )}
         </ButtonBase>
-        {actions && (
-          <Stack
-            direction="row"
-            sx={{
-              gap: 0.5,
-              mt: 0.5,
-              ml: -1,
-              flexWrap: 'wrap',
-              position: 'relative',
-              zIndex: 1,
-            }}
-          >
-            {actions}
-          </Stack>
-        )}
       </Box>
+      {trailing && (
+        <Box sx={{ mt: 0.5, position: 'relative', zIndex: 1, flexShrink: 0 }}>
+          {trailing}
+        </Box>
+      )}
     </Box>
   );
 }
