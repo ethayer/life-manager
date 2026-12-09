@@ -34,7 +34,7 @@ function Preview({ radius, style }: { radius: string; style: CheckStyle }) {
     <Stack
       aria-hidden
       spacing={1.5}
-      sx={{ mt: 2, p: 2, borderRadius: 4, bgcolor: 'background.default' }}
+      sx={{ mt: 2, p: 2, borderRadius: '16px', bgcolor: 'background.default' }}
     >
       {rows.map((r) => (
         <Stack
@@ -174,7 +174,7 @@ export function AppearanceCard() {
                 aria-checked={on}
                 onClick={() => !on && void save({ checkStyle: style })}
                 sx={{
-                  borderRadius: 4,
+                  borderRadius: '12px',
                   py: 2,
                   px: 1,
                   border: 2,

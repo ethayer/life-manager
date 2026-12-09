@@ -105,7 +105,7 @@ function SectionList({
             selected={selected}
             aria-current={selected ? 'page' : undefined}
             sx={{
-              borderRadius: 3,
+              borderRadius: '12px',
               '&.Mui-selected, &.Mui-selected:hover': {
                 bgcolor: 'background.paper',
               },
