@@ -5,7 +5,6 @@ import {
   ButtonBase,
   Card,
   Dialog,
-  Drawer,
   IconButton,
   InputBase,
   ListItemIcon,
@@ -63,9 +62,8 @@ import { CategoryIcon } from './CategoryIcon';
 import { HoldMenu } from './HoldMenu';
 import { RepeatDialog } from './RepeatDialog';
 import { RoundCheck } from './RoundCheck';
+import { ResizablePane } from './ResizablePane';
 import { RichTextField } from './richText/RichTextField';
-
-const PANEL_WIDTH = 400;
 
 /** Desktop: a white side panel. Phone: a page of white cards on sage. */
 type Layout = 'panel' | 'page';
@@ -1059,10 +1057,14 @@ function NewTask({
   );
 }
 
+const PANE_WIDTH_KEY = 'sage.taskPaneWidth';
+
 /**
- * The task in ?task=id, or a new one at ?task=new: a white panel on the
- * right on wide screens, its own page on a phone. Creating and editing
- * share one form.
+ * The task in ?task=id, or a new one at ?task=new. From 900px wide
+ * (landscape iPad and desktop) it is a resizable pane beside the page,
+ * which gives up its width; on a phone or portrait tablet it is its own
+ * full-screen page. Creating and editing share one form. AppShell renders
+ * this as the last item of its row so the pane sits in the layout.
  */
 export function TaskDetailHost() {
   const theme = useTheme();
@@ -1095,24 +1097,11 @@ export function TaskDetailHost() {
   return (
     <>
       {wide ? (
-        <Drawer
-          anchor="right"
-          open={isOpen}
-          onClose={close}
-          slotProps={{
-            paper: {
-              sx: {
-                width: PANEL_WIDTH,
-                borderRadius: 0,
-                boxShadow: 'none',
-                borderLeft: 1,
-                borderColor: 'background.default',
-              },
-            },
-          }}
-        >
-          {body('panel')}
-        </Drawer>
+        isOpen && (
+          <ResizablePane storageKey={PANE_WIDTH_KEY} label="Task details">
+            {body('panel')}
+          </ResizablePane>
+        )
       ) : (
         <Dialog
           fullScreen

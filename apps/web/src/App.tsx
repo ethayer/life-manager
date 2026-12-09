@@ -3,7 +3,6 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { DeviceDataProvider } from './components/DeviceDataProvider';
 import { QuickAddProvider } from './components/QuickAddProvider';
-import { TaskDetailHost } from './components/TaskDetail';
 import { CategoriesScreen } from './screens/CategoriesScreen';
 import { CategoryScreen } from './screens/CategoryScreen';
 import { useSession } from './lib/session';
@@ -86,7 +85,6 @@ export function App() {
                 />
               </Routes>
             </AppShell>
-            <TaskDetailHost />
           </QuickAddProvider>
         </DeviceDataProvider>
       );
