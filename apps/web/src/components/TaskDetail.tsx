@@ -912,8 +912,6 @@ function TaskForm({
             alignItems: 'center',
             bgcolor: sage.blueTint,
             color: sage.blueText,
-            borderLeft: 4,
-            borderColor: sage.blueText,
             borderRadius: '20px',
             p: 2,
           }}
