@@ -124,13 +124,9 @@ export function TaskRow({
         </Typography>
       </Meta>,
     );
-  else if (showDate && task.dueDate && task.dueDate !== today)
-    meta.push(
-      <Typography key="d" variant="caption" color="text.secondary">
-        {dueLabel(task.dueDate, today)}
-      </Typography>,
-    );
-  if (task.dueTime)
+  // The due date sits at the row's end, as in the design, with its time.
+  const dueAt = !held && !done && showDate ? task.dueDate : null;
+  if (task.dueTime && !dueAt)
     meta.push(
       <Typography key="t" variant="caption" color="text.secondary">
         {timeLabel(task.dueTime)}
@@ -253,6 +249,33 @@ export function TaskRow({
           )}
         </ButtonBase>
       </Box>
+      {dueAt && (
+        <Stack
+          sx={{
+            flexShrink: 0,
+            alignItems: 'flex-end',
+            pt: 1.25,
+            pr: 1,
+            // Words only: a tap here still opens the task.
+            pointerEvents: 'none',
+          }}
+        >
+          <Typography
+            variant="body2"
+            sx={{
+              color: dueAt === today ? sage.primaryText : 'text.secondary',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {dueLabel(dueAt, today)}
+          </Typography>
+          {task.dueTime && (
+            <Typography variant="caption" color="text.secondary">
+              {timeLabel(task.dueTime)}
+            </Typography>
+          )}
+        </Stack>
+      )}
       {trailing && (
         <Box sx={{ mt: 0.5, position: 'relative', zIndex: 1, flexShrink: 0 }}>
           {trailing}
