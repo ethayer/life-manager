@@ -21,16 +21,11 @@ import {
 import {
   ArchiveIcon,
   ArrowLeftIcon,
-  ArrowsClockwiseIcon,
   DotsThreeIcon,
-  FlagIcon,
-  FolderSimpleIcon,
   LeafIcon,
   PauseIcon,
   PlusIcon,
-  SunIcon,
   XIcon,
-  type Icon,
 } from '@phosphor-icons/react';
 import {
   addDays,
@@ -89,15 +84,8 @@ const linkSx = {
   '&:hover': { color: 'text.primary' },
 } as const;
 
-function FieldRow({
-  icon: Glyph,
-  label,
-  children,
-}: {
-  icon: Icon;
-  label: string;
-  children: ReactNode;
-}) {
+/** A labelled field: the word on the left, its control on the right. */
+function FieldRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Box
       sx={{
@@ -109,14 +97,9 @@ function FieldRow({
         minHeight: 52,
       }}
     >
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ alignItems: 'center', color: 'text.secondary', flexShrink: 0 }}
-      >
-        <Glyph size={20} weight="light" />
-        <Typography variant="body2">{label}</Typography>
-      </Stack>
+      <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
+        {label}
+      </Typography>
       <Box
         sx={{
           display: 'flex',
@@ -613,16 +596,16 @@ function TaskForm({
 
   const fields = (
     <>
-      <FieldRow icon={FolderSimpleIcon} label="Category">
+      <FieldRow label="Category">
         <CategoryField task={task} update={update} />
       </FieldRow>
-      <FieldRow icon={FlagIcon} label="Priority">
+      <FieldRow label="Priority">
         <PriorityField task={task} update={update} />
       </FieldRow>
-      <FieldRow icon={SunIcon} label="Due">
+      <FieldRow label="Due">
         <DueField task={task} today={today} update={update} />
       </FieldRow>
-      <FieldRow icon={ArrowsClockwiseIcon} label="Repeat">
+      <FieldRow label="Repeat">
         <ButtonBase
           onClick={() => setRepeatOpen(true)}
           sx={{
