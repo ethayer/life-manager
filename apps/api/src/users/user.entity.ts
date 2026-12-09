@@ -1,6 +1,7 @@
 import {
-  CHECKBOX_SHAPES,
-  CheckboxShape,
+  CHECK_STYLES,
+  CheckStyle,
+  DEFAULT_CHECKBOX_ROUNDNESS,
   HOUSEHOLD_ROLES,
   HouseholdRole,
   SERVER_ROLES,
@@ -80,7 +81,11 @@ export class User extends BaseEntity {
   @Column('simple-enum', { enum: THEME_NAMES, default: ThemeName.Meadow })
   theme: ThemeName;
 
-  /** Square, soft square, rounded or circle; the same on every device. */
-  @Column('simple-enum', { enum: CHECKBOX_SHAPES, default: CheckboxShape.Soft })
-  checkboxShape: CheckboxShape;
+  /** Checkbox corners, 0 (square) to 50 (circle); the same on every device. */
+  @Column('integer', { default: DEFAULT_CHECKBOX_ROUNDNESS })
+  checkboxRoundness: number;
+
+  /** The mark inside a checked box. */
+  @Column('simple-enum', { enum: CHECK_STYLES, default: CheckStyle.Check })
+  checkStyle: CheckStyle;
 }

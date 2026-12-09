@@ -4,42 +4,83 @@ import {
   ButtonBase,
   Card,
   CardContent,
+  Slider,
   Stack,
   Typography,
 } from '@mui/material';
 import {
-  CHECKBOX_SHAPE_LABELS,
-  CHECKBOX_SHAPES,
-  type CheckboxShape,
-  CheckboxShape as Shapes,
+  CHECK_STYLE_LABELS,
+  CHECK_STYLES,
+  CHECKBOX_ROUNDNESS_MAX,
+  CheckStyle,
+  DEFAULT_CHECKBOX_ROUNDNESS,
+  type PreferencesUpdate,
   type SessionUser,
 } from '@sage/shared';
 import { useState } from 'react';
 import { api, ApiError } from '../lib/api';
 import { useSession, useUser } from '../lib/session';
-import { checkRadius } from '../theme';
 import { CheckMark } from './CheckMark';
 
-/** How Sage looks for you: checkbox shape, saved to your account. */
+const MAX = CHECKBOX_ROUNDNESS_MAX;
+
+/** Two sample tasks, so a change shows before it's saved. */
+function Preview({ radius, style }: { radius: string; style: CheckStyle }) {
+  const rows = [
+    { title: 'Water the plants', done: false },
+    { title: 'Morning walk', done: true },
+  ];
+  return (
+    <Stack
+      aria-hidden
+      spacing={1.5}
+      sx={{ mt: 2, p: 2, borderRadius: 4, bgcolor: 'background.default' }}
+    >
+      {rows.map((r) => (
+        <Stack
+          key={r.title}
+          direction="row"
+          spacing={1.5}
+          sx={{ alignItems: 'center' }}
+        >
+          <CheckMark
+            state={r.done ? 'on' : 'off'}
+            size={24}
+            radius={radius}
+            checkStyle={style}
+          />
+          <Typography color={r.done ? 'text.secondary' : 'text.primary'}>
+            {r.title}
+          </Typography>
+        </Stack>
+      ))}
+    </Stack>
+  );
+}
+
+/** How Sage looks for you: checkbox corners and check mark, saved to your account. */
 export function AppearanceCard() {
   const user = useUser();
   const { signedIn } = useSession();
   const [error, setError] = useState<string | null>(null);
-  const current = user.checkboxShape ?? Shapes.Soft;
+  const savedRoundness = user.checkboxRoundness ?? DEFAULT_CHECKBOX_ROUNDNESS;
+  const savedStyle = user.checkStyle ?? CheckStyle.Check;
+  // While the slider moves, only the preview changes; letting go saves it.
+  const [dragging, setDragging] = useState<number | null>(null);
+  const roundness = dragging ?? savedRoundness;
+  const radius = `${roundness}%`;
 
-  const choose = async (shape: CheckboxShape) => {
-    if (shape === current) return;
+  const save = async (change: PreferencesUpdate) => {
     setError(null);
+    const before = user;
     // Show it straight away; put it back if the server can't save it.
-    signedIn({ ...user, checkboxShape: shape });
+    signedIn({ ...user, ...change });
     try {
-      const saved = await api<SessionUser>('/auth/me', {
-        method: 'PATCH',
-        body: { checkboxShape: shape },
-      });
-      signedIn(saved);
+      signedIn(
+        await api<SessionUser>('/auth/me', { method: 'PATCH', body: change }),
+      );
     } catch (err) {
-      signedIn({ ...user, checkboxShape: current });
+      signedIn(before);
       setError(
         err instanceof ApiError
           ? err.message
@@ -55,19 +96,65 @@ export function AppearanceCard() {
           Appearance
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 1 }}>
-          Choose the checkbox shape you like. It follows you to every device.
+          Choose how your checkboxes look. Your choice follows you to every
+          device.
         </Typography>
         {error && (
           <Alert severity="error" sx={{ mt: 2 }}>
             {error}
           </Alert>
         )}
-        <Typography variant="subtitle1" sx={{ mt: 3 }} id="checkbox-shape">
+
+        <Preview radius={radius} style={savedStyle} />
+
+        <Typography variant="subtitle1" sx={{ mt: 3 }} id="checkbox-corners">
           Checkbox shape
+        </Typography>
+        <Stack
+          direction="row"
+          spacing={2}
+          sx={{ alignItems: 'center', mt: 1, px: 0.5 }}
+        >
+          <CheckMark state="off" size={18} radius="50%" />
+          {/* Circle on the left, square on the right: the value runs backwards. */}
+          <Slider
+            aria-labelledby="checkbox-corners"
+            min={0}
+            max={MAX}
+            step={1}
+            value={MAX - roundness}
+            onChange={(_, v) => setDragging(MAX - (v as number))}
+            onChangeCommitted={(_, v) => {
+              setDragging(null);
+              const next = MAX - (v as number);
+              if (next !== savedRoundness)
+                void save({ checkboxRoundness: next });
+            }}
+            marks={[{ value: MAX - DEFAULT_CHECKBOX_ROUNDNESS }]}
+            getAriaValueText={(v) =>
+              v === 0 ? 'Circle' : v === MAX ? 'Square' : `${v * 2}% square`
+            }
+          />
+          <CheckMark state="off" size={18} radius="0" />
+        </Stack>
+        <Stack
+          direction="row"
+          sx={{ justifyContent: 'space-between', mt: -0.5 }}
+        >
+          <Typography variant="body2" color="text.secondary">
+            Circle
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Square
+          </Typography>
+        </Stack>
+
+        <Typography variant="subtitle1" sx={{ mt: 3 }} id="check-style">
+          Check mark
         </Typography>
         <Box
           role="radiogroup"
-          aria-labelledby="checkbox-shape"
+          aria-labelledby="check-style"
           sx={{
             mt: 1.5,
             display: 'grid',
@@ -78,14 +165,14 @@ export function AppearanceCard() {
             gap: 1.5,
           }}
         >
-          {CHECKBOX_SHAPES.map((shape) => {
-            const on = shape === current;
+          {CHECK_STYLES.map((style) => {
+            const on = style === savedStyle;
             return (
               <ButtonBase
-                key={shape}
+                key={style}
                 role="radio"
                 aria-checked={on}
-                onClick={() => void choose(shape)}
+                onClick={() => !on && void save({ checkStyle: style })}
                 sx={{
                   borderRadius: 4,
                   py: 2,
@@ -98,15 +185,16 @@ export function AppearanceCard() {
               >
                 <Stack spacing={1.25} sx={{ alignItems: 'center' }}>
                   <CheckMark
-                    state={on ? 'on' : 'off'}
+                    state="on"
                     size={28}
-                    radius={checkRadius[shape]}
+                    radius={radius}
+                    checkStyle={style}
                   />
                   <Typography
                     variant="body2"
                     sx={{ fontWeight: on ? 600 : 400 }}
                   >
-                    {CHECKBOX_SHAPE_LABELS[shape]}
+                    {CHECK_STYLE_LABELS[style]}
                   </Typography>
                 </Stack>
               </ButtonBase>

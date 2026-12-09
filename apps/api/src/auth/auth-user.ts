@@ -29,7 +29,8 @@ export function toAuthUser(
     kind: user.kind,
     timezone: user.timezone,
     theme: user.theme,
-    checkboxShape: user.checkboxShape,
+    checkboxRoundness: user.checkboxRoundness,
+    checkStyle: user.checkStyle,
     permissions: permissionsFor(user),
     sessionId,
   };

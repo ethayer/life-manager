@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { HOUSEHOLD_ROLES, SERVER_ROLES } from '../roles.js';
-import { CHECKBOX_SHAPES, THEME_NAMES, USER_KINDS } from '../vocabulary.js';
+import {
+  CHECK_STYLES,
+  CHECKBOX_ROUNDNESS_MAX,
+  THEME_NAMES,
+  USER_KINDS,
+} from '../vocabulary.js';
 
 export const emailSchema = z
   .string()
@@ -65,14 +70,18 @@ export const sessionUserSchema = z.object({
   kind: z.enum(USER_KINDS),
   timezone: z.string(),
   theme: z.enum(THEME_NAMES),
-  checkboxShape: z.enum(CHECKBOX_SHAPES),
+  checkboxRoundness: z.number(),
+  checkStyle: z.enum(CHECK_STYLES),
   permissions: z.array(z.string()),
 });
 export type SessionUser = z.infer<typeof sessionUserSchema>;
 
 /** Personal choices that follow someone to every device. Send only what changes. */
 export const preferencesUpdateSchema = z
-  .object({ checkboxShape: z.enum(CHECKBOX_SHAPES) })
+  .object({
+    checkboxRoundness: z.int().min(0).max(CHECKBOX_ROUNDNESS_MAX),
+    checkStyle: z.enum(CHECK_STYLES),
+  })
   .partial();
 export type PreferencesUpdate = z.input<typeof preferencesUpdateSchema>;
 

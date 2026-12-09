@@ -1,22 +1,52 @@
-import { Box } from '@mui/material';
-import { CheckIcon, MinusIcon } from '@phosphor-icons/react';
+import { Box, useTheme } from '@mui/material';
+import {
+  CheckFatIcon,
+  CheckIcon,
+  CircleIcon,
+  LeafIcon,
+  MinusIcon,
+} from '@phosphor-icons/react';
+import type { CheckStyle } from '@sage/shared';
+
+/** The mark drawn inside a checked box, for each check style. */
+export function CheckGlyph({
+  style,
+  size,
+}: {
+  style: CheckStyle;
+  size: number;
+}) {
+  switch (style) {
+    case 'soft':
+      return <CheckFatIcon size={size * 0.6} weight="fill" />;
+    case 'dot':
+      return <CircleIcon size={size * 0.4} weight="fill" />;
+    case 'leaf':
+      return <LeafIcon size={size * 0.62} weight="fill" />;
+    default:
+      return <CheckIcon size={size * 0.55} weight="bold" />;
+  }
+}
 
 /**
- * The sage check box: an outlined shape that fills when done. Its corners
- * follow the person's checkbox shape setting (theme.sage.checkRadius).
+ * The sage check box: an outlined shape that fills when done. Its corners and
+ * mark follow the person's settings (theme.sage); previews can override both.
  */
 export function CheckMark({
   state,
   size = 20,
   radius,
+  checkStyle,
 }: {
   state: 'off' | 'on' | 'some';
   size?: number;
-  /** Overrides the person's setting, for previews of each shape. */
+  /** Overrides the person's setting, for previews. */
   radius?: string;
+  /** Overrides the person's setting, for previews. */
+  checkStyle?: CheckStyle;
 }) {
+  const theme = useTheme();
   const filled = state !== 'off';
-  const Mark = state === 'some' ? MinusIcon : CheckIcon;
   return (
     <Box
       component="span"
@@ -25,7 +55,7 @@ export function CheckMark({
         width: size,
         height: size,
         flexShrink: 0,
-        borderRadius: (t) => radius ?? t.sage.checkRadius,
+        borderRadius: radius ?? theme.sage.checkRadius,
         border: 2,
         borderColor: 'primary.main',
         bgcolor: filled ? 'primary.main' : 'transparent',
@@ -35,7 +65,10 @@ export function CheckMark({
         transition: 'background-color 200ms, border-radius 200ms',
       }}
     >
-      {filled && <Mark size={size * 0.55} weight="bold" />}
+      {state === 'some' && <MinusIcon size={size * 0.55} weight="bold" />}
+      {state === 'on' && (
+        <CheckGlyph style={checkStyle ?? theme.sage.checkStyle} size={size} />
+      )}
     </Box>
   );
 }

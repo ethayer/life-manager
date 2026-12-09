@@ -281,7 +281,7 @@ export class AuthController {
     return publicSessionUser(user);
   }
 
-  /** Saves personal choices, such as checkbox shape, so every device shows them. */
+  /** Saves personal choices, such as how checkboxes look, so every device shows them. */
   @Patch('me')
   async updateMe(
     @CurrentUser() user: AuthUser,

@@ -116,31 +116,39 @@ describe('API (e2e)', () => {
     await http().post('/api/setup').send(setupBody).expect(409);
   });
 
-  it('saves checkbox shape for the person, soft square by default', async () => {
+  it('saves checkbox roundness and check style for the person', async () => {
     const cookie = await setUp();
     const before = await http()
       .get('/api/auth/me')
       .set('Cookie', cookie)
       .expect(200);
-    expect(before.body.checkboxShape).toBe('soft');
+    expect(before.body).toMatchObject({
+      checkboxRoundness: 22,
+      checkStyle: 'check',
+    });
 
     await http()
       .patch('/api/auth/me')
       .set('Cookie', cookie)
-      .send({ checkboxShape: 'oval' })
+      .send({ checkboxRoundness: 51 })
+      .expect(400);
+    await http()
+      .patch('/api/auth/me')
+      .set('Cookie', cookie)
+      .send({ checkStyle: 'star' })
       .expect(400);
     const saved = await http()
       .patch('/api/auth/me')
       .set('Cookie', cookie)
-      .send({ checkboxShape: 'circle' })
+      .send({ checkboxRoundness: 50, checkStyle: 'leaf' })
       .expect(200);
-    expect(saved.body.checkboxShape).toBe('circle');
+    expect(saved.body).toMatchObject({ checkboxRoundness: 50, checkStyle: 'leaf' });
 
     const after = await http()
       .get('/api/auth/me')
       .set('Cookie', cookie)
       .expect(200);
-    expect(after.body.checkboxShape).toBe('circle');
+    expect(after.body).toMatchObject({ checkboxRoundness: 50, checkStyle: 'leaf' });
   });
 
   it('signs in and out with email and password', async () => {

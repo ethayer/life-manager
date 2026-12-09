@@ -1,26 +1,29 @@
 import { createTheme, type Theme } from '@mui/material/styles';
-import { CheckboxShape, ThemeName } from '@sage/shared';
+import {
+  CHECKBOX_ROUNDNESS_MAX,
+  CheckStyle,
+  DEFAULT_CHECKBOX_ROUNDNESS,
+  ThemeName,
+} from '@sage/shared';
 import { components } from './components';
 import { evening, sage } from './tokens';
 
 const serif = '"Newsreader Variable", Newsreader, Georgia, serif';
 const sans = '"Inter Variable", Inter, system-ui, sans-serif';
 
-/** Corner rounding for each checkbox shape, as a share of the box. */
-export const checkRadius: Record<CheckboxShape, string> = {
-  square: '8%',
-  soft: '22%',
-  rounded: '36%',
-  circle: '50%',
-};
-
 declare module '@mui/material/styles' {
   interface Theme {
-    sage: { checkRadius: string };
+    sage: { checkRadius: string; checkStyle: CheckStyle };
   }
   interface ThemeOptions {
-    sage?: { checkRadius: string };
+    sage?: { checkRadius: string; checkStyle: CheckStyle };
   }
+}
+
+/** The person's checkbox look; anything missing falls back to the defaults. */
+export interface CheckLook {
+  roundness?: number;
+  style?: CheckStyle;
 }
 
 export interface Scheme {
@@ -70,11 +73,18 @@ const schemes: Record<ThemeName, Scheme> = {
 /** MUI theme shaped toward Material 3: quiet color, Newsreader and Inter. */
 export function createSageTheme(
   name: ThemeName = ThemeName.Meadow,
-  checkboxShape: CheckboxShape = CheckboxShape.Soft,
+  check: CheckLook = {},
 ): Theme {
   const s = schemes[name];
+  const roundness = Math.min(
+    CHECKBOX_ROUNDNESS_MAX,
+    Math.max(0, check.roundness ?? DEFAULT_CHECKBOX_ROUNDNESS),
+  );
   return createTheme({
-    sage: { checkRadius: checkRadius[checkboxShape] ?? checkRadius.soft },
+    sage: {
+      checkRadius: `${roundness}%`,
+      checkStyle: check.style ?? CheckStyle.Check,
+    },
     palette: {
       mode: s.mode,
       primary: { main: s.primary, contrastText: sage.ink },

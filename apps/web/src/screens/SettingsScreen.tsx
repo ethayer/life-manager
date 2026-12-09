@@ -53,7 +53,7 @@ function useSections(): Section[] {
     {
       path: 'appearance',
       label: 'Appearance',
-      hint: 'Checkbox shape',
+      hint: 'How checkboxes look',
       icon: PaletteIcon,
       element: <AppearanceCard />,
     },
