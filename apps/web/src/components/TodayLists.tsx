@@ -14,7 +14,7 @@ import {
   PlusIcon,
   SparkleIcon,
 } from '@phosphor-icons/react';
-import { todayView, zonedInstant } from '@sage/shared';
+import { Priority, todayView, zonedInstant } from '@sage/shared';
 import { Fragment, useMemo, useState } from 'react';
 import { useDevice, useNow } from '../lib/device';
 import { useQuickAdd } from '../lib/quickAdd';
@@ -25,6 +25,7 @@ import {
   useTaskActions,
   useTasks,
 } from '../lib/useTaskData';
+import { DayProgress } from './DayProgress';
 import { GroupHeading, TaskGroup } from './TaskGroup';
 import { TaskRow } from './TaskRow';
 
@@ -94,11 +95,22 @@ export function TodayLists() {
     [tasks, today, now],
   );
   const finished = (completions ?? []).filter((c) => byId.has(c.taskId));
+  // The bar is about today only: Still waiting tasks don't count, so a
+  // check-off of something overdue isn't counted as done either.
+  const doneToday = finished.filter(
+    (c) => !c.dueDateWas || c.dueDateWas >= today,
+  ).length;
+  const highLeft = view.today.filter((t) => t.priority === Priority.High).length;
+  const restLeft = view.today.length - highLeft;
 
   if (!tasks || !categoryRows) return null;
 
   return (
     <Stack spacing={4}>
+      {doneToday + view.today.length > 0 && (
+        <DayProgress done={doneToday} high={highLeft} rest={restLeft} />
+      )}
+
       {view.stillWaiting.length > 0 && (
         <Stack spacing={1.5}>
           <GroupHeading
