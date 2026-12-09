@@ -151,6 +151,44 @@ describe('monthly repeats', () => {
   });
 });
 
+describe('yearly repeats', () => {
+  it('lands on a date, the nth weekday of a month, or every few years', () => {
+    // Thanksgiving: the fourth Thursday of November.
+    const t = parseSchedule('FREQ=YEARLY;BYMONTH=11;BYDAY=4TH')!;
+    expect(upcoming(t, '2026-12-08', 2)).toEqual(['2027-11-25', '2028-11-23']);
+    const leap = parseSchedule('FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1')!;
+    expect(upcoming(leap, '2027-01-01', 2)).toEqual([
+      '2027-02-28',
+      '2028-02-29',
+    ]);
+    const every2 = parseSchedule(
+      'FREQ=YEARLY;INTERVAL=2;BYMONTH=5;BYMONTHDAY=3',
+    )!;
+    expect(upcoming(every2, '2026-12-08', 2)).toEqual([
+      '2027-05-03',
+      '2029-05-03',
+    ]);
+  });
+
+  it('round-trips and describes them', () => {
+    for (const rule of [
+      'FREQ=YEARLY;BYMONTH=5;BYMONTHDAY=3',
+      'FREQ=YEARLY;INTERVAL=2;BYMONTH=11;BYDAY=4TH',
+      'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1',
+    ]) {
+      expect(formatSchedule(parseSchedule(rule)!)).toBe(rule);
+    }
+    expect(
+      describeRepeat(schedule('FREQ=YEARLY;BYMONTH=11;BYDAY=4TH', null)),
+    ).toBe('Every year on the fourth Thursday of November');
+    expect(
+      describeRepeat(
+        schedule('FREQ=YEARLY;INTERVAL=2;BYMONTH=2;BYMONTHDAY=-1', null),
+      ),
+    ).toBe('Every 2 years on the last day of February');
+  });
+});
+
 describe('repeats every N', () => {
   it('counts from the day it was done', () => {
     const t = {

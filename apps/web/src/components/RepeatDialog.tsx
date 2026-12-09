@@ -19,6 +19,7 @@ import {
 import { CalendarBlankIcon, MinusIcon, PlusIcon } from '@phosphor-icons/react';
 import {
   addInterval,
+  daysInMonth,
   firstOccurrence,
   formatSchedule,
   type IsoDate,
@@ -49,6 +50,12 @@ const FREQ_UNITS: Array<{ value: Freq; one: string; many: string }> = [
   { value: 'yearly', one: 'year', many: 'years' },
 ];
 const UNITS = Object.values(RepeatUnit);
+const MONTH_NAMES = Array.from({ length: 12 }, (_, i) =>
+  new Date(Date.UTC(2000, i, 1)).toLocaleDateString(undefined, {
+    month: 'long',
+    timeZone: 'UTC',
+  }),
+);
 const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const DAY_NAMES = [
   'Sunday',
@@ -101,7 +108,9 @@ export function RepeatDialog({
   // Schedules start from the due date, or today if that has passed.
   const base = task.dueDate && task.dueDate > today ? task.dueDate : today;
   const parsed = task.repeatRule ? parseSchedule(task.repeatRule) : null;
-  const monthly = parsed?.freq === 'monthly' ? parsed : null;
+  // Monthly and yearly share the "On day" / "On the first Saturday" choice.
+  const monthly =
+    parsed?.freq === 'monthly' || parsed?.freq === 'yearly' ? parsed : null;
 
   const [mode, setMode] = useState<RepeatMode>(task.repeatMode);
   const [freq, setFreq] = useState<Freq>(parsed?.freq ?? 'weekly');
@@ -124,6 +133,9 @@ export function RepeatDialog({
   const [nthDay, setNthDay] = useState(
     monthly && 'nth' in monthly ? monthly.weekday : weekday(base),
   );
+  const [month, setMonth] = useState(
+    parsed?.freq === 'yearly' ? parsed.month : parts(base).m,
+  );
   const [unit, setUnit] = useState<RepeatUnit>(
     task.repeatUnit ?? RepeatUnit.Day,
   );
@@ -137,20 +149,23 @@ export function RepeatDialog({
 
   const schedule = (): Schedule => {
     const interval = Math.max(1, every);
-    const { m, d } = parts(base);
+    const on = monthBy === 'day' ? { day: monthDay } : { nth, weekday: nthDay };
     switch (freq) {
       case 'daily':
         return { freq, interval };
       case 'weekly':
         return { freq, interval, days: [...days].sort() };
       case 'monthly':
-        return monthBy === 'day'
-          ? { freq, interval, day: monthDay }
-          : { freq, interval, nth, weekday: nthDay };
+        return { freq, interval, ...on };
       case 'yearly':
-        return { freq, month: m, day: d };
+        return { freq, interval, month, ...on };
     }
   };
+
+  // Days to offer: all 31 for monthly; the chosen month's days for yearly.
+  const gridDays = freq === 'yearly' ? daysInMonth(2024, month) : 31;
+  // Days past this fall on the last day in some months (or years).
+  const shortest = freq === 'yearly' ? daysInMonth(2023, month) : 28;
 
   const firstDueDate = (): IsoDate =>
     firstDue === 'today'
@@ -219,15 +234,13 @@ export function RepeatDialog({
         <>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <Typography>Every</Typography>
-            {freq !== 'yearly' && (
-              <Stepper value={every} max={99} onChange={setEvery} />
-            )}
+            <Stepper value={every} max={99} onChange={setEvery} />
             <UnitSelect
               value={freq}
               onChange={(v) => setFreq(v as Freq)}
               options={FREQ_UNITS.map((f) => ({
                 value: f.value,
-                label: freq === 'yearly' || every === 1 ? f.one : f.many,
+                label: every === 1 ? f.one : f.many,
               }))}
             />
           </Stack>
@@ -276,7 +289,27 @@ export function RepeatDialog({
             </Stack>
           )}
 
-          {freq === 'monthly' && (
+          {freq === 'yearly' && (
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Typography>In</Typography>
+              <UnitSelect
+                label="Month"
+                value={String(month)}
+                onChange={(v) => {
+                  const m = Number(v);
+                  setMonth(m);
+                  // Feb 30 isn't a day; keep it on the month's end instead.
+                  if (monthDay > daysInMonth(2024, m)) setMonthDay(LAST_DAY);
+                }}
+                options={MONTH_NAMES.map((name, i) => ({
+                  value: String(i + 1),
+                  label: name,
+                }))}
+              />
+            </Stack>
+          )}
+
+          {(freq === 'monthly' || freq === 'yearly') && (
             <Stack spacing={1} useFlexGap>
               <FormControlLabel
                 control={
@@ -299,45 +332,48 @@ export function RepeatDialog({
                   opacity: monthBy === 'day' ? 1 : 0.55,
                 }}
               >
-                {[...Array.from({ length: 31 }, (_, i) => i + 1), LAST_DAY].map(
-                  (d) => {
-                    const on = monthBy === 'day' && monthDay === d;
-                    return (
-                      <ButtonBase
-                        key={d}
-                        role="radio"
-                        aria-checked={on}
-                        aria-label={d === LAST_DAY ? 'Last day' : `Day ${d}`}
-                        onClick={() => {
-                          setMonthBy('day');
-                          setMonthDay(d);
-                        }}
-                        sx={{
-                          height: 32,
-                          borderRadius: 999,
-                          typography: 'body2',
-                          fontVariantNumeric: 'tabular-nums',
-                          ...(on
-                            ? { bgcolor: 'primary.main', color: 'text.primary' }
-                            : {
-                                color: 'text.primary',
-                                '&:hover': { bgcolor: 'background.default' },
-                              }),
-                        }}
-                      >
-                        {d === LAST_DAY ? 'Last' : d}
-                      </ButtonBase>
-                    );
-                  },
-                )}
+                {[
+                  ...Array.from({ length: gridDays }, (_, i) => i + 1),
+                  LAST_DAY,
+                ].map((d) => {
+                  const on = monthBy === 'day' && monthDay === d;
+                  return (
+                    <ButtonBase
+                      key={d}
+                      role="radio"
+                      aria-checked={on}
+                      aria-label={d === LAST_DAY ? 'Last day' : `Day ${d}`}
+                      onClick={() => {
+                        setMonthBy('day');
+                        setMonthDay(d);
+                      }}
+                      sx={{
+                        height: 32,
+                        borderRadius: 999,
+                        typography: 'body2',
+                        fontVariantNumeric: 'tabular-nums',
+                        ...(on
+                          ? { bgcolor: 'primary.main', color: 'text.primary' }
+                          : {
+                              color: 'text.primary',
+                              '&:hover': { bgcolor: 'background.default' },
+                            }),
+                      }}
+                    >
+                      {d === LAST_DAY ? 'Last' : d}
+                    </ButtonBase>
+                  );
+                })}
               </Box>
-              {monthBy === 'day' && monthDay >= 29 && (
+              {monthBy === 'day' && monthDay > shortest && (
                 <Typography
                   variant="body2"
                   color="text.secondary"
                   sx={{ pl: 3.5 }}
                 >
-                  In shorter months, it falls on the last day.
+                  {freq === 'yearly'
+                    ? 'In other years, it falls on February 28.'
+                    : 'In shorter months, it falls on the last day.'}
                 </Typography>
               )}
               <Stack
@@ -382,17 +418,6 @@ export function RepeatDialog({
                 />
               </Stack>
             </Stack>
-          )}
-
-          {freq === 'yearly' && (
-            <Typography color="text.secondary">
-              On{' '}
-              {new Date(`${base}T12:00:00Z`).toLocaleDateString(undefined, {
-                month: 'long',
-                day: 'numeric',
-                timeZone: 'UTC',
-              })}
-            </Typography>
           )}
         </>
       )}
