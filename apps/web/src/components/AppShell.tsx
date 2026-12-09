@@ -85,7 +85,6 @@ function CategoryLinks({ currentCategory }: { currentCategory?: string }) {
                 startIcon={
                   <CategoryIcon
                     name={c.icon}
-                    weight={c.iconWeight}
                     size={18}
                     color={categoryLook.text}
                   />

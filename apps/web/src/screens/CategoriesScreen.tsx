@@ -42,12 +42,7 @@ import {
   PencilSimpleIcon,
   PlusIcon,
 } from '@phosphor-icons/react';
-import {
-  type CategoryRow,
-  type IconWeight,
-  isActive,
-  type TaskRow as Task,
-} from '@sage/shared';
+import { type CategoryRow, isActive, type TaskRow as Task } from '@sage/shared';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CategoryDialog } from '../components/CategoryDialog';
@@ -78,11 +73,9 @@ import { sage } from '../theme/tokens';
 
 export function IconCircle({
   icon,
-  weight,
   size = 40,
 }: {
   icon?: string;
-  weight?: IconWeight;
   size?: number;
 }) {
   return (
@@ -97,12 +90,7 @@ export function IconCircle({
         flexShrink: 0,
       }}
     >
-      <CategoryIcon
-        name={icon}
-        weight={weight}
-        size={size * 0.5}
-        color={categoryLook.text}
-      />
+      <CategoryIcon name={icon} size={size * 0.5} color={categoryLook.text} />
     </Box>
   );
 }
@@ -290,7 +278,7 @@ function CategoryTile({
             '& .MuiTouchRipple-ripplePulsate': { opacity: 0.08 },
           }}
         >
-          <IconCircle icon={category.icon} weight={category.iconWeight} />
+          <IconCircle icon={category.icon} />
           <CategoryHeading name={category.name} open={open} next={next} />
         </ButtonBase>
         <Stack

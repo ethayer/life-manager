@@ -1,6 +1,8 @@
 import {
   CHECK_STYLES,
   CheckStyle,
+  ICON_WEIGHTS,
+  IconWeight,
   DEFAULT_CHECKBOX_ROUNDNESS,
   HOUSEHOLD_ROLES,
   HouseholdRole,
@@ -95,4 +97,8 @@ export class User extends BaseEntity {
    */
   @Column('simple-json', { default: '[]' })
   closedCategoryIds: string[];
+
+  /** The weight every category icon is drawn in, thin to duotone. */
+  @Column('simple-enum', { enum: ICON_WEIGHTS, default: IconWeight.Duotone })
+  iconWeight: IconWeight;
 }

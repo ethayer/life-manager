@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import {
-  ICON_WEIGHTS,
   PRIORITIES,
   REPEAT_MODES,
   REPEAT_UNITS,
@@ -22,7 +21,6 @@ export const categoryRowSchema = z.object({
   ownerUserId: z.uuid().nullable(),
   name: z.string(),
   icon: z.string(),
-  iconWeight: z.enum(ICON_WEIGHTS),
   /** Rich text (sanitized HTML): emphasis only. Or null. */
   description: z.string().nullable(),
   /** Rich text (sanitized HTML), or null. */
@@ -37,8 +35,6 @@ const categoryFields = {
   name: z.string().trim().min(1).max(80),
   /** Phosphor icon name, such as "House". */
   icon: z.string().min(1).max(64),
-  /** Thin to duotone. Optional for older apps. */
-  iconWeight: z.enum(ICON_WEIGHTS).optional(),
   /** Rich text (HTML); the server sanitizes it. Optional for older apps. */
   description: z.string().max(20_000).nullable().optional(),
   /** Rich text (HTML); the server sanitizes it. Optional for older apps. */

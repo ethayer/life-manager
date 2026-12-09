@@ -1,4 +1,3 @@
-import { ICON_WEIGHTS, IconWeight } from '@sage/shared';
 import { Column, Entity } from 'typeorm';
 import { OwnedEntity } from '../database/base/owned.entity.js';
 
@@ -11,10 +10,6 @@ export class Category extends OwnedEntity {
   /** Phosphor icon name, such as "House". */
   @Column('varchar', { length: 64 })
   icon: string;
-
-  /** The weight it's drawn in, thin to duotone. */
-  @Column('simple-enum', { enum: ICON_WEIGHTS, default: IconWeight.Duotone })
-  iconWeight: IconWeight;
 
   /** Rich text, as sanitized HTML: emphasis only. */
   @Column('text', { nullable: true })

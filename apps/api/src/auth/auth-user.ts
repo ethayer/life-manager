@@ -32,6 +32,7 @@ export function toAuthUser(
     checkboxRoundness: user.checkboxRoundness,
     checkStyle: user.checkStyle,
     closedCategoryIds: user.closedCategoryIds ?? [],
+    iconWeight: user.iconWeight ?? 'duotone',
     permissions: permissionsFor(user),
     sessionId,
   };

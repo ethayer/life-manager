@@ -3,6 +3,7 @@ import { TagIcon } from '@phosphor-icons/react';
 import { DEFAULT_ICON_WEIGHT, type IconWeight } from '@sage/shared';
 import { ICONS } from '../lib/categoryIcons';
 import { useIconBodies } from '../lib/iconLibrary';
+import { useSession } from '../lib/session';
 
 /**
  * Any Phosphor icon by name, from the full set. Our own picks draw at
@@ -39,7 +40,16 @@ function LibraryGlyph({
   return <Box sx={{ width: size, height: size, flexShrink: 0 }} />;
 }
 
-/** A category's Phosphor icon by its stored name, in its weight. */
+/** The weight you picked in Settings, for every category icon. */
+export function useIconWeight(): IconWeight {
+  const { state } = useSession();
+  return (
+    (state.status === 'signedIn' && state.user.iconWeight) ||
+    DEFAULT_ICON_WEIGHT
+  );
+}
+
+/** A category's Phosphor icon by its stored name, in your icon weight. */
 export function CategoryIcon({
   name,
   size = 20,
@@ -48,11 +58,12 @@ export function CategoryIcon({
 }: {
   name: string | undefined;
   size?: number;
-  /** The category's iconWeight; duotone when it has none. */
-  weight?: IconWeight | null;
+  /** Only to show another weight, as Settings does; else your own. */
+  weight?: IconWeight;
   color?: string;
 }) {
-  const w = weight ?? DEFAULT_ICON_WEIGHT;
+  const yours = useIconWeight();
+  const w = weight ?? yours;
   const Glyph = name ? ICONS[name] : undefined;
   if (Glyph) return <Glyph size={size} weight={w} color={color} />;
   if (name)

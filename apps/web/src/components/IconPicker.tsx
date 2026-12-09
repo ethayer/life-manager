@@ -8,7 +8,6 @@ import {
   Typography,
 } from '@mui/material';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
-import { ICON_WEIGHTS, type IconWeight } from '@sage/shared';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { CATEGORY_ICONS } from '../lib/categoryIcons';
 import { categoryLook } from '../lib/categoryLook';
@@ -18,15 +17,6 @@ import { CategoryIcon } from './CategoryIcon';
 /** How many matches to draw at once; typing more narrows them. */
 const SHOWN = 60;
 
-const WEIGHT_LABELS: Record<IconWeight, string> = {
-  thin: 'Thin',
-  light: 'Light',
-  regular: 'Regular',
-  bold: 'Bold',
-  fill: 'Fill',
-  duotone: 'Duotone',
-};
-
 const tileSx = (on: boolean) =>
   ({
     bgcolor: on ? categoryLook.tint : 'transparent',
@@ -35,72 +25,17 @@ const tileSx = (on: boolean) =>
     '@media (hover: hover)': { '&:hover': { bgcolor: categoryLook.tint } },
   }) as const;
 
-/** The chosen icon in each of Phosphor's six weights. */
-function WeightChooser({
-  icon,
-  value,
-  onChange,
-}: {
-  icon: string;
-  value: IconWeight;
-  onChange: (w: IconWeight) => void;
-}) {
-  return (
-    <Box
-      role="radiogroup"
-      aria-label="Icon weight"
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
-        gap: 0.75,
-      }}
-    >
-      {ICON_WEIGHTS.map((w) => {
-        const on = w === value;
-        return (
-          <ButtonBase
-            key={w}
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(w)}
-            sx={{
-              flexDirection: 'column',
-              gap: 0.5,
-              py: 1,
-              borderRadius: 2,
-              ...tileSx(on),
-            }}
-          >
-            <CategoryIcon
-              name={icon}
-              weight={w}
-              size={24}
-              color={categoryLook.text}
-            />
-            <Typography variant="caption" color="text.secondary">
-              {WEIGHT_LABELS[w]}
-            </Typography>
-          </ButtonBase>
-        );
-      })}
-    </Box>
-  );
-}
-
 /**
- * Choose a category's icon and its weight: our picks first, and a search
- * through every Phosphor icon, by name or by what it shows ("dog").
+ * Choose a category's icon: our picks first, and a search through every
+ * Phosphor icon, by name or by what it shows ("dog"). Icons show in the
+ * weight you picked in Settings.
  */
 export function IconPicker({
   value,
-  weight,
   onChange,
-  onWeightChange,
 }: {
   value: string;
-  weight: IconWeight;
   onChange: (name: string) => void;
-  onWeightChange: (w: IconWeight) => void;
 }) {
   const [query, setQuery] = useState('');
   const [wanted, setWanted] = useState(false);
@@ -119,7 +54,6 @@ export function IconPicker({
 
   return (
     <Stack spacing={1.5}>
-      <WeightChooser icon={value} value={weight} onChange={onWeightChange} />
       <TextField
         size="small"
         placeholder="Search all icons"
@@ -183,12 +117,7 @@ export function IconPicker({
               onClick={() => onChange(n)}
               sx={{ aspectRatio: '1', borderRadius: '50%', ...tileSx(on) }}
             >
-              <CategoryIcon
-                name={n}
-                weight={weight}
-                size={22}
-                color={categoryLook.text}
-              />
+              <CategoryIcon name={n} size={22} color={categoryLook.text} />
             </ButtonBase>
           );
         })}

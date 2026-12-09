@@ -76,12 +76,7 @@ function CategoryChip({
         flexShrink: 0,
       }}
     >
-      <CategoryIcon
-        name={category.icon}
-        weight={category.iconWeight}
-        size={14}
-        color={categoryLook.text}
-      />
+      <CategoryIcon name={category.icon} size={14} color={categoryLook.text} />
       <Typography
         variant="caption"
         sx={{

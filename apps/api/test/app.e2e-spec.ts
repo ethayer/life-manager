@@ -142,13 +142,19 @@ describe('API (e2e)', () => {
       .set('Cookie', cookie)
       .send({ checkboxRoundness: 50, checkStyle: 'leaf' })
       .expect(200);
-    expect(saved.body).toMatchObject({ checkboxRoundness: 50, checkStyle: 'leaf' });
+    expect(saved.body).toMatchObject({
+      checkboxRoundness: 50,
+      checkStyle: 'leaf',
+    });
 
     const after = await http()
       .get('/api/auth/me')
       .set('Cookie', cookie)
       .expect(200);
-    expect(after.body).toMatchObject({ checkboxRoundness: 50, checkStyle: 'leaf' });
+    expect(after.body).toMatchObject({
+      checkboxRoundness: 50,
+      checkStyle: 'leaf',
+    });
   });
 
   it('remembers which categories the person closed', async () => {
@@ -175,6 +181,30 @@ describe('API (e2e)', () => {
       .set('Cookie', cookie)
       .expect(200);
     expect(after.body.closedCategoryIds).toEqual([id]);
+  });
+
+  it('saves the icon weight the person picked', async () => {
+    const cookie = await setUp();
+    const before = await http()
+      .get('/api/auth/me')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(before.body.iconWeight).toBe('duotone');
+    await http()
+      .patch('/api/auth/me')
+      .set('Cookie', cookie)
+      .send({ iconWeight: 'heavy' })
+      .expect(400);
+    await http()
+      .patch('/api/auth/me')
+      .set('Cookie', cookie)
+      .send({ iconWeight: 'bold' })
+      .expect(200);
+    const after = await http()
+      .get('/api/auth/me')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(after.body.iconWeight).toBe('bold');
   });
 
   it('signs in and out with email and password', async () => {

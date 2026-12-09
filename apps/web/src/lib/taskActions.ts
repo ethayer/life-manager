@@ -3,7 +3,6 @@ import {
   holdUntil,
   holdUntilDate,
   type HoldChoice,
-  type IconWeight,
   isQuickUndo,
   QUICK_UNDO_MINUTES,
   isRepeating,
@@ -260,7 +259,6 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
       v: {
         name: string;
         icon: string;
-        iconWeight: IconWeight;
         description: string | null;
         notes: string | null;
       },
@@ -283,7 +281,6 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
       data: {
         name?: string;
         icon?: string;
-        iconWeight?: IconWeight;
         description?: string | null;
         notes?: string | null;
       },

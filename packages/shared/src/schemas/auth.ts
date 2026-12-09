@@ -3,6 +3,7 @@ import { HOUSEHOLD_ROLES, SERVER_ROLES } from '../roles.js';
 import {
   CHECK_STYLES,
   CHECKBOX_ROUNDNESS_MAX,
+  ICON_WEIGHTS,
   THEME_NAMES,
   USER_KINDS,
 } from '../vocabulary.js';
@@ -74,6 +75,8 @@ export const sessionUserSchema = z.object({
   checkStyle: z.enum(CHECK_STYLES),
   /** Categories closed on the Categories list; the rest are open. */
   closedCategoryIds: z.array(z.string()),
+  /** The weight category icons are drawn in. */
+  iconWeight: z.enum(ICON_WEIGHTS),
   permissions: z.array(z.string()),
 });
 export type SessionUser = z.infer<typeof sessionUserSchema>;
@@ -84,6 +87,7 @@ export const preferencesUpdateSchema = z
     checkboxRoundness: z.int().min(0).max(CHECKBOX_ROUNDNESS_MAX),
     checkStyle: z.enum(CHECK_STYLES),
     closedCategoryIds: z.array(z.uuid()).max(1000),
+    iconWeight: z.enum(ICON_WEIGHTS),
   })
   .partial();
 export type PreferencesUpdate = z.input<typeof preferencesUpdateSchema>;

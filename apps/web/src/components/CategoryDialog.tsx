@@ -8,11 +8,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import {
-  type CategoryRow,
-  DEFAULT_ICON_WEIGHT,
-  type IconWeight,
-} from '@sage/shared';
+import type { CategoryRow } from '@sage/shared';
 import { type FormEvent, useRef, useState } from 'react';
 import { IconPicker } from './IconPicker';
 import { RichTextField } from './richText/RichTextField';
@@ -20,7 +16,6 @@ import { RichTextField } from './richText/RichTextField';
 export interface CategoryDraft {
   name: string;
   icon: string;
-  iconWeight: IconWeight;
   description: string | null;
   notes: string | null;
 }
@@ -41,9 +36,6 @@ export function CategoryDialog({
 }) {
   const [name, setName] = useState(category?.name ?? '');
   const [icon, setIcon] = useState(category?.icon ?? 'Leaf');
-  const [iconWeight, setIconWeight] = useState<IconWeight>(
-    category?.iconWeight ?? DEFAULT_ICON_WEIGHT,
-  );
   // The description saves as you leave it, which can be on the way to
   // the Save button, so the latest is kept outside the render too.
   const description = useRef<string | null>(category?.description ?? null);
@@ -54,7 +46,6 @@ export function CategoryDialog({
     onSave({
       name: name.trim(),
       icon,
-      iconWeight,
       description: description.current,
       notes: notes.current,
     });
@@ -123,12 +114,7 @@ export function CategoryDialog({
             <Typography variant="body2" color="text.secondary">
               Icon
             </Typography>
-            <IconPicker
-              value={icon}
-              weight={iconWeight}
-              onChange={setIcon}
-              onWeightChange={setIconWeight}
-            />
+            <IconPicker value={icon} onChange={setIcon} />
           </Stack>
         </Stack>
       </DialogContent>

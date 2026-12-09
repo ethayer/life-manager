@@ -30,9 +30,6 @@ async function applyLocal(db: SageDb, op: SyncOp, userId: string) {
           ...(data as Pick<CategoryRow, 'name' | 'icon' | 'sortOrder'>),
           description: (data.description as string | null) ?? null,
           notes: (data.notes as string | null) ?? null,
-          iconWeight:
-            (data.iconWeight as CategoryRow['iconWeight'] | undefined) ??
-            'duotone',
           id: op.id,
           ownerUserId: prev?.ownerUserId ?? userId,
           version: prev?.version ?? 0,

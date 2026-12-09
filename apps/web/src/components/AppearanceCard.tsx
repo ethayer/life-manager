@@ -14,12 +14,17 @@ import {
   CHECKBOX_ROUNDNESS_MAX,
   CheckStyle,
   DEFAULT_CHECKBOX_ROUNDNESS,
+  DEFAULT_ICON_WEIGHT,
+  ICON_WEIGHT_LABELS,
+  ICON_WEIGHTS,
   type PreferencesUpdate,
   type SessionUser,
 } from '@sage/shared';
 import { useState } from 'react';
 import { api, ApiError } from '../lib/api';
 import { useSession, useUser } from '../lib/session';
+import { categoryLook } from '../lib/categoryLook';
+import { CategoryIcon } from './CategoryIcon';
 import { CheckMark } from './CheckMark';
 
 const MAX = CHECKBOX_ROUNDNESS_MAX;
@@ -65,6 +70,7 @@ export function AppearanceCard() {
   const [error, setError] = useState<string | null>(null);
   const savedRoundness = user.checkboxRoundness ?? DEFAULT_CHECKBOX_ROUNDNESS;
   const savedStyle = user.checkStyle ?? CheckStyle.Check;
+  const savedWeight = user.iconWeight ?? DEFAULT_ICON_WEIGHT;
   // While the slider moves, only the preview changes; letting go saves it.
   const [dragging, setDragging] = useState<number | null>(null);
   const roundness = dragging ?? savedRoundness;
@@ -96,8 +102,8 @@ export function AppearanceCard() {
           Appearance
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 1 }}>
-          Choose how your checkboxes look. Your choice follows you to every
-          device.
+          Choose how your checkboxes and category icons look. Your choices
+          follow you to every device.
         </Typography>
         {error && (
           <Alert severity="error" sx={{ mt: 2 }}>
@@ -195,6 +201,59 @@ export function AppearanceCard() {
                     sx={{ fontWeight: on ? 600 : 400 }}
                   >
                     {CHECK_STYLE_LABELS[style]}
+                  </Typography>
+                </Stack>
+              </ButtonBase>
+            );
+          })}
+        </Box>
+
+        <Typography variant="subtitle1" sx={{ mt: 3 }} id="icon-weight">
+          Category icons
+        </Typography>
+        <Box
+          role="radiogroup"
+          aria-labelledby="icon-weight"
+          sx={{
+            mt: 1.5,
+            display: 'grid',
+            gridTemplateColumns: {
+              xs: 'repeat(3, 1fr)',
+              sm: 'repeat(6, 1fr)',
+            },
+            gap: 1.5,
+          }}
+        >
+          {ICON_WEIGHTS.map((weight) => {
+            const on = weight === savedWeight;
+            return (
+              <ButtonBase
+                key={weight}
+                role="radio"
+                aria-checked={on}
+                onClick={() => !on && void save({ iconWeight: weight })}
+                sx={{
+                  borderRadius: '12px',
+                  py: 2,
+                  px: 1,
+                  border: 2,
+                  borderColor: on ? 'primary.main' : 'divider',
+                  bgcolor: on ? 'background.default' : 'transparent',
+                  transition: 'border-color 200ms, background-color 200ms',
+                }}
+              >
+                <Stack spacing={1.25} sx={{ alignItems: 'center' }}>
+                  <CategoryIcon
+                    name="Leaf"
+                    weight={weight}
+                    size={28}
+                    color={categoryLook.text}
+                  />
+                  <Typography
+                    variant="body2"
+                    sx={{ fontWeight: on ? 600 : 400 }}
+                  >
+                    {ICON_WEIGHT_LABELS[weight]}
                   </Typography>
                 </Stack>
               </ButtonBase>

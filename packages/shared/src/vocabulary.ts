@@ -122,7 +122,7 @@ export const CheckStyle = {
 export type CheckStyle = (typeof CheckStyle)[keyof typeof CheckStyle];
 export const CHECK_STYLES = values(CheckStyle);
 
-/** Phosphor's six weights; a category's icon is drawn in one of them. */
+/** Phosphor's six weights; each person picks one for every category icon. */
 export const IconWeight = {
   Thin: 'thin',
   Light: 'light',
@@ -134,6 +134,16 @@ export const IconWeight = {
 export type IconWeight = (typeof IconWeight)[keyof typeof IconWeight];
 export const ICON_WEIGHTS = values(IconWeight);
 export const DEFAULT_ICON_WEIGHT: IconWeight = IconWeight.Duotone;
+
+/** Plain names for the settings screen. */
+export const ICON_WEIGHT_LABELS: Record<IconWeight, string> = {
+  thin: 'Thin',
+  light: 'Light',
+  regular: 'Regular',
+  bold: 'Bold',
+  fill: 'Fill',
+  duotone: 'Duotone',
+};
 
 /** Plain names for the settings screen. */
 export const CHECK_STYLE_LABELS: Record<CheckStyle, string> = {
