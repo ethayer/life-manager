@@ -1,11 +1,13 @@
 import type {
   CategoryRow,
   CompletionRow,
+  DayPlacementRow,
   SubTaskRow,
   TaskRow,
 } from '@sage/shared';
 import type { Category } from '../categories/category.entity.js';
 import type { Completion } from '../tasks/entities/completion.entity.js';
+import type { DayPlacement } from '../tasks/entities/day-placement.entity.js';
 import type { SubTask } from '../tasks/entities/sub-task.entity.js';
 import type { Task } from '../tasks/entities/task.entity.js';
 
@@ -62,4 +64,12 @@ export const completionRow = (c: Completion): CompletionRow => ({
   dueDateWas: c.dueDateWas,
   completedByUserId: c.completedByUserId,
   version: c.version,
+});
+
+export const dayPlacementRow = (p: DayPlacement): DayPlacementRow => ({
+  id: p.id,
+  taskId: p.taskId,
+  date: p.date,
+  position: p.position,
+  listSize: p.listSize,
 });

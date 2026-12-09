@@ -15,6 +15,7 @@ import {
   SparkleIcon,
 } from '@phosphor-icons/react';
 import {
+  orderMyDay,
   Priority,
   TodayGrouping,
   todayView,
@@ -28,6 +29,7 @@ import { useQuickAdd } from '../lib/quickAdd';
 import {
   useCategories,
   useCompletionsSince,
+  useDayPlacements,
   useOpenTask,
   useTaskActions,
   useTasks,
@@ -35,6 +37,7 @@ import {
 import { useTodayGrouping } from '../lib/todayGrouping';
 import { CategoryIcon } from './CategoryIcon';
 import { DayProgress } from './DayProgress';
+import { MyDayList } from './MyDayList';
 import { GroupHeading, TaskGroup } from './TaskGroup';
 import { TaskRow } from './TaskRow';
 import { TodayGroupingSwitch } from './TodayGroupingSwitch';
@@ -171,9 +174,15 @@ export function TodayLists() {
     () => new Map((tasks ?? []).map((t) => [t.id, t])),
     [tasks],
   );
+  const placements = useDayPlacements();
   const view = useMemo(
     () => todayView(tasks ?? [], today, now),
     [tasks, today, now],
+  );
+  // Every grouping follows My day order inside its groups.
+  const myDay = useMemo(
+    () => orderMyDay(view.today, placements ?? [], today),
+    [view.today, placements, today],
   );
   const finished = (completions ?? []).filter((c) => byId.has(c.taskId));
   // The bar is about today only: Still waiting tasks don't count, so a
@@ -184,7 +193,7 @@ export function TodayLists() {
   const highLeft = view.today.filter((t) => t.priority === Priority.High).length;
   const restLeft = view.today.length - highLeft;
 
-  if (!tasks || !categoryRows) return null;
+  if (!tasks || !categoryRows || !placements) return null;
 
   return (
     <Stack spacing={4}>
@@ -214,14 +223,10 @@ export function TodayLists() {
         {view.today.length > 0 ? (
           <>
             {grouping === TodayGrouping.MyDay ? (
-              <TaskGroup
-                tasks={view.today}
-                categories={categories}
-                today={today}
-              />
+              <MyDayList tasks={myDay} categories={categories} today={today} />
             ) : (
               <GroupedDay
-                tasks={view.today}
+                tasks={myDay}
                 grouping={grouping}
                 categories={categories}
                 categoryOrder={categoryOrder}

@@ -4,6 +4,8 @@ import {
   categoryPatchSchema,
   categoryPutSchema,
   completionPutSchema,
+  DAY_ORDER_HISTORY_DAYS,
+  dayOrderPutSchema,
   type PullResult,
   type PushResult,
   subTaskPatchSchema,
@@ -18,16 +20,24 @@ import {
   In,
   IsNull,
   MoreThan,
+  MoreThanOrEqual,
 } from 'typeorm';
 import type { AuthUser } from '../auth/auth-user.js';
 import { Category } from '../categories/category.entity.js';
 import { EventsService } from '../events/events.service.js';
 import { Completion } from '../tasks/entities/completion.entity.js';
+import { DayPlacement } from '../tasks/entities/day-placement.entity.js';
 import { SubTask } from '../tasks/entities/sub-task.entity.js';
 import { Task } from '../tasks/entities/task.entity.js';
 import { Change } from './change.entity.js';
 import { cleanRichText, type RichTextKind } from './rich-text.js';
-import { categoryRow, completionRow, subTaskRow, taskRow } from './rows.js';
+import {
+  categoryRow,
+  completionRow,
+  dayPlacementRow,
+  subTaskRow,
+  taskRow,
+} from './rows.js';
 
 /** Completions older than this stay on the server only. */
 const COMPLETION_DAYS = 60;
@@ -158,6 +168,8 @@ export class SyncService {
         return this.applySubTask(m, user, op);
       case 'completion':
         return this.applyCompletion(m, user, op);
+      case 'dayOrder':
+        return this.applyDayOrder(m, user, op);
     }
   }
 
@@ -311,6 +323,49 @@ export class SyncService {
     });
   }
 
+  /**
+   * A drag on My day: that day's whole list replaces what was saved for
+   * it. Each person's placements are their own.
+   */
+  private async applyDayOrder(m: EntityManager, user: AuthUser, op: SyncOp) {
+    if (op.kind !== 'put') throw new Rejected('A day order is only replaced.');
+    const { date, taskIds } = this.parse(dayOrderPutSchema, op.data);
+    const ids = [...new Set(taskIds)];
+    const allowed = await this.visibleTaskIds(user, ids, m);
+    const kept = ids.filter((id) => allowed.has(id));
+    const repo = m.getRepository(DayPlacement);
+    await repo.delete({ userId: user.id, date });
+    if (!kept.length) return;
+    await repo.insert(
+      kept.map((taskId, position) => ({
+        householdId: user.householdId,
+        userId: user.id,
+        taskId,
+        date,
+        position,
+        listSize: kept.length,
+      })),
+    );
+  }
+
+  /** This person's placements recent enough to shape My day. */
+  private async dayPlacements(user: AuthUser) {
+    // A day of slack either side of the person's own time zone.
+    const from = new Date(
+      Date.now() - (DAY_ORDER_HISTORY_DAYS + 2) * 86_400_000,
+    )
+      .toISOString()
+      .slice(0, 10);
+    const rows = await this.db.getRepository(DayPlacement).find({
+      where: {
+        householdId: user.householdId,
+        userId: user.id,
+        date: MoreThanOrEqual(from),
+      },
+    });
+    return rows.map(dayPlacementRow);
+  }
+
   async cursor(householdId: string): Promise<number> {
     const row = await this.db
       .getRepository(Change)
@@ -400,12 +455,20 @@ export class SyncService {
         if (!found.has(id)) result.removed.push({ entity: 'completion', id });
       }
     }
+
+    if (ids('dayOrder').length) {
+      result.dayPlacements = await this.dayPlacements(user);
+    }
     return result;
   }
 
-  private async visibleTaskIds(user: AuthUser, taskIds: string[]) {
+  private async visibleTaskIds(
+    user: AuthUser,
+    taskIds: string[],
+    m: EntityManager = this.db.manager,
+  ) {
     if (!taskIds.length) return new Set<string>();
-    const tasks = await this.db.getRepository(Task).find({
+    const tasks = await m.getRepository(Task).find({
       select: { id: true },
       where: this.visible(user).map((w) => ({
         ...w,
@@ -450,6 +513,7 @@ export class SyncService {
       tasks: tasks.map(taskRow),
       subTasks: subTasks.map(subTaskRow),
       completions: completions.map(completionRow),
+      dayPlacements: await this.dayPlacements(user),
       removed: [],
     };
   }

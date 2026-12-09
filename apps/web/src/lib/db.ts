@@ -1,6 +1,7 @@
 import type {
   CategoryRow,
   CompletionRow,
+  DayPlacementRow,
   SubTaskRow,
   SyncOp,
   TaskRow,
@@ -27,6 +28,7 @@ export class SageDb extends Dexie {
   subTasks!: EntityTable<SubTaskRow, 'id'>;
   categories!: EntityTable<CategoryRow, 'id'>;
   completions!: EntityTable<CompletionRow, 'id'>;
+  dayPlacements!: EntityTable<DayPlacementRow, 'id'>;
   outbox!: EntityTable<OutboxOp, 'seq'>;
   meta!: EntityTable<Meta, 'key'>;
 
@@ -40,6 +42,8 @@ export class SageDb extends Dexie {
       outbox: '++seq',
       meta: 'key',
     });
+    // Where you put tasks on My day, to learn the next day's order.
+    this.version(2).stores({ dayPlacements: 'id, date' });
   }
 
   async getMeta<T>(key: string, fallback: T): Promise<T> {

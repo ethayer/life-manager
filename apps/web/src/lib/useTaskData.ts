@@ -1,6 +1,7 @@
 import type {
   CategoryRow,
   CompletionRow,
+  DayPlacementRow,
   SubTaskRow,
   TaskRow,
 } from '@sage/shared';
@@ -90,6 +91,12 @@ export function useCompletionsSince(
       ).sort((a, b) => b.completedAt.localeCompare(a.completedAt)),
     [db, since],
   );
+}
+
+/** Where you put tasks on My day, recent days included. */
+export function useDayPlacements(): DayPlacementRow[] | undefined {
+  const { db } = useDevice();
+  return useLiveQuery(() => db.dayPlacements.toArray(), [db]);
 }
 
 /** The ?task= value for the New task form. */

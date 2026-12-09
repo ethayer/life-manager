@@ -8,7 +8,7 @@ import {
 import { sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Box } from '@mui/material';
-import type { TaskRow as Task } from '@sage/shared';
+import type { CategoryRow, TaskRow as Task } from '@sage/shared';
 import { TaskRow } from './TaskRow';
 
 /**
@@ -34,10 +34,15 @@ export function SortableTaskRow({
   today,
   steps,
   showDate = true,
+  category,
+  showCategory = false,
   onToggle,
   onOpen,
 }: {
   task: Task;
+  /** Shown beside the title where tasks from many categories mix. */
+  category?: CategoryRow;
+  showCategory?: boolean;
   /** What the list knows about this row while it's dragged. */
   data: Record<string, unknown>;
   today: string;
@@ -65,11 +70,11 @@ export function SortableTaskRow({
     >
       <TaskRow
         task={task}
-        category={undefined}
+        category={category}
         today={today}
         steps={steps}
         showDate={showDate}
-        showCategory={false}
+        showCategory={showCategory}
         onToggle={onToggle}
         onOpen={onOpen}
       />

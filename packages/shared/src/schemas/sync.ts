@@ -117,11 +117,29 @@ export const completionPutSchema = z.object({
   ...completionFields,
 });
 
+/** Where you put a task on one day's My day list. Yours only. */
+export const dayPlacementRowSchema = z.object({
+  id: z.uuid(),
+  taskId: z.uuid(),
+  date: isoDate,
+  position: z.number().int(),
+  listSize: z.number().int(),
+});
+export type DayPlacementRow = z.infer<typeof dayPlacementRowSchema>;
+
+/** A drag on My day: the whole list for that day, top to bottom. */
+export const dayOrderPutSchema = z.object({
+  date: isoDate,
+  taskIds: z.array(z.uuid()).max(500),
+});
+export type DayOrderPut = z.infer<typeof dayOrderPutSchema>;
+
 export const SYNC_ENTITIES = [
   'category',
   'task',
   'subTask',
   'completion',
+  'dayOrder',
 ] as const;
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];
 
@@ -155,6 +173,8 @@ export const pullResultSchema = z.object({
   tasks: z.array(taskRowSchema),
   subTasks: z.array(subTaskRowSchema),
   completions: z.array(completionRowSchema),
+  /** When present, all of your recent My day placements: replace yours. */
+  dayPlacements: z.array(dayPlacementRowSchema).optional(),
   removed: z.array(z.object({ entity: z.string(), id: z.uuid() })),
 });
 export type PullResult = z.infer<typeof pullResultSchema>;

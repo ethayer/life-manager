@@ -63,6 +63,18 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
   const actions = {
     today,
 
+    /** A drag on My day: saves that day's whole list, top to bottom. */
+    setDayOrder(date: string, taskIds: string[]) {
+      return engine.write([
+        {
+          entity: 'dayOrder',
+          kind: 'put',
+          id: crypto.randomUUID(),
+          data: { date, taskIds },
+        },
+      ]);
+    },
+
     /** Saves a task made in the form, with its steps, in one go. */
     createTask(task: TaskRow, steps: SubTaskRow[]) {
       const {

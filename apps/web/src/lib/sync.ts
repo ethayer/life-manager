@@ -1,6 +1,7 @@
 import type {
   CategoryRow,
   CompletionRow,
+  DayOrderPut,
   PullResult,
   PushResult,
   SubTaskRow,
@@ -86,6 +87,21 @@ async function applyLocal(db: SageDb, op: SyncOp, userId: string) {
         });
       return;
     }
+    case 'dayOrder': {
+      // The day's whole list replaces what was there.
+      const { date, taskIds } = data as DayOrderPut;
+      await db.dayPlacements.where('date').equals(date).delete();
+      await db.dayPlacements.bulkPut(
+        taskIds.map((taskId, position) => ({
+          id: crypto.randomUUID(),
+          taskId,
+          date,
+          position,
+          listSize: taskIds.length,
+        })),
+      );
+      return;
+    }
   }
 }
 
@@ -119,6 +135,7 @@ export class SyncEngine {
         this.db.tasks,
         this.db.subTasks,
         this.db.completions,
+        this.db.dayPlacements,
         this.db.outbox,
       ],
       async () => {
@@ -215,6 +232,7 @@ export class SyncEngine {
         db.subTasks,
         db.categories,
         db.completions,
+        db.dayPlacements,
         db.outbox,
         db.meta,
       ],
@@ -231,6 +249,10 @@ export class SyncEngine {
         await db.tasks.bulkPut(res.tasks);
         await db.subTasks.bulkPut(res.subTasks);
         await db.completions.bulkPut(res.completions);
+        if (res.dayPlacements) {
+          await db.dayPlacements.clear();
+          await db.dayPlacements.bulkPut(res.dayPlacements);
+        }
         for (const r of res.removed) {
           const table = tableFor(db, r.entity as SyncEntity);
           await table?.delete(r.id);

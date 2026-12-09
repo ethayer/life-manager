@@ -81,6 +81,33 @@ describe('Sync (e2e)', () => {
     expect(res.body.cursor).toBe(0);
   });
 
+  it('keeps each person’s My day order and hands it back', async () => {
+    const { categories, cursor } = (await pull(erik)).body;
+    const a = newTask(categories[0].id);
+    const b = newTask(categories[0].id, { title: 'Stretch' });
+    await push(erik, [op('task', 'put', a.id, a), op('task', 'put', b.id, b)]);
+    const date = new Date().toISOString().slice(0, 10);
+    const res = await push(erik, [
+      op('dayOrder', 'put', randomUUID(), { date, taskIds: [a.id, b.id] }),
+      op('dayOrder', 'put', randomUUID(), {
+        date,
+        taskIds: [b.id, a.id, randomUUID()],
+      }),
+    ]);
+    expect(res.body.rejected).toEqual([]);
+
+    const next = await pull(erik, cursor);
+    expect(next.body.dayPlacements).toHaveLength(2);
+    const spots = Object.fromEntries(
+      next.body.dayPlacements.map((p: { taskId: string; position: number }) => [
+        p.taskId,
+        p.position,
+      ]),
+    );
+    expect(spots).toEqual({ [b.id]: 0, [a.id]: 1 });
+    expect((await pull(erik)).body.dayPlacements).toHaveLength(2);
+  });
+
   it('takes changes made on a device and hands them to the next pull', async () => {
     const { categories } = (await pull(erik)).body;
     const task = newTask(categories[0].id);
