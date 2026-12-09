@@ -1,7 +1,6 @@
 import { Box, ButtonBase, Stack, Typography } from '@mui/material';
 import {
   ArrowsClockwiseIcon,
-  FlagIcon,
   ListChecksIcon,
   PauseIcon,
 } from '@phosphor-icons/react';
@@ -47,6 +46,17 @@ function Meta({ children }: { children: ReactNode }) {
     </Stack>
   );
 }
+
+/** Read out, not shown. */
+const visuallyHidden = {
+  position: 'absolute',
+  // Strings, since a bare 1 in sx means 100%.
+  width: '1px',
+  height: '1px',
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+} as const;
 
 /**
  * Which category a task is in, beside its title where tasks from many
@@ -108,6 +118,29 @@ export function TaskRow({
   const { user } = useDevice();
   const held = task.status === TaskStatus.OnHold && !isBackFromHold(task);
   const meta: ReactNode[] = [];
+  // Medium is the usual, so only High and Low say so: a dot and a word.
+  if (task.priority !== 'medium')
+    meta.push(
+      <Meta key="p">
+        <Box
+          aria-hidden
+          sx={{
+            width: 8,
+            height: 8,
+            borderRadius: '50%',
+            flexShrink: 0,
+            bgcolor: task.priority === 'high' ? sage.rose : sage.primaryTint,
+          }}
+        />
+        <Typography variant="caption">
+          {task.priority === 'high' ? 'High' : 'Low'}
+          <Box component="span" sx={visuallyHidden}>
+            {' '}
+            priority
+          </Box>
+        </Typography>
+      </Meta>,
+    );
   if (held)
     meta.push(
       <Meta key="h">
@@ -219,16 +252,6 @@ export function TaskRow({
                 <CategoryChip category={category} muted={done} />
               )}
             </Box>
-            {task.priority === 'high' && !done && (
-              <Box sx={{ display: 'flex', pt: 0.5 }}>
-                <FlagIcon
-                  size={16}
-                  weight="fill"
-                  color={sage.rose}
-                  aria-label="High priority"
-                />
-              </Box>
-            )}
           </Stack>
           {meta.length > 0 && !done && (
             <Stack
