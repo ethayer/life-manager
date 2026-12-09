@@ -114,14 +114,23 @@ export function TaskRow({
   return (
     <Box
       sx={{
+        // The open button stretches over the whole row (see below), so the
+        // row is the positioning box for its ripple and its hit area.
+        position: 'relative',
         display: 'flex',
         alignItems: 'flex-start',
         gap: 0.5,
         px: 1,
         py: 0.5,
+        transition: 'background-color 200ms',
+        '@media (hover: hover)': {
+          '&:hover': { bgcolor: 'action.hover' },
+        },
+        '&:has(.task-open.Mui-focusVisible)': { bgcolor: 'action.hover' },
       }}
     >
-      <Box sx={{ mt: 0.25 }}>
+      {/* Controls sit above the stretched button so they act on their own. */}
+      <Box sx={{ mt: 0.25, position: 'relative', zIndex: 1 }}>
         <RoundCheck
           checked={!!done}
           onChange={onToggle}
@@ -132,12 +141,20 @@ export function TaskRow({
       </Box>
       <Box sx={{ flex: 1, minWidth: 0, py: 1 }}>
         <ButtonBase
+          className="task-open"
           onClick={onOpen}
           sx={{
             display: 'block',
             width: '100%',
             textAlign: 'left',
-            borderRadius: 1,
+            // Static, so the ripple and the ::before hit area below position
+            // against the row and fill the whole card row, not just the text.
+            position: 'static',
+            '&::before': { content: '""', position: 'absolute', inset: 0 },
+            // A soft sage wash instead of the default grey splash.
+            '& .MuiTouchRipple-root': { color: 'primary.main' },
+            '& .MuiTouchRipple-rippleVisible': { opacity: 0.12 },
+            '& .MuiTouchRipple-ripplePulsate': { opacity: 0.08 },
           }}
         >
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -181,7 +198,14 @@ export function TaskRow({
         {actions && (
           <Stack
             direction="row"
-            sx={{ gap: 0.5, mt: 0.5, ml: -1, flexWrap: 'wrap' }}
+            sx={{
+              gap: 0.5,
+              mt: 0.5,
+              ml: -1,
+              flexWrap: 'wrap',
+              position: 'relative',
+              zIndex: 1,
+            }}
           >
             {actions}
           </Stack>
