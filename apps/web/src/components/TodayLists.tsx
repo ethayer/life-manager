@@ -14,7 +14,14 @@ import {
   PlusIcon,
   SparkleIcon,
 } from '@phosphor-icons/react';
-import { Priority, todayView, zonedInstant } from '@sage/shared';
+import {
+  Priority,
+  TodayGrouping,
+  todayView,
+  zonedInstant,
+  type CategoryRow,
+  type TaskRow as Task,
+} from '@sage/shared';
 import { Fragment, useMemo, useState } from 'react';
 import { useDevice, useNow } from '../lib/device';
 import { useQuickAdd } from '../lib/quickAdd';
@@ -25,9 +32,75 @@ import {
   useTaskActions,
   useTasks,
 } from '../lib/useTaskData';
+import { useTodayGrouping } from '../lib/todayGrouping';
+import { CategoryIcon } from './CategoryIcon';
 import { DayProgress } from './DayProgress';
 import { GroupHeading, TaskGroup } from './TaskGroup';
 import { TaskRow } from './TaskRow';
+import { TodayGroupingSwitch } from './TodayGroupingSwitch';
+
+const PRIORITY_GROUPS = [
+  { priority: Priority.High, title: 'High priority' },
+  { priority: Priority.Medium, title: 'Medium priority' },
+  { priority: Priority.Low, title: 'Low priority' },
+];
+
+/** Today's tasks as plain groups: a heading, then the usual rows. */
+function GroupedDay({
+  tasks,
+  grouping,
+  categories,
+  categoryOrder,
+  today,
+}: {
+  tasks: Task[];
+  grouping: TodayGrouping;
+  categories: Map<string, CategoryRow>;
+  categoryOrder: CategoryRow[];
+  today: string;
+}) {
+  const groups =
+    grouping === TodayGrouping.Priority
+      ? PRIORITY_GROUPS.map((g) => ({
+          key: g.priority,
+          title: g.title,
+          icon: undefined as string | undefined,
+          tasks: tasks.filter((t) => t.priority === g.priority),
+        }))
+      : [
+          ...categoryOrder.map((c) => ({
+            key: c.id,
+            title: c.name,
+            icon: c.icon as string | undefined,
+            tasks: tasks.filter((t) => t.categoryId === c.id),
+          })),
+          {
+            // Never lose a task whose category isn't shown.
+            key: 'other',
+            title: 'Other',
+            icon: undefined,
+            tasks: tasks.filter(
+              (t) => !categoryOrder.some((c) => c.id === t.categoryId),
+            ),
+          },
+        ];
+  return (
+    <Stack spacing={3}>
+      {groups
+        .filter((g) => g.tasks.length > 0)
+        .map((g) => (
+          <Stack key={g.key} spacing={1.5}>
+            <GroupHeading
+              title={g.title}
+              count={g.tasks.length}
+              icon={g.icon && <CategoryIcon name={g.icon} size={20} />}
+            />
+            <TaskGroup tasks={g.tasks} categories={categories} today={today} />
+          </Stack>
+        ))}
+    </Stack>
+  );
+}
 
 function EmptyDay({ onAdd }: { onAdd: () => void }) {
   return (
@@ -81,7 +154,15 @@ export function TodayLists() {
   );
   const completions = useCompletionsSince(startOfDay);
   const [showDone, setShowDone] = useState(true);
+  const [grouping, setGrouping] = useTodayGrouping();
 
+  const categoryOrder = useMemo(
+    () =>
+      (categoryRows ?? [])
+        .filter((c) => !c.deletedAt)
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+    [categoryRows],
+  );
   const categories = useMemo(
     () => new Map((categoryRows ?? []).map((c) => [c.id, c])),
     [categoryRows],
@@ -128,15 +209,25 @@ export function TodayLists() {
         </Stack>
       )}
 
-      <Stack spacing={1.5}>
-        <GroupHeading title="Your day" count={view.today.length || undefined} />
+      <Stack spacing={2}>
+        <TodayGroupingSwitch value={grouping} onChange={setGrouping} />
         {view.today.length > 0 ? (
           <>
-            <TaskGroup
-              tasks={view.today}
-              categories={categories}
-              today={today}
-            />
+            {grouping === TodayGrouping.MyDay ? (
+              <TaskGroup
+                tasks={view.today}
+                categories={categories}
+                today={today}
+              />
+            ) : (
+              <GroupedDay
+                tasks={view.today}
+                grouping={grouping}
+                categories={categories}
+                categoryOrder={categoryOrder}
+                today={today}
+              />
+            )}
             <Button
               startIcon={<PlusIcon size={18} />}
               onClick={() => quickAdd()}

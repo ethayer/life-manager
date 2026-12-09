@@ -33,6 +33,7 @@ export function toAuthUser(
     checkStyle: user.checkStyle,
     closedCategoryIds: user.closedCategoryIds ?? [],
     iconWeight: user.iconWeight ?? 'duotone',
+    todayGrouping: user.todayGrouping ?? 'day',
     permissions: permissionsFor(user),
     sessionId,
   };

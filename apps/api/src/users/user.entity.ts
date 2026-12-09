@@ -3,6 +3,8 @@ import {
   CheckStyle,
   ICON_WEIGHTS,
   IconWeight,
+  TODAY_GROUPINGS,
+  TodayGrouping,
   DEFAULT_CHECKBOX_ROUNDNESS,
   HOUSEHOLD_ROLES,
   HouseholdRole,
@@ -101,4 +103,11 @@ export class User extends BaseEntity {
   /** The weight every category icon is drawn in, thin to duotone. */
   @Column('simple-enum', { enum: ICON_WEIGHTS, default: IconWeight.Duotone })
   iconWeight: IconWeight;
+
+  /** How the Today list is grouped, as this person last picked it. */
+  @Column('simple-enum', {
+    enum: TODAY_GROUPINGS,
+    default: TodayGrouping.MyDay,
+  })
+  todayGrouping: TodayGrouping;
 }

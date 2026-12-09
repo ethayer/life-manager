@@ -1,4 +1,5 @@
 import {
+  Box,
   Card,
   Divider,
   IconButton,
@@ -28,14 +29,22 @@ export function GroupHeading({
   title,
   count,
   hint,
+  icon,
 }: {
   title: string;
   count?: number;
   hint?: ReactNode;
+  /** Drawn before the title, such as a category's icon. */
+  icon?: ReactNode;
 }) {
   return (
     <Stack spacing={0.25}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
+        {icon && (
+          <Box sx={{ alignSelf: 'center', display: 'flex', color: 'text.secondary' }}>
+            {icon}
+          </Box>
+        )}
         <Typography variant="h3" component="h2">
           {title}
         </Typography>

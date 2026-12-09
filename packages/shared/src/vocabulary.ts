@@ -122,6 +122,15 @@ export const CheckStyle = {
 export type CheckStyle = (typeof CheckStyle)[keyof typeof CheckStyle];
 export const CHECK_STYLES = values(CheckStyle);
 
+/** How the Today list is grouped: your own order, by priority, or by category. */
+export const TodayGrouping = {
+  MyDay: 'day',
+  Priority: 'priority',
+  Category: 'category',
+} as const;
+export type TodayGrouping = (typeof TodayGrouping)[keyof typeof TodayGrouping];
+export const TODAY_GROUPINGS = values(TodayGrouping);
+
 /** Phosphor's six weights; each person picks one for every category icon. */
 export const IconWeight = {
   Thin: 'thin',

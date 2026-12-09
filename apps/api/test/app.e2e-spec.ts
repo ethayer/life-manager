@@ -207,6 +207,30 @@ describe('API (e2e)', () => {
     expect(after.body.iconWeight).toBe('bold');
   });
 
+  it('saves how the person groups the Today list', async () => {
+    const cookie = await setUp();
+    const before = await http()
+      .get('/api/auth/me')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(before.body.todayGrouping).toBe('day');
+    await http()
+      .patch('/api/auth/me')
+      .set('Cookie', cookie)
+      .send({ todayGrouping: 'routine' })
+      .expect(400);
+    await http()
+      .patch('/api/auth/me')
+      .set('Cookie', cookie)
+      .send({ todayGrouping: 'category' })
+      .expect(200);
+    const after = await http()
+      .get('/api/auth/me')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(after.body.todayGrouping).toBe('category');
+  });
+
   it('signs in and out with email and password', async () => {
     await setUp();
     await http()

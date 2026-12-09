@@ -5,6 +5,7 @@ import {
   CHECKBOX_ROUNDNESS_MAX,
   ICON_WEIGHTS,
   THEME_NAMES,
+  TODAY_GROUPINGS,
   USER_KINDS,
 } from '../vocabulary.js';
 
@@ -77,6 +78,8 @@ export const sessionUserSchema = z.object({
   closedCategoryIds: z.array(z.string()),
   /** The weight category icons are drawn in. */
   iconWeight: z.enum(ICON_WEIGHTS),
+  /** How the Today list is grouped, as last picked. */
+  todayGrouping: z.enum(TODAY_GROUPINGS),
   permissions: z.array(z.string()),
 });
 export type SessionUser = z.infer<typeof sessionUserSchema>;
@@ -88,6 +91,7 @@ export const preferencesUpdateSchema = z
     checkStyle: z.enum(CHECK_STYLES),
     closedCategoryIds: z.array(z.uuid()).max(1000),
     iconWeight: z.enum(ICON_WEIGHTS),
+    todayGrouping: z.enum(TODAY_GROUPINGS),
   })
   .partial();
 export type PreferencesUpdate = z.input<typeof preferencesUpdateSchema>;
