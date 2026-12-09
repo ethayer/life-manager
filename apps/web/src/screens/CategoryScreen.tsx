@@ -1,13 +1,13 @@
 import { Box, Button, IconButton, Stack, Typography } from '@mui/material';
 import { ArrowLeftIcon, PlusIcon } from '@phosphor-icons/react';
-import { listView } from '@sage/shared';
-import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CategoryIcon } from '../components/CategoryIcon';
-import { GroupHeading, TaskGroup } from '../components/TaskGroup';
+import {
+  CategoryTaskGroups,
+  NothingHere,
+} from '../components/CategoryTaskGroups';
 import { RichTextField } from '../components/richText/RichTextField';
 import { categoryLook } from '../lib/categoryLook';
-import { useNow } from '../lib/device';
 import { useQuickAdd } from '../lib/quickAdd';
 import { useCategories, useTaskActions, useTasks } from '../lib/useTaskData';
 import { desktopTypeOverrides } from '../theme';
@@ -17,24 +17,10 @@ export function CategoryScreen() {
   const { id } = useParams();
   const categories = useCategories();
   const tasks = useTasks();
-  const now = useNow();
   const actions = useTaskActions();
   const today = actions.today();
   const quickAdd = useQuickAdd();
   const category = categories?.find((c) => c.id === id);
-  const map = useMemo(
-    () => new Map((categories ?? []).map((c) => [c.id, c])),
-    [categories],
-  );
-  const view = useMemo(
-    () =>
-      listView(
-        (tasks ?? []).filter((t) => t.categoryId === id),
-        today,
-        now,
-      ),
-    [tasks, id, today, now],
-  );
 
   if (!categories || !tasks) return null;
   if (!category)
@@ -51,17 +37,6 @@ export function CategoryScreen() {
       </Stack>
     );
   const look = categoryLook;
-  const groups = [
-    { key: 'today', title: 'Today', tasks: view.today, showDate: true },
-    {
-      key: 'upcoming',
-      title: 'Upcoming',
-      tasks: view.upcoming,
-      showDate: true,
-    },
-    { key: 'someday', title: 'Someday', tasks: view.someday, showDate: false },
-    { key: 'onHold', title: 'On Hold', tasks: view.onHold, showDate: false },
-  ].filter((g) => g.tasks.length);
 
   return (
     <Stack spacing={4}>
@@ -114,23 +89,16 @@ export function CategoryScreen() {
         />
       </Stack>
 
-      {groups.length === 0 && (
-        <Typography color="text.secondary">
-          Nothing here yet. Add something when it comes to mind.
-        </Typography>
-      )}
-      {groups.map((g) => (
-        <Stack key={g.key} spacing={1.5}>
-          <GroupHeading title={g.title} count={g.tasks.length} />
-          <TaskGroup
-            tasks={g.tasks}
-            categories={map}
-            today={today}
-            showDate={g.showDate}
-            showCategory={false}
-          />
-        </Stack>
-      ))}
+      <CategoryTaskGroups
+        categoryId={category.id}
+        tasks={tasks}
+        today={today}
+        empty={
+          <NothingHere>
+            Nothing here yet. Add something when it comes to mind.
+          </NothingHere>
+        }
+      />
     </Stack>
   );
 }

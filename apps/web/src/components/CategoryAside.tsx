@@ -1,14 +1,11 @@
 import { Box, Button, Stack, Typography } from '@mui/material';
 import { LeafIcon } from '@phosphor-icons/react';
-import { listView } from '@sage/shared';
-import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { categoryLook } from '../lib/categoryLook';
-import { useNow } from '../lib/device';
 import { useCategories, useTaskActions, useTasks } from '../lib/useTaskData';
 import { CategoryIcon } from './CategoryIcon';
 import { RichTextField } from './richText/RichTextField';
-import { GroupHeading, TaskGroup } from './TaskGroup';
+import { CategoryTaskGroups, NothingHere } from './CategoryTaskGroups';
 
 const ASIDE_WIDTH = 400;
 
@@ -18,23 +15,9 @@ export function CategoryAside() {
   const id = params.get('category');
   const categories = useCategories();
   const tasks = useTasks();
-  const now = useNow();
   const actions = useTaskActions();
   const today = actions.today();
   const category = categories?.find((c) => c.id === id);
-  const map = useMemo(
-    () => new Map((categories ?? []).map((c) => [c.id, c])),
-    [categories],
-  );
-  const view = useMemo(
-    () =>
-      listView(
-        (tasks ?? []).filter((t) => t.categoryId === id),
-        today,
-        now,
-      ),
-    [tasks, id, today, now],
-  );
 
   const panelSx = {
     width: ASIDE_WIDTH,
@@ -82,13 +65,6 @@ export function CategoryAside() {
     );
   }
 
-  const groups = [
-    { key: 'today', title: 'Today', tasks: view.today },
-    { key: 'upcoming', title: 'Upcoming', tasks: view.upcoming },
-    { key: 'someday', title: 'Someday', tasks: view.someday },
-    { key: 'onHold', title: 'On Hold', tasks: view.onHold },
-  ].filter((g) => g.tasks.length);
-
   return (
     <Stack
       component="aside"
@@ -123,22 +99,14 @@ export function CategoryAside() {
           mt: '12px !important',
         }}
       />
-      {groups.length === 0 && (
-        <Typography color="text.secondary">Nothing here yet.</Typography>
-      )}
-      {groups.map((g) => (
-        <Stack key={g.key} spacing={1}>
-          <GroupHeading title={g.title} count={g.tasks.length} />
-          <TaskGroup
-            tasks={g.tasks}
-            categories={map}
-            today={today}
-            showDate
-            showCategory={false}
-            flat
-          />
-        </Stack>
-      ))}
+      <CategoryTaskGroups
+        categoryId={category.id}
+        tasks={tasks ?? []}
+        today={today}
+        flat
+        spacing={3}
+        empty={<NothingHere>Nothing here yet.</NothingHere>}
+      />
     </Stack>
   );
 }

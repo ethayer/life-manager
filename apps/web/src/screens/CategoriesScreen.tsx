@@ -6,20 +6,14 @@ import {
   type DragOverEvent,
   DragOverlay,
   type DragStartEvent,
-  KeyboardSensor,
   MeasuringStrategy,
-  MouseSensor,
   pointerWithin,
   rectIntersection,
-  TouchSensor,
   type UniqueIdentifier,
-  useSensor,
-  useSensors,
 } from '@dnd-kit/core';
 import {
   arrayMove,
   SortableContext,
-  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
@@ -61,11 +55,21 @@ import {
   type CategoryDialogMode,
 } from '../components/CategoryDialog';
 import { CategoryIcon } from '../components/CategoryIcon';
+import {
+  SortableTaskRow,
+  useTaskDragSensors,
+} from '../components/SortableTaskRow';
 import { TaskRow } from '../components/TaskRow';
 import { categoryLook } from '../lib/categoryLook';
 import { useCategorySummaries } from '../lib/categorySummary';
 import { useNow } from '../lib/device';
 import { useQuickAdd } from '../lib/quickAdd';
+import {
+  byOwnOrder,
+  categoryOrder,
+  currentPlaces,
+  placeInOrder,
+} from '../lib/taskOrder';
 import {
   useCategories,
   useOpenTask,
@@ -152,10 +156,6 @@ function useOpenCategories() {
   return { open, toggle };
 }
 
-/** Open tasks in the order they were put in. */
-const byOwnOrder = (a: Task, b: Task) =>
-  a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt);
-
 type DragData = { type: 'category' } | { type: 'task'; categoryId: string };
 
 const dataOf = (d: unknown) => d as DragData | undefined;
@@ -185,56 +185,6 @@ const collide: CollisionDetection = (args) => {
   }
   return [hit];
 };
-
-/** A task in an open category: press and hold (or drag with a mouse) to move it. */
-function SortableTask({
-  task,
-  categoryId,
-  today,
-  steps,
-  onToggle,
-  onOpen,
-}: {
-  task: Task;
-  categoryId: string;
-  today: string;
-  steps?: { done: number; total: number };
-  onToggle: () => void;
-  onOpen: () => void;
-}) {
-  const { listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({
-      id: task.id,
-      data: { type: 'task', categoryId } satisfies DragData,
-    });
-  // The keyboard sensor stays with the category handles, so Enter and
-  // Space still open and tick tasks.
-  const { onKeyDown: _k, ...pointerListeners } = listeners ?? {};
-  return (
-    <Box
-      ref={setNodeRef}
-      {...pointerListeners}
-      sx={{
-        opacity: isDragging ? 0.35 : 1,
-        WebkitTouchCallout: 'none',
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
-      }}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
-    >
-      <TaskRow
-        task={task}
-        category={undefined}
-        today={today}
-        steps={steps}
-        showDate
-        showCategory={false}
-        onToggle={onToggle}
-        onOpen={onOpen}
-      />
-    </Box>
-  );
-}
 
 /**
  * One category: its row, and under it, when open, its tasks. The row is
@@ -321,10 +271,16 @@ function CategoryTile({
             flex: 1,
             minWidth: 0,
             textAlign: 'left',
-            // The whole row is the target; the trailing buttons sit above it.
-            '&::after': editing
+            // Static, so the hit area and the ripple fill the whole row,
+            // caret included, as on task rows. While editing, the ⋯ and
+            // the handle sit above it and act on their own.
+            position: 'static',
+            '&::before': editing
               ? undefined
               : { content: '""', position: 'absolute', inset: 0 },
+            '& .MuiTouchRipple-root': { color: 'primary.main' },
+            '& .MuiTouchRipple-rippleVisible': { opacity: 0.12 },
+            '& .MuiTouchRipple-ripplePulsate': { opacity: 0.08 },
           }}
         >
           <IconCircle icon={category.icon} />
@@ -340,6 +296,8 @@ function CategoryTile({
             alignItems: 'center',
             justifyContent: 'flex-end',
             position: 'relative',
+            // The caret is part of the row's target, not a target of its own.
+            pointerEvents: editing ? 'auto' : 'none',
           }}
         >
           {editing ? (
@@ -489,16 +447,7 @@ export function CategoriesScreen() {
     category?: CategoryRow;
   } | null>(null);
 
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    // Press and hold, so a swipe still scrolls the page.
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 220, tolerance: 8 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  const sensors = useTaskDragSensors();
 
   // While dragging, the list follows the local order until it's saved.
   const list = useMemo(() => {
@@ -646,19 +595,11 @@ export function CategoriesScreen() {
       ]),
     );
     setMoving(settled);
-    const current = new Map(
-      ids.map((t) => {
-        const row = taskById.get(t);
-        return [
-          t,
-          {
-            categoryId: row?.categoryId ?? '',
-            sortOrder: row?.sortOrder ?? -1,
-          },
-        ];
-      }),
-    );
-    void actions.moveTasks(target, ids, current).finally(() => setMoving(null));
+    // Held tasks stay in the category's order too, out of sight here.
+    const whole = placeInOrder(categoryOrder(tasks, target), ids, id);
+    void actions
+      .moveTasks(target, whole, currentPlaces(taskById, whole))
+      .finally(() => setMoving(null));
   };
 
   const seeAll = (c: CategoryRow) => {
@@ -791,9 +732,9 @@ export function CategoriesScreen() {
                             return (
                               <Box key={id}>
                                 {i > 0 && <Divider sx={{ ml: 7 }} />}
-                                <SortableTask
+                                <SortableTaskRow
                                   task={t}
-                                  categoryId={c.id}
+                                  data={{ type: 'task', categoryId: c.id }}
                                   today={today}
                                   steps={steps.get(id)}
                                   onToggle={() => void actions.complete(t)}
