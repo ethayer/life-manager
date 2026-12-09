@@ -26,11 +26,11 @@ export function TodayGroupingSwitch({
         bgcolor: 'background.paper',
         p: 0.5,
         gap: 0.5,
-        borderRadius: '12px',
+        borderRadius: '999px',
         boxShadow: '0 8px 32px rgba(31, 42, 31, 0.06)',
         '& .MuiToggleButtonGroup-grouped': {
           border: 0,
-          borderRadius: '8px !important',
+          borderRadius: '999px !important',
           m: 0,
           py: 0.75,
           textTransform: 'none',
