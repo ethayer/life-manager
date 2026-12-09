@@ -1,7 +1,5 @@
 import {
-  Box,
   Button,
-  ButtonBase,
   Dialog,
   DialogActions,
   DialogContent,
@@ -12,9 +10,7 @@ import {
 } from '@mui/material';
 import type { CategoryRow } from '@sage/shared';
 import { type FormEvent, useRef, useState } from 'react';
-import { categoryLook } from '../lib/categoryLook';
-import { CATEGORY_ICONS } from '../lib/categoryIcons';
-import { CategoryIcon } from './CategoryIcon';
+import { IconPicker } from './IconPicker';
 import { RichTextField } from './richText/RichTextField';
 
 export interface CategoryDraft {
@@ -24,8 +20,8 @@ export interface CategoryDraft {
 }
 
 /**
- * One editor for a category, new or existing: its name, icon and
- * description, all in one place.
+ * One editor for a category, new or existing: its name, description and
+ * icon, all in one place.
  */
 export function CategoryDialog({
   category,
@@ -71,47 +67,6 @@ export function CategoryDialog({
           />
           <Stack spacing={1}>
             <Typography variant="body2" color="text.secondary">
-              Icon
-            </Typography>
-            <Box
-              role="radiogroup"
-              aria-label="Icon"
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(44px, 1fr))',
-                gap: 1,
-              }}
-            >
-              {CATEGORY_ICONS.map((n) => {
-                const on = n === icon;
-                return (
-                  <ButtonBase
-                    key={n}
-                    role="radio"
-                    aria-checked={on}
-                    aria-label={n}
-                    onClick={() => setIcon(n)}
-                    sx={{
-                      aspectRatio: '1',
-                      borderRadius: '50%',
-                      bgcolor: on ? categoryLook.tint : 'transparent',
-                      outline: on ? 2 : 0,
-                      outlineColor: categoryLook.text,
-                      '&:hover': { bgcolor: categoryLook.tint },
-                    }}
-                  >
-                    <CategoryIcon
-                      name={n}
-                      size={22}
-                      color={categoryLook.text}
-                    />
-                  </ButtonBase>
-                );
-              })}
-            </Box>
-          </Stack>
-          <Stack spacing={1}>
-            <Typography variant="body2" color="text.secondary">
               Description
             </Typography>
             <RichTextField
@@ -121,6 +76,12 @@ export function CategoryDialog({
               label="Description"
               minLines={3}
             />
+          </Stack>
+          <Stack spacing={1}>
+            <Typography variant="body2" color="text.secondary">
+              Icon
+            </Typography>
+            <IconPicker value={icon} onChange={setIcon} />
           </Stack>
         </Stack>
       </DialogContent>

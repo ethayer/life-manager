@@ -23,7 +23,12 @@ export default defineConfig({
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          {
+            src: '/icons/icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
         ],
       },
       workbox: {
@@ -32,6 +37,14 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // The notes editor (TinyMCE) is one large chunk; keep it offline too.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        // The full icon set loads on demand; once fetched, it works offline.
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/duotone-[\w-]+\.json$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'sage-icons', expiration: { maxEntries: 2 } },
+          },
+        ],
       },
     }),
   ],
