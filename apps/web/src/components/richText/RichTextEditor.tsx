@@ -3,6 +3,7 @@ import { alpha, type Theme } from '@mui/material/styles';
 import { Editor } from '@tinymce/tinymce-react';
 import { useEffect, useState } from 'react';
 import { loadSkin } from './tinymce';
+import { toolbarSx } from './toolbarSx';
 
 /** Only what a note needs: emphasis, lists and links. */
 const TOOLBAR = 'bold italic underline strikethrough | bullist numlist | link';
@@ -47,7 +48,7 @@ export default function RichTextEditor({
   return (
     <>
       <GlobalStyles styles={toxStyles(theme)} />
-      <Box ref={setToolbar} className="sage-rich-toolbar" />
+      <Box ref={setToolbar} className="sage-rich-toolbar" sx={toolbarSx} />
       {toolbar && skin === mode && (
         <Editor
           // TinyMCE can't change skin once started: Evening gets a fresh one.
@@ -69,7 +70,8 @@ export default function RichTextEditor({
             toolbar: TOOLBAR,
             toolbar_mode: 'scrolling',
             fixed_toolbar_container_target: toolbar,
-            toolbar_persist: false,
+            // Always shown, so nothing moves when you start writing.
+            toolbar_persist: true,
             placeholder,
             iframe_aria_text: label,
             valid_elements: VALID_ELEMENTS,
@@ -102,11 +104,9 @@ function toxStyles(theme: Theme) {
   const p = theme.palette;
   const font = theme.typography.fontFamily;
   return {
-    '.sage-rich-toolbar:empty': { display: 'none' },
     '.sage-rich-toolbar .tox.tox-tinymce-inline': {
       position: 'static !important' as 'static',
       width: 'auto !important',
-      marginBottom: theme.spacing(0.5),
     },
     '.tox, .tox *:not(svg):not(rect)': { fontFamily: `${font} !important` },
     '.tox.tox-tinymce-inline .tox-editor-header': {
@@ -179,10 +179,13 @@ function toxStyles(theme: Theme) {
       background: `${alpha(p.text.primary, 0.3)} !important`,
     },
     // The text itself.
-    '.mce-content-body': { outline: 'none', minHeight: '1.5em' },
+    '.mce-content-body': { outline: 'none' },
     '.mce-content-body[data-mce-placeholder]:not(.mce-visualblocks)::before': {
       color: `${p.text.disabled} !important`,
       fontStyle: 'normal',
+      // Sit inside the field's padding, where the text will start.
+      left: 'auto !important',
+      right: 'auto !important',
     },
   };
 }

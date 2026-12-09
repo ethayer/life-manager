@@ -549,15 +549,7 @@ function Notes({
         onSave={(notes) => update({ notes })}
         placeholder="Anything worth remembering"
         label="Notes"
-        sx={{
-          typography: layout === 'page' ? 'body1' : 'body2',
-          minHeight: layout === 'page' ? '4.5em' : '3em',
-          ...(layout === 'panel' && {
-            bgcolor: 'rgba(231, 239, 226, 0.6)',
-            borderRadius: 1,
-            p: 1.5,
-          }),
-        }}
+        sx={{ typography: layout === 'page' ? 'body1' : 'body2' }}
       />
     </Stack>
   );

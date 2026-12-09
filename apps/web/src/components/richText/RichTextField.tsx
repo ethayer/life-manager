@@ -1,4 +1,5 @@
 import { Box, type SxProps, type Theme, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { asRichText } from '@sage/shared';
 import {
   lazy,
@@ -8,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { toolbarSx } from './toolbarSx';
 
 // The editor is large, so it loads the first time a note is shown.
 const RichTextEditor = lazy(() => import('./RichTextEditor'));
@@ -29,6 +31,7 @@ export function RichTextField({
   placeholder,
   label,
   sx,
+  minLines = 4,
 }: {
   /** Stored HTML (older notes may be plain text), or null. */
   value: string | null;
@@ -37,6 +40,8 @@ export function RichTextField({
   placeholder: string;
   label: string;
   sx?: SxProps<Theme>;
+  /** Room for this many lines before it grows. */
+  minLines?: number;
 }) {
   const stored = asRichText(value);
   const [draft, setDraft] = useState(stored);
@@ -58,32 +63,55 @@ export function RichTextField({
     if (draft === seen) return;
     onSave(textOf(draft).trim() ? draft : null);
   }, []);
+  const contentSx = {
+    px: 1.5,
+    py: 1.25,
+    minHeight: `calc(${minLines} * 1lh)`,
+    boxSizing: 'content-box',
+  } as const;
   return (
     <Box
       sx={[
-        {
-          '& .mce-content-body': { cursor: 'text' },
+        (theme) => ({
+          border: 1,
+          borderColor: alpha(theme.palette.text.primary, 0.23),
+          borderRadius: 1,
+          bgcolor: 'background.paper',
+          transition: 'border-color 150ms, box-shadow 150ms',
+          '&:hover': { borderColor: alpha(theme.palette.text.primary, 0.4) },
+          '&:focus-within': {
+            borderColor: 'primary.main',
+            boxShadow: `0 0 0 1px ${theme.palette.primary.main}`,
+          },
+          // The toolbar rests quietly until you're writing.
+          '& .sage-rich-toolbar': { opacity: 0.5, transition: 'opacity 150ms' },
+          '&:focus-within .sage-rich-toolbar': { opacity: 1 },
+          '& .mce-content-body': { ...contentSx, cursor: 'text' },
           '& .mce-content-body > :first-child': { mt: 0 },
           '& .mce-content-body > :last-child': { mb: 0 },
           '& p': { my: 0.75 },
           '& ul, & ol': { my: 0.75, pl: 3 },
           '& li': { my: 0.25 },
           '& a': { color: 'primary.dark', textUnderlineOffset: '2px' },
-        },
+        }),
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
     >
       <Suspense
         fallback={
-          <Typography
-            sx={{
-              font: 'inherit',
-              color: stored ? 'inherit' : 'text.disabled',
-              whiteSpace: 'pre-line',
-            }}
-          >
-            {textOf(stored) || placeholder}
-          </Typography>
+          <>
+            <Box className="sage-rich-toolbar" sx={toolbarSx} />
+            <Typography
+              sx={{
+                ...contentSx,
+                font: 'inherit',
+                color: stored ? 'inherit' : 'text.disabled',
+                whiteSpace: 'pre-line',
+              }}
+            >
+              {textOf(stored) || placeholder}
+            </Typography>
+          </>
         }
       >
         <RichTextEditor
