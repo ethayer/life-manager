@@ -68,7 +68,12 @@ export function TaskRow({
   if (showCategory && category)
     meta.push(
       <Meta key="c">
-        <CategoryIcon name={category.icon} size={14} color={look.text} />
+        <CategoryIcon
+          name={category.icon}
+          weight={category.iconWeight}
+          size={14}
+          color={look.text}
+        />
         <Typography variant="caption">{category.name}</Typography>
       </Meta>,
     );

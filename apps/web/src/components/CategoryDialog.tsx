@@ -8,7 +8,11 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import type { CategoryRow } from '@sage/shared';
+import {
+  type CategoryRow,
+  DEFAULT_ICON_WEIGHT,
+  type IconWeight,
+} from '@sage/shared';
 import { type FormEvent, useRef, useState } from 'react';
 import { IconPicker } from './IconPicker';
 import { RichTextField } from './richText/RichTextField';
@@ -16,6 +20,7 @@ import { RichTextField } from './richText/RichTextField';
 export interface CategoryDraft {
   name: string;
   icon: string;
+  iconWeight: IconWeight;
   description: string | null;
 }
 
@@ -35,13 +40,21 @@ export function CategoryDialog({
 }) {
   const [name, setName] = useState(category?.name ?? '');
   const [icon, setIcon] = useState(category?.icon ?? 'Leaf');
+  const [iconWeight, setIconWeight] = useState<IconWeight>(
+    category?.iconWeight ?? DEFAULT_ICON_WEIGHT,
+  );
   // The description saves as you leave it, which can be on the way to
   // the Save button, so the latest is kept outside the render too.
   const description = useRef<string | null>(category?.description ?? null);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    onSave({ name: name.trim(), icon, description: description.current });
+    onSave({
+      name: name.trim(),
+      icon,
+      iconWeight,
+      description: description.current,
+    });
     onClose();
   };
   return (
@@ -52,7 +65,20 @@ export function CategoryDialog({
       maxWidth="sm"
       // The editor's own pop-ups (links, menus) live outside the dialog.
       disableEnforceFocus
-      slotProps={{ paper: { component: 'form', onSubmit: submit } as object }}
+      slotProps={{
+        paper: {
+          component: 'form',
+          onSubmit: submit,
+          // A steady size: the content scrolls inside it as the
+          // description or the icons grow, so nothing jumps.
+          sx: {
+            height: {
+              xs: 'calc(100% - 32px)',
+              sm: 'min(760px, calc(100% - 64px))',
+            },
+          },
+        } as object,
+      }}
     >
       <DialogTitle>{category ? 'Edit category' : 'New category'}</DialogTitle>
       <DialogContent>
@@ -81,7 +107,12 @@ export function CategoryDialog({
             <Typography variant="body2" color="text.secondary">
               Icon
             </Typography>
-            <IconPicker value={icon} onChange={setIcon} />
+            <IconPicker
+              value={icon}
+              weight={iconWeight}
+              onChange={setIcon}
+              onWeightChange={setIconWeight}
+            />
           </Stack>
         </Stack>
       </DialogContent>

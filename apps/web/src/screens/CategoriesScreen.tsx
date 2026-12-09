@@ -41,6 +41,7 @@ import {
 } from '@phosphor-icons/react';
 import {
   type CategoryRow,
+  type IconWeight,
   isActive,
   isHeld,
   type TaskRow as Task,
@@ -76,9 +77,11 @@ import { sage } from '../theme/tokens';
 
 export function IconCircle({
   icon,
+  weight,
   size = 40,
 }: {
   icon?: string;
+  weight?: IconWeight;
   size?: number;
 }) {
   return (
@@ -93,7 +96,12 @@ export function IconCircle({
         flexShrink: 0,
       }}
     >
-      <CategoryIcon name={icon} size={size * 0.5} color={categoryLook.text} />
+      <CategoryIcon
+        name={icon}
+        weight={weight}
+        size={size * 0.5}
+        color={categoryLook.text}
+      />
     </Box>
   );
 }
@@ -249,7 +257,7 @@ function CategoryTile({
             '& .MuiTouchRipple-ripplePulsate': { opacity: 0.08 },
           }}
         >
-          <IconCircle icon={category.icon} />
+          <IconCircle icon={category.icon} weight={category.iconWeight} />
           <RowText name={category.name} summary={summary} />
         </ButtonBase>
         <Stack

@@ -159,7 +159,12 @@ function CategoryField({
           typography: 'body2',
         }}
       >
-        <CategoryIcon name={current?.icon} size={16} color={look.text} />
+        <CategoryIcon
+          name={current?.icon}
+          weight={current?.iconWeight}
+          size={16}
+          color={look.text}
+        />
         {current?.name ?? 'Choose'}
       </ButtonBase>
       <Menu
@@ -179,7 +184,12 @@ function CategoryField({
             }}
           >
             <ListItemIcon>
-              <CategoryIcon name={c.icon} size={18} color={categoryLook.text} />
+              <CategoryIcon
+                name={c.icon}
+                weight={c.iconWeight}
+                size={18}
+                color={categoryLook.text}
+              />
             </ListItemIcon>
             {c.name}
           </MenuItem>

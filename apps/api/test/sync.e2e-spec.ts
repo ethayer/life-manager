@@ -146,6 +146,22 @@ describe('Sync (e2e)', () => {
     expect(res.body.tasks[0].deletedAt).not.toBeNull();
   });
 
+  it('keeps the weight a category icon is drawn in', async () => {
+    const id = randomUUID();
+    await push(erik, [
+      op('category', 'put', id, {
+        name: 'Pets',
+        icon: 'Dog',
+        iconWeight: 'bold',
+        sortOrder: 3,
+      }),
+    ]);
+    await push(erik, [op('category', 'patch', id, { iconWeight: 'fill' })]);
+    const res = await pull(erik);
+    const pets = res.body.categories.find((c: { id: string }) => c.id === id);
+    expect(pets).toMatchObject({ icon: 'Dog', iconWeight: 'fill' });
+  });
+
   it('adds, renames and archives categories', async () => {
     const id = randomUUID();
     await push(erik, [
@@ -160,7 +176,11 @@ describe('Sync (e2e)', () => {
     const garden = first.body.categories.find(
       (c: { id: string }) => c.id === id,
     );
-    expect(garden).toMatchObject({ name: 'The garden', icon: 'Plant' });
+    expect(garden).toMatchObject({
+      name: 'The garden',
+      icon: 'Plant',
+      iconWeight: 'duotone',
+    });
     expect(garden).not.toHaveProperty('color');
 
     const task = newTask(id);

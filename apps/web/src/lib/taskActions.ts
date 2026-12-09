@@ -3,6 +3,7 @@ import {
   holdUntil,
   holdUntilDate,
   type HoldChoice,
+  type IconWeight,
   isQuickUndo,
   QUICK_UNDO_MINUTES,
   isRepeating,
@@ -239,7 +240,12 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
     },
 
     async addCategory(
-      v: { name: string; icon: string; description: string | null },
+      v: {
+        name: string;
+        icon: string;
+        iconWeight: IconWeight;
+        description: string | null;
+      },
       sortOrder: number,
     ) {
       const id = uuid();
@@ -256,7 +262,12 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
 
     updateCategory(
       id: string,
-      data: { name?: string; icon?: string; description?: string | null },
+      data: {
+        name?: string;
+        icon?: string;
+        iconWeight?: IconWeight;
+        description?: string | null;
+      },
     ) {
       return engine.write([{ entity: 'category', kind: 'patch', id, data }]);
     },

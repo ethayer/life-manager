@@ -1,64 +1,111 @@
+import { DEFAULT_ICON_WEIGHT, type IconWeight } from '@sage/shared';
 import { useEffect, useState } from 'react';
-// Every Phosphor icon (2.1.1) in duotone, with its search words, from
-// @phosphor-icons/core (MIT, see ./phosphor/LICENSE). About 250 KB over
-// the wire, so it loads only when a picker searches or a category wears
-// an icon beyond our own picks.
-import libraryUrl from './phosphor/duotone.json?url';
+// Every Phosphor icon (2.1.1), from @phosphor-icons/core (MIT, see
+// ./phosphor/LICENSE): one file of search words, and one of SVG paths per
+// weight, each about 200 KB over the wire. They load only when a picker
+// searches or a category wears an icon beyond our own picks.
+import boldUrl from './phosphor/bold.json?url';
+import duotoneUrl from './phosphor/duotone.json?url';
+import fillUrl from './phosphor/fill.json?url';
+import lightUrl from './phosphor/light.json?url';
+import regularUrl from './phosphor/regular.json?url';
+import tagsUrl from './phosphor/tags.json?url';
+import thinUrl from './phosphor/thin.json?url';
 
-export interface LibraryIcon {
-  /** Phosphor's name, as stored on a category: "House", "PawPrint". */
-  name: string;
-  /** Tags and categories, lower case, for search. */
-  tags: string;
-  /** The SVG paths, for a 256 × 256 view box. */
-  body: string;
-}
-export type IconLibrary = Map<string, LibraryIcon>;
+const WEIGHT_URLS: Record<IconWeight, string> = {
+  thin: thinUrl,
+  light: lightUrl,
+  regular: regularUrl,
+  bold: boldUrl,
+  fill: fillUrl,
+  duotone: duotoneUrl,
+};
 
-let loading: Promise<IconLibrary> | null = null;
-let loaded: IconLibrary | null = null;
+/** An icon's SVG paths, for a 256 × 256 view box, by Phosphor name. */
+export type IconBodies = Map<string, string>;
+/** Each icon's search words (tags and categories, lower case), by name. */
+export type IconTags = Map<string, string>;
 
-export function loadIconLibrary(): Promise<IconLibrary> {
-  loading ??= fetch(libraryUrl)
-    .then((r) => {
-      if (!r.ok) throw new Error(`Icons: ${r.status}`);
-      return r.json() as Promise<{ icons: [string, string, string][] }>;
-    })
-    .then((d) => {
-      loaded = new Map(
-        d.icons.map(([name, tags, body]) => [name, { name, tags, body }]),
-      );
-      return loaded;
-    })
-    .catch((err: unknown) => {
-      // Let the next try fetch again, say once back online.
-      loading = null;
-      throw err;
-    });
-  return loading;
+interface Source<T> {
+  get: () => T | null;
+  load: () => Promise<T>;
 }
 
-/** The whole set, once loaded; null until then, or when it couldn't load. */
-export function useIconLibrary(enabled = true) {
-  const [library, setLibrary] = useState<IconLibrary | null>(loaded);
+/** Fetches a file once; a failed fetch can be tried again later. */
+function once<T>(load: () => Promise<T>): Source<T> {
+  let loading: Promise<T> | null = null;
+  let value: T | null = null;
+  return {
+    get: () => value,
+    load: () =>
+      (loading ??= load().then(
+        (v) => (value = v),
+        (err: unknown) => {
+          loading = null;
+          throw err;
+        },
+      )),
+  };
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Icons: ${r.status}`);
+  return (await r.json()) as T;
+}
+
+const bodies = Object.fromEntries(
+  Object.entries(WEIGHT_URLS).map(([w, url]) => [
+    w,
+    once<IconBodies>(
+      async () =>
+        new Map(Object.entries(await getJson<Record<string, string>>(url))),
+    ),
+  ]),
+) as Record<IconWeight, Source<IconBodies>>;
+
+const tags = once<IconTags>(
+  async () =>
+    new Map((await getJson<{ icons: [string, string][] }>(tagsUrl)).icons),
+);
+
+/** Loads something on first use; null until it's here, with a retry. */
+function useLoaded<T>(source: Source<T>, enabled: boolean) {
+  const [value, setValue] = useState<T | null>(source.get);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const current = source.get() ?? value;
   useEffect(() => {
-    if (!enabled || library) return;
+    if (!enabled || source.get()) return;
     let live = true;
-    loadIconLibrary().then(
-      (l) => live && setLibrary(l),
+    source.load().then(
+      (v) => live && setValue(v),
       () => live && setFailed(true),
     );
     return () => {
       live = false;
     };
-  }, [enabled, library, attempt]);
+  }, [enabled, source, attempt]);
   const retry = () => {
     setFailed(false);
     setAttempt((n) => n + 1);
   };
-  return { library, failed, retry };
+  return { value: current, failed: failed && !current, retry };
+}
+
+/** Every icon's paths in one weight. */
+export function useIconBodies(
+  weight: IconWeight = DEFAULT_ICON_WEIGHT,
+  enabled = true,
+) {
+  const { value, failed, retry } = useLoaded(bodies[weight], enabled);
+  return { bodies: value, failed, retry };
+}
+
+/** Every icon's search words. */
+export function useIconTags(enabled = true) {
+  const { value, failed, retry } = useLoaded(tags, enabled);
+  return { tags: value, failed, retry };
 }
 
 /** "PawPrint" → "paw print". */
@@ -69,17 +116,17 @@ export const iconWords = (name: string) =>
  * Icons matching every word typed, best first: a name that starts with
  * it, then one that contains it, then a tag.
  */
-export function searchIcons(library: IconLibrary, query: string) {
+export function searchIcons(all: IconTags, query: string): string[] {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
-  const scored: { icon: LibraryIcon; score: number }[] = [];
-  for (const icon of library.values()) {
-    const words = iconWords(icon.name);
-    const compact = icon.name.toLowerCase();
-    const tagWords = ` ${icon.tags} `;
+  const scored: { name: string; score: number }[] = [];
+  for (const [name, words] of all) {
+    const spaced = ` ${iconWords(name)}`;
+    const compact = name.toLowerCase();
+    const tagWords = ` ${words} `;
     let score = 0;
     for (const t of terms) {
-      if (compact.startsWith(t) || ` ${words}`.includes(` ${t}`)) score += 3;
+      if (compact.startsWith(t) || spaced.includes(` ${t}`)) score += 3;
       else if (compact.includes(t)) score += 2;
       else if (tagWords.includes(` ${t}`)) score += 1;
       else {
@@ -87,14 +134,14 @@ export function searchIcons(library: IconLibrary, query: string) {
         break;
       }
     }
-    if (score) scored.push({ icon, score });
+    if (score) scored.push({ name, score });
   }
   return scored
     .sort(
       (a, b) =>
         b.score - a.score ||
-        a.icon.name.length - b.icon.name.length ||
-        a.icon.name.localeCompare(b.icon.name),
+        a.name.length - b.name.length ||
+        a.name.localeCompare(b.name),
     )
-    .map((s) => s.icon);
+    .map((s) => s.name);
 }

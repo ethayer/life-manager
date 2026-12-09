@@ -8,43 +8,118 @@ import {
   Typography,
 } from '@mui/material';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { ICON_WEIGHTS, type IconWeight } from '@sage/shared';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { CATEGORY_ICONS } from '../lib/categoryIcons';
 import { categoryLook } from '../lib/categoryLook';
-import { iconWords, searchIcons, useIconLibrary } from '../lib/iconLibrary';
+import { iconWords, searchIcons, useIconTags } from '../lib/iconLibrary';
 import { CategoryIcon } from './CategoryIcon';
 
 /** How many matches to draw at once; typing more narrows them. */
 const SHOWN = 60;
 
-/**
- * Choose a category's icon: our picks first, and a search through every
- * Phosphor icon, by name or by what it shows ("dog", "money").
- */
-export function IconPicker({
+const WEIGHT_LABELS: Record<IconWeight, string> = {
+  thin: 'Thin',
+  light: 'Light',
+  regular: 'Regular',
+  bold: 'Bold',
+  fill: 'Fill',
+  duotone: 'Duotone',
+};
+
+const tileSx = (on: boolean) =>
+  ({
+    bgcolor: on ? categoryLook.tint : 'transparent',
+    outline: on ? 2 : 0,
+    outlineColor: categoryLook.text,
+    '@media (hover: hover)': { '&:hover': { bgcolor: categoryLook.tint } },
+  }) as const;
+
+/** The chosen icon in each of Phosphor's six weights. */
+function WeightChooser({
+  icon,
   value,
   onChange,
 }: {
+  icon: string;
+  value: IconWeight;
+  onChange: (w: IconWeight) => void;
+}) {
+  return (
+    <Box
+      role="radiogroup"
+      aria-label="Icon weight"
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+        gap: 0.75,
+      }}
+    >
+      {ICON_WEIGHTS.map((w) => {
+        const on = w === value;
+        return (
+          <ButtonBase
+            key={w}
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(w)}
+            sx={{
+              flexDirection: 'column',
+              gap: 0.5,
+              py: 1,
+              borderRadius: 2,
+              ...tileSx(on),
+            }}
+          >
+            <CategoryIcon
+              name={icon}
+              weight={w}
+              size={24}
+              color={categoryLook.text}
+            />
+            <Typography variant="caption" color="text.secondary">
+              {WEIGHT_LABELS[w]}
+            </Typography>
+          </ButtonBase>
+        );
+      })}
+    </Box>
+  );
+}
+
+/**
+ * Choose a category's icon and its weight: our picks first, and a search
+ * through every Phosphor icon, by name or by what it shows ("dog").
+ */
+export function IconPicker({
+  value,
+  weight,
+  onChange,
+  onWeightChange,
+}: {
   value: string;
+  weight: IconWeight;
   onChange: (name: string) => void;
+  onWeightChange: (w: IconWeight) => void;
 }) {
   const [query, setQuery] = useState('');
   const [wanted, setWanted] = useState(false);
   const deferred = useDeferredValue(query.trim());
-  const { library, failed, retry } = useIconLibrary(wanted || !!query);
+  const { tags, failed, retry } = useIconTags(wanted || !!query);
   const matches = useMemo(
-    () => (library && deferred ? searchIcons(library, deferred) : []),
-    [library, deferred],
+    () => (tags && deferred ? searchIcons(tags, deferred) : []),
+    [tags, deferred],
   );
 
   const picks = CATEGORY_ICONS.includes(value)
     ? CATEGORY_ICONS
     : [value, ...CATEGORY_ICONS];
   const searching = !!deferred;
-  const names = searching ? matches.slice(0, SHOWN).map((m) => m.name) : picks;
+  const names = searching ? matches.slice(0, SHOWN) : picks;
 
   return (
     <Stack spacing={1.5}>
+      <WeightChooser icon={value} value={weight} onChange={onWeightChange} />
       <TextField
         size="small"
         placeholder="Search all icons"
@@ -77,12 +152,12 @@ export function IconPicker({
           </Button>
         </Stack>
       )}
-      {searching && !failed && !library && (
+      {searching && !failed && !tags && (
         <Typography variant="body2" color="text.secondary">
           Finding icons…
         </Typography>
       )}
-      {searching && library && matches.length === 0 && (
+      {searching && tags && matches.length === 0 && (
         <Typography variant="body2" color="text.secondary">
           No icons match “{deferred}”. Try a simpler word.
         </Typography>
@@ -106,16 +181,14 @@ export function IconPicker({
               aria-label={iconWords(n)}
               title={iconWords(n)}
               onClick={() => onChange(n)}
-              sx={{
-                aspectRatio: '1',
-                borderRadius: '50%',
-                bgcolor: on ? categoryLook.tint : 'transparent',
-                outline: on ? 2 : 0,
-                outlineColor: categoryLook.text,
-                '&:hover': { bgcolor: categoryLook.tint },
-              }}
+              sx={{ aspectRatio: '1', borderRadius: '50%', ...tileSx(on) }}
             >
-              <CategoryIcon name={n} size={22} color={categoryLook.text} />
+              <CategoryIcon
+                name={n}
+                weight={weight}
+                size={22}
+                color={categoryLook.text}
+              />
             </ButtonBase>
           );
         })}

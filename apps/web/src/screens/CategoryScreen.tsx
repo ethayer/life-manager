@@ -61,7 +61,12 @@ export function CategoryScreen() {
               flexShrink: 0,
             }}
           >
-            <CategoryIcon name={category.icon} size={28} color={look.text} />
+            <CategoryIcon
+              name={category.icon}
+              weight={category.iconWeight}
+              size={28}
+              color={look.text}
+            />
           </Box>
           <Typography
             variant="h1"
