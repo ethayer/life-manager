@@ -132,7 +132,9 @@ export function TaskRow({
         {timeLabel(task.dueTime)}
       </Typography>,
     );
-  if (isRepeating(task))
+  // With a date at the end, the repeat mark sits beside it there.
+  const repeats = isRepeating(task);
+  if (repeats && !dueAt)
     meta.push(
       <Meta key="r">
         <ArrowsClockwiseIcon size={14} aria-label="Repeats" />
@@ -260,15 +262,22 @@ export function TaskRow({
             pointerEvents: 'none',
           }}
         >
-          <Typography
-            variant="body2"
+          <Stack
+            direction="row"
+            spacing={0.5}
             sx={{
+              alignItems: 'center',
               color: dueAt === today ? sage.primaryText : 'text.secondary',
-              whiteSpace: 'nowrap',
             }}
           >
-            {dueLabel(dueAt, today)}
-          </Typography>
+            {repeats && <ArrowsClockwiseIcon size={14} aria-label="Repeats" />}
+            <Typography
+              variant="body2"
+              sx={{ color: 'inherit', whiteSpace: 'nowrap' }}
+            >
+              {dueLabel(dueAt, today)}
+            </Typography>
+          </Stack>
           {task.dueTime && (
             <Typography variant="caption" color="text.secondary">
               {timeLabel(task.dueTime)}
