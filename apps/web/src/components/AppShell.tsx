@@ -371,6 +371,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           left: 0,
           right: 0,
           bottom: 0,
+          // Task rows lift their controls with zIndex 1, so the fixed bar
+          // needs its own layer to stay on top while the list scrolls under it.
+          zIndex: 'appBar',
           height: 'calc(64px + env(safe-area-inset-bottom))',
           pb: 'env(safe-area-inset-bottom)',
           bgcolor: 'background.paper',
