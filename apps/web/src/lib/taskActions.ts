@@ -103,8 +103,16 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
 
     update: patch,
 
-    /** A quick task, just a title, at the end of a category, with no date. */
-    addTask(categoryId: string, title: string, sortOrder: number) {
+    /**
+     * A quick task, just a title, at the end of a category: with no date
+     * unless one is given (Today's add row gives today).
+     */
+    addTask(
+      categoryId: string,
+      title: string,
+      sortOrder: number,
+      dueDate: string | null = null,
+    ) {
       const now = new Date().toISOString();
       return actions.createTask(
         {
@@ -113,6 +121,7 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
           categoryId,
           title: title.trim(),
           sortOrder,
+          dueDate,
           createdAt: now,
           updatedAt: now,
         },

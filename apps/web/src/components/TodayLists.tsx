@@ -40,6 +40,7 @@ import { DayProgress } from './DayProgress';
 import { MyDayList } from './MyDayList';
 import { GroupHeading, TaskGroup } from './TaskGroup';
 import { TaskRow } from './TaskRow';
+import { TodayAddRow } from './TodayAddRow';
 import { TodayGroupingSwitch } from './TodayGroupingSwitch';
 
 const PRIORITY_GROUPS = [
@@ -222,23 +223,20 @@ export function TodayLists() {
                 today={today}
               />
             )}
-            <Button
-              startIcon={<PlusIcon size={18} />}
-              onClick={() => quickAdd()}
-              sx={{ alignSelf: 'flex-start' }}
-            >
-              Add a task
-            </Button>
+            <TodayAddRow today={today} />
           </>
         ) : finished.length > 0 ? (
-          <Card sx={{ bgcolor: 'background.paper' }}>
-            <CardContent
-              sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}
-            >
-              <SparkleIcon size={24} weight="duotone" />
-              <Typography>That’s everything for today. Well done.</Typography>
-            </CardContent>
-          </Card>
+          <>
+            <Card sx={{ bgcolor: 'background.paper' }}>
+              <CardContent
+                sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}
+              >
+                <SparkleIcon size={24} weight="duotone" />
+                <Typography>That’s everything for today. Well done.</Typography>
+              </CardContent>
+            </Card>
+            <TodayAddRow today={today} />
+          </>
         ) : (
           <EmptyDay onAdd={() => quickAdd()} />
         )}

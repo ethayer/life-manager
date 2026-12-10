@@ -25,6 +25,7 @@ import {
   LeafIcon,
   PauseIcon,
   PlusIcon,
+  SparkleIcon,
   XIcon,
 } from '@phosphor-icons/react';
 import {
@@ -40,8 +41,9 @@ import {
   type TaskRow,
   TaskStatus,
 } from '@sage/shared';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDialog } from './ConfirmDialog';
+import { LAST_CATEGORY, useCategoryGuesser } from '../lib/categoryGuess';
 import { categoryLook } from '../lib/categoryLook';
 import { blankTask } from '../lib/taskActions';
 import { useDevice } from '../lib/device';
@@ -121,9 +123,12 @@ function FieldRow({ label, children }: { label: string; children: ReactNode }) {
 function CategoryField({
   task,
   update,
+  suggested,
 }: {
   task: TaskRow;
   update: (d: TaskPatch) => void;
+  /** Guessed from the title, not chosen: shows a small sparkle. */
+  suggested?: boolean;
 }) {
   const categories = useCategories() ?? [];
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -133,7 +138,12 @@ function CategoryField({
     <>
       <ButtonBase
         onClick={(e) => setAnchor(e.currentTarget)}
-        aria-label={`Category: ${current?.name ?? 'none'}. Change`}
+        aria-label={`Category: ${current?.name ?? 'none'}${
+          suggested ? ', suggested from the title' : ''
+        }. Change`}
+        title={
+          suggested ? 'Suggested from your tasks. Tap to change.' : undefined
+        }
         sx={{
           gap: 0.75,
           px: 1.5,
@@ -146,6 +156,14 @@ function CategoryField({
       >
         <CategoryIcon name={current?.icon} size={16} color={look.text} />
         {current?.name ?? 'Choose'}
+        {suggested && (
+          <SparkleIcon
+            size={14}
+            weight="fill"
+            aria-hidden
+            style={{ opacity: 0.8 }}
+          />
+        )}
       </ButtonBase>
       <Menu
         anchorEl={anchor}
@@ -557,8 +575,11 @@ function TaskForm({
   update: (data: TaskPatch) => void;
   layout: Layout;
   onClose: () => void;
-  /** Set for a new task: the Add task button. */
-  creating?: { onCreate: () => void };
+  /**
+   * Set for a new task: the Add task button, and whether the category
+   * shown is a guess from the title.
+   */
+  creating?: { onCreate: () => void; categorySuggested?: boolean };
 }) {
   const { user } = useDevice();
   const actions = useTaskActions();
@@ -590,7 +611,11 @@ function TaskForm({
   const fields = (
     <>
       <FieldRow label="Category">
-        <CategoryField task={task} update={update} />
+        <CategoryField
+          task={task}
+          update={update}
+          suggested={creating?.categorySuggested}
+        />
       </FieldRow>
       <FieldRow label="Priority">
         <PriorityField task={task} update={update} />
@@ -986,8 +1011,6 @@ function EditTask({
   );
 }
 
-const LAST_CATEGORY = 'sage.lastCategory';
-
 /** The same form, for a task that doesn't exist yet. */
 function NewTask({
   layout,
@@ -1004,6 +1027,12 @@ function NewTask({
 }) {
   const actions = useTaskActions();
   const categories = useCategories() ?? [];
+  const guesser = useCategoryGuesser();
+  /**
+   * Chosen by hand (or opened from a category): the guess never moves
+   * it. Until then the category follows the title as you type.
+   */
+  const [picked, setPicked] = useState(!!categoryId);
   const [draft, setDraft] = useState<TaskRow>(() => {
     const now = new Date().toISOString();
     return {
@@ -1022,14 +1051,22 @@ function NewTask({
     : categories[0]?.id;
   if (fallback && fallback !== draft.categoryId)
     setDraft((d) => ({ ...d, categoryId: fallback }));
+  const guess = useMemo(
+    () => (picked ? null : guesser.guess(draft.title)),
+    [picked, guesser, draft.title],
+  );
+  const shown = guess ? { ...draft, categoryId: guess } : draft;
 
   return (
     <TaskForm
-      task={draft}
+      task={shown}
       steps={steps}
       layout={layout}
       onClose={onClose}
-      update={(data) => setDraft((d) => ({ ...d, ...data }))}
+      update={(data) => {
+        if (data.categoryId !== undefined) setPicked(true);
+        setDraft((d) => ({ ...d, ...data }));
+      }}
       stepOps={{
         add: (title, sortOrder) =>
           setSteps((list) => [
@@ -1050,8 +1087,9 @@ function NewTask({
         remove: (id) => setSteps((list) => list.filter((st) => st.id !== id)),
       }}
       creating={{
+        categorySuggested: !!guess,
         onCreate: () => {
-          const task = { ...draft, title: draft.title.trim() };
+          const task = { ...shown, title: shown.title.trim() };
           localStorage.setItem(LAST_CATEGORY, task.categoryId);
           void actions.createTask(task, steps);
           onCreated(task);
