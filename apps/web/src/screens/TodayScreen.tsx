@@ -10,6 +10,7 @@ import { useUser } from '../lib/session';
 import { useDevice } from '../lib/device';
 import { desktopTypeOverrides } from '../theme';
 import { affirmationShadow, sage } from '../theme/tokens';
+import { TitleMark } from '../components/TitleMark';
 
 const FALLBACK = 'You don’t have to do everything today.';
 
@@ -54,6 +55,7 @@ export function TodayScreen() {
           variant="h1"
           sx={{ fontSize: desktopTypeOverrides.greeting }}
         >
+          <TitleMark />
           {greetingFor()}, {firstName}
         </Typography>
         <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: 'center' }}>

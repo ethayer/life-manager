@@ -70,6 +70,7 @@ import {
   useTasks,
 } from '../lib/useTaskData';
 import { sage } from '../theme/tokens';
+import { TitleMark } from '../components/TitleMark';
 
 export function IconCircle({
   icon,
@@ -628,6 +629,7 @@ export function CategoriesScreen() {
         }}
       >
         <Typography variant="h1" sx={{ textWrap: 'balance' }}>
+          <TitleMark />
           Categories
         </Typography>
         <ButtonBase

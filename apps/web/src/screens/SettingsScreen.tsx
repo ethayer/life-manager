@@ -31,6 +31,7 @@ import { PeopleCard } from '../components/PeopleCard';
 import { SecurityCard } from '../components/SecurityCard';
 import { useUser } from '../lib/session';
 import { desktopTypeOverrides } from '../theme';
+import { TitleMark } from '../components/TitleMark';
 
 interface Section {
   path: string;
@@ -127,8 +128,9 @@ function SectionList({
   );
 }
 
-const title = (text: string) => (
+const title = (text: string, mark = true) => (
   <Typography variant="h2" sx={{ fontSize: desktopTypeOverrides.pageTitle }}>
+    {mark && <TitleMark />}
     {text}
   </Typography>
 );
@@ -199,7 +201,7 @@ export function SettingsScreen() {
         >
           <ArrowLeftIcon size={22} weight="light" />
         </IconButton>
-        {title(section.label)}
+        {title(section.label, false)}
       </Stack>
       {routes}
     </Stack>
