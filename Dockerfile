@@ -1,15 +1,20 @@
 # ---- Build: install, compile shared + api + web ----
 FROM node:24-bookworm-slim AS build
-# Toolchain in case better-sqlite3 has no prebuilt binary for this platform.
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends python3 make g++ \
-  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
-RUN npm ci
+# better-sqlite3 ships prebuilt binaries for amd64 and arm64, so the first
+# npm ci normally needs no compiler. Only when that fails (an unusual
+# platform) do we fetch a toolchain with apt and build it from source.
+# Retries help on flaky home networks.
+RUN npm ci \
+  || ( echo "npm ci failed; installing build tools and retrying" \
+    && apt-get -o Acquire::Retries=5 update \
+    && apt-get -o Acquire::Retries=5 install -y --no-install-recommends python3 make g++ \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm ci )
 COPY . .
 RUN npm run build \
   && npm prune --omit=dev
