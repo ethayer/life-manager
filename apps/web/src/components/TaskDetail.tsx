@@ -61,6 +61,7 @@ import { CategoryIcon } from './CategoryIcon';
 import { HoldMenu } from './HoldMenu';
 import { RepeatDialog } from './RepeatDialog';
 import { RoundCheck } from './RoundCheck';
+import { useTaskMatchPicker } from './TaskMatches';
 import { ResizablePane } from './ResizablePane';
 import { RichTextField } from './richText/RichTextField';
 
@@ -606,7 +607,14 @@ function TaskForm({
     else setTitle(task.title);
   };
   const canCreate = !!title.trim() && !!task.categoryId;
-  const create = () => canCreate && creating?.onCreate();
+  // A new task that looks like one you have can bring that one back.
+  const matches = useTaskMatchPicker({
+    title: creating ? title : '',
+    forDate: task.dueDate,
+    onAddNew: () => creating?.onCreate(),
+    onReused: onClose,
+  });
+  const create = () => canCreate && matches.submit();
 
   const fields = (
     <>
@@ -701,6 +709,7 @@ function TaskForm({
         }}
         onBlur={saveTitle}
         onKeyDown={(e) => {
+          if (creating) matches.onKeyDown(e);
           if (e.key === 'Enter') {
             e.preventDefault();
             if (creating) create();
@@ -872,6 +881,7 @@ function TaskForm({
             </Stack>
           </Stack>
           {titleRow}
+          {matches.list}
           {heldNote}
           <Box
             component="section"
@@ -934,6 +944,7 @@ function TaskForm({
       </Stack>
       <Stack spacing={2} sx={{ flex: 1, px: 2, pt: 0.5, pb: 3 }}>
         <Box sx={{ px: 0.5 }}>{titleRow}</Box>
+        {matches.list}
         {heldNote}
         <Stack
           direction="row"

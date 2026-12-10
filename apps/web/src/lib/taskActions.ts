@@ -378,6 +378,96 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
       return engine.write(ops);
     },
 
+    /**
+     * Brings back a task you already have instead of adding a second one.
+     * For today (Today's add row, or a new task due today) it opens and
+     * is due today; otherwise it just opens again, dropping a date that
+     * has passed. Done tasks start fresh (steps unticked), held ones come
+     * off hold and archived ones are restored, with their category.
+     * Returns how to undo it, or null when there was nothing to change.
+     */
+    async reuse(
+      task: TaskRow,
+      forDate: IsoDate | null,
+      category?: { id: string; deletedAt: string | null },
+    ): Promise<(() => Promise<void>) | null> {
+      const day = today();
+      const done = task.status === TaskStatus.Done;
+      const data: TaskPatch = {};
+      if (task.status !== TaskStatus.Open) data.status = TaskStatus.Open;
+      if (task.holdUntil) data.holdUntil = null;
+      if (task.completedAt && done) data.completedAt = null;
+      if (forDate) {
+        if (task.dueDate !== forDate) data.dueDate = forDate;
+      } else if (
+        task.dueDate &&
+        task.dueDate < day &&
+        (done || !isRepeating(task))
+      ) {
+        data.dueDate = null;
+      }
+      const archived = !!task.deletedAt;
+      if (!archived && Object.keys(data).length === 0) return null;
+
+      const ticked = done
+        ? (
+            await engine.db.subTasks.where('taskId').equals(task.id).toArray()
+          ).filter((s) => s.done)
+        : [];
+      const restoreCategory = archived && !!category?.deletedAt;
+      const ops: Array<Omit<SyncOp, 'opId'>> = [];
+      if (restoreCategory)
+        ops.push({
+          entity: 'category',
+          kind: 'patch',
+          id: category!.id,
+          data: { deletedAt: null },
+        });
+      if (archived)
+        ops.push({
+          entity: 'task',
+          kind: 'patch',
+          id: task.id,
+          data: { deletedAt: null },
+        });
+      if (Object.keys(data).length)
+        ops.push({ entity: 'task', kind: 'patch', id: task.id, data });
+      for (const st of ticked)
+        ops.push({
+          entity: 'subTask',
+          kind: 'patch',
+          id: st.id,
+          data: { done: false },
+        });
+      await engine.write(ops);
+
+      const before: TaskPatch = {};
+      for (const k of Object.keys(data) as Array<keyof TaskPatch>)
+        (before as Record<string, unknown>)[k] = task[k as keyof TaskRow];
+      return async () => {
+        const back: Array<Omit<SyncOp, 'opId'>> = [];
+        if (Object.keys(before).length)
+          back.push({
+            entity: 'task',
+            kind: 'patch',
+            id: task.id,
+            data: before,
+          });
+        for (const st of ticked)
+          back.push({
+            entity: 'subTask',
+            kind: 'patch',
+            id: st.id,
+            data: { done: true },
+          });
+        if (archived)
+          back.push({ entity: 'task', kind: 'delete', id: task.id });
+        if (restoreCategory)
+          back.push({ entity: 'category', kind: 'delete', id: category!.id });
+        await engine.write(back);
+      };
+    },
+
     restoreCategory(id: string) {
       return engine.write([
         { entity: 'category', kind: 'patch', id, data: { deletedAt: null } },

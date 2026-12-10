@@ -6,6 +6,7 @@ import {
   ListItemIcon,
   Menu,
   MenuItem,
+  Stack,
   Tooltip,
 } from '@mui/material';
 import { PlusIcon, SparkleIcon } from '@phosphor-icons/react';
@@ -19,6 +20,7 @@ import {
 import { useCategories, useTaskActions, useTasks } from '../lib/useTaskData';
 import { sage } from '../theme/tokens';
 import { CategoryIcon } from './CategoryIcon';
+import { useTaskMatchPicker } from './TaskMatches';
 
 /**
  * Under Today's list: type a title and add it for today. The category
@@ -41,9 +43,18 @@ export function TodayAddRow({ today }: { today: string }) {
   const suggested = !pickedStill && !!guess;
   const current = categories.find((c) => c.id === categoryId);
 
-  if (!current) return null;
+  const matches = useTaskMatchPicker({
+    title,
+    forDate: today,
+    onAddNew: () => add(),
+    onReused: () => {
+      setTitle('');
+      setPicked(null);
+    },
+  });
 
-  const add = () => {
+  function add() {
+    if (!current) return;
     const t = title.trim();
     if (!t) return;
     const order = tasks
@@ -58,14 +69,16 @@ export function TodayAddRow({ today }: { today: string }) {
     localStorage.setItem(LAST_CATEGORY, current.id);
     setTitle('');
     setPicked(null);
-  };
+  }
 
-  return (
+  if (!current) return null;
+
+  const row = (
     <Box
       component="form"
       onSubmit={(e) => {
         e.preventDefault();
-        add();
+        matches.submit();
       }}
       sx={{
         display: 'flex',
@@ -86,6 +99,7 @@ export function TodayAddRow({ today }: { today: string }) {
       <InputBase
         value={title}
         onChange={(e) => setTitle(e.target.value)}
+        onKeyDown={matches.onKeyDown}
         placeholder="Add a task for today…"
         inputProps={{ 'aria-label': 'Add a task for today', maxLength: 300 }}
         sx={{ flex: 1, minWidth: 0, py: 0.75 }}
@@ -159,5 +173,12 @@ export function TodayAddRow({ today }: { today: string }) {
         Add
       </Button>
     </Box>
+  );
+
+  return (
+    <Stack spacing={1}>
+      {row}
+      {matches.list}
+    </Stack>
   );
 }

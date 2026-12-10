@@ -6,3 +6,4 @@ export * from './undo.js';
 export * from './dayOrder.js';
 export * from './archive.js';
 export * from './categoryGuess.js';
+export * from './taskMatch.js';

@@ -57,6 +57,7 @@ import {
   SortableTaskRow,
   useTaskDragSensors,
 } from '../components/SortableTaskRow';
+import { useTaskMatchPicker } from '../components/TaskMatches';
 import { TaskRow } from '../components/TaskRow';
 import { categoryLook } from '../lib/categoryLook';
 import { useOpenCategories } from '../lib/closedCategories';
@@ -369,7 +370,11 @@ function CategoryTile({
   );
 }
 
-/** Under an open category's tasks: type a title and add it at the end. */
+/**
+ * Under an open category's tasks: type a title and add it at the end.
+ * Tasks you already have that look like it show up below, from any
+ * category, so you can bring one back instead of making a copy.
+ */
 function AddTaskField({
   name,
   onAdd,
@@ -378,45 +383,54 @@ function AddTaskField({
   onAdd: (title: string) => void;
 }) {
   const [title, setTitle] = useState('');
+  const matches = useTaskMatchPicker({
+    title,
+    forDate: null,
+    onAddNew: () => {
+      onAdd(title.trim());
+      setTitle('');
+    },
+    onReused: () => setTitle(''),
+  });
   return (
-    <Box
-      component="form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!title.trim()) return;
-        onAdd(title.trim());
-        setTitle('');
-      }}
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1,
-        mx: 2,
-        mt: 1,
-        mb: 2,
-        pl: 1.5,
-        pr: 0.5,
-        py: 0.25,
-        borderRadius: 2,
-        bgcolor: 'rgba(231, 239, 226, 0.6)',
-        transition: 'box-shadow 200ms',
-        '&:focus-within': (t) => ({
-          boxShadow: `0 0 0 2px ${t.palette.primary.main}`,
-        }),
-      }}
-    >
-      <PlusIcon size={18} color={sage.primaryText} aria-hidden />
-      <InputBase
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder={`Add a task to ${name}…`}
-        inputProps={{ 'aria-label': `Add a task to ${name}`, maxLength: 300 }}
-        sx={{ flex: 1, py: 0.75 }}
-      />
-      <Button type="submit" size="small" disabled={!title.trim()}>
-        Add
-      </Button>
-    </Box>
+    <Stack spacing={1} sx={{ mx: 2, mt: 1, mb: 2 }}>
+      <Box
+        component="form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!title.trim()) return;
+          matches.submit();
+        }}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+          pl: 1.5,
+          pr: 0.5,
+          py: 0.25,
+          borderRadius: 2,
+          bgcolor: 'rgba(231, 239, 226, 0.6)',
+          transition: 'box-shadow 200ms',
+          '&:focus-within': (t) => ({
+            boxShadow: `0 0 0 2px ${t.palette.primary.main}`,
+          }),
+        }}
+      >
+        <PlusIcon size={18} color={sage.primaryText} aria-hidden />
+        <InputBase
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={matches.onKeyDown}
+          placeholder={`Add a task to ${name}…`}
+          inputProps={{ 'aria-label': `Add a task to ${name}`, maxLength: 300 }}
+          sx={{ flex: 1, py: 0.75 }}
+        />
+        <Button type="submit" size="small" disabled={!title.trim()}>
+          Add
+        </Button>
+      </Box>
+      {matches.list}
+    </Stack>
   );
 }
 
