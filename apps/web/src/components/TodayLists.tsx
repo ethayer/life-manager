@@ -43,9 +43,9 @@ import { TaskRow } from './TaskRow';
 import { TodayGroupingSwitch } from './TodayGroupingSwitch';
 
 const PRIORITY_GROUPS = [
-  { priority: Priority.High, title: 'High priority' },
-  { priority: Priority.Medium, title: 'Medium priority' },
-  { priority: Priority.Low, title: 'Low priority' },
+  { priority: Priority.High, title: 'High Priority' },
+  { priority: Priority.Medium, title: 'Medium Priority' },
+  { priority: Priority.Low, title: 'Low Priority' },
 ];
 
 /** Today's tasks as plain groups: a heading, then the usual rows. */
