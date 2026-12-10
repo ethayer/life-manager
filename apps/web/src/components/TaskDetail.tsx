@@ -52,7 +52,7 @@ import {
   useTask,
   useTaskActions,
 } from '../lib/useTaskData';
-import { sage } from '../theme/tokens';
+import { affirmationShadow, sage } from '../theme/tokens';
 import { CategoryIcon } from './CategoryIcon';
 import { HoldMenu } from './HoldMenu';
 import { RepeatDialog } from './RepeatDialog';
@@ -903,6 +903,7 @@ function TaskForm({
             bgcolor: sage.blueTint,
             color: sage.blueText,
             borderRadius: '20px',
+            boxShadow: affirmationShadow,
             p: 2,
           }}
         >

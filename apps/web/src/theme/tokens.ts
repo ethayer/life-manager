@@ -19,6 +19,13 @@ export const sage = {
   roseText: '#80635B',
 } as const;
 
+/**
+ * Soft lift for words of affirmation and encouragement, a little more than a
+ * plain card so they float gently above the page.
+ */
+export const affirmationShadow =
+  '0 1px 3px rgba(31, 42, 31, 0.06), 0 8px 24px rgba(31, 42, 31, 0.10)';
+
 /** Evening: deep forest greens with soft warm light, never pure black. */
 export const evening = {
   background: '#172019',

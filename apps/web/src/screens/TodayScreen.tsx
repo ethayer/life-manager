@@ -9,7 +9,7 @@ import { greetingFor } from '../lib/greeting';
 import { useUser } from '../lib/session';
 import { useDevice } from '../lib/device';
 import { desktopTypeOverrides } from '../theme';
-import { sage } from '../theme/tokens';
+import { affirmationShadow, sage } from '../theme/tokens';
 
 const FALLBACK = 'You don’t have to do everything today.';
 
@@ -83,7 +83,13 @@ export function TodayScreen() {
 
       <PasskeyNudge />
 
-      <Card sx={{ bgcolor: sage.creamTint, color: sage.ink }}>
+      <Card
+        sx={{
+          bgcolor: sage.creamTint,
+          color: sage.ink,
+          boxShadow: affirmationShadow,
+        }}
+      >
         <CardContent
           sx={{
             display: 'flex',
