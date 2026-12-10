@@ -1,0 +1,369 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Today — Multi-Tone Cards — Sage</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#E7EFE2',
+        'surface': '#FFFFFF',
+        'primary': '#7A9677',
+        'primary-tint': '#C1D0BD',
+        'primary-text': '#5C715A',
+        'on-primary': '#1F2A1F',
+        'ink': '#1F2A1F',
+        'ink-secondary': '#5B665B',
+        'cream': '#D7B781',
+        'cream-tint': '#F3EAD7',
+        'cream-text': '#7A6849',
+        'blue': '#91AFB0',
+        'blue-tint': '#E7EEF0',
+        'blue-text': '#5C6F70',
+        'rose': '#DAA99B',
+        'rose-tint': '#F2E2DE',
+        'rose-text': '#80635B',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'hero': ['"Newsreader"', 'sans-serif'],
+        'display': ['"Newsreader"', 'sans-serif'],
+        'title': ['"Newsreader"', 'sans-serif'],
+        'heading': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'small': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'hero': ['4rem', { lineHeight: '1.08', fontWeight: '400' }],
+        'hero-mobile': ['2rem', { lineHeight: '1.15', fontWeight: '400' }],
+        'display': ['2rem', { lineHeight: '1.2', fontWeight: '400' }],
+        'title': ['1.75rem', { lineHeight: '1.25', fontWeight: '400' }],
+        'heading': ['1.25rem', { lineHeight: '1.3', fontWeight: '500' }],
+        'label': ['0.9375rem', { lineHeight: '1.4', fontWeight: '500' }],
+        'body': ['1rem', { lineHeight: '1.5', fontWeight: '400' }],
+        'small': ['0.8125rem', { lineHeight: '1.4', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-background text-ink font-body antialiased selection:bg-primary/20">
+  <div class="min-h-[884px] max-w-md mx-auto relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Main scrollable content -->
+    <main class="flex-1 px-md pt-lg pb-28 flex flex-col gap-lg">
+
+      <!-- Greeting header + compact multi-tone status pills -->
+      <header class="flex flex-col gap-sm pt-sm">
+        <div class="flex flex-col gap-xs">
+          <h1 data-design-text-token="display" class="font-display text-display text-ink text-balance">
+            Good morning, Emily
+          </h1>
+          <p data-design-text-token="small" class="font-small text-small text-ink-secondary">
+            Sunday, December 6
+          </p>
+        </div>
+
+        <!-- Multi-tone summary pills (sage, cream, soft blue, rose) -->
+        <div class="flex items-center gap-xs flex-wrap pt-xs">
+          <span data-design-text-token="small" class="inline-flex items-center gap-xs bg-primary-tint text-ink px-sm py-xs rounded-sm font-small text-small">
+            <span>3 of 9 done</span>
+          </span>
+          <span data-design-text-token="small" class="inline-flex items-center gap-xs bg-cream-tint text-ink px-sm py-xs rounded-sm font-small text-small">
+            <span>2 high priority</span>
+          </span>
+          <span data-design-text-token="small" class="inline-flex items-center gap-xs bg-blue-tint text-ink px-sm py-xs rounded-sm font-small text-small">
+            <span>1 timed</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- Warm cream affirmation card (no special border) -->
+      <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="bg-cream-tint text-ink rounded-lg p-md flex items-center gap-sm">
+        <i class="ph-light ph-leaf text-xl text-cream-text shrink-0" aria-hidden="true"></i>
+        <p data-design-text-token="body" class="font-body text-body text-ink text-pretty">
+          Start with what feels clearest right now.
+        </p>
+      </article>
+
+      <!-- View filter chips: By Routine | By Priority | By Category -->
+      <section aria-label="Today&#39;s tasks" class="flex flex-col gap-md">
+        <div class="flex items-center gap-xs flex-wrap" role="tablist" aria-label="View tasks by">
+          <button type="button" role="tab" aria-selected="false" data-view="routine" class="view-chip px-md py-xs rounded-full font-small text-small bg-surface text-ink-secondary hover:text-ink transition-colors duration-200">
+            <span data-design-text-token="small">By routine</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-view="priority" class="view-chip px-md py-xs rounded-full font-small text-small bg-surface text-ink-secondary hover:text-ink transition-colors duration-200">
+            <span data-design-text-token="small">By priority</span>
+          </button>
+          <button type="button" role="tab" aria-selected="true" data-view="category" class="view-chip px-md py-xs rounded-full font-small text-small bg-primary text-on-primary transition-colors duration-200">
+            <span data-design-text-token="small">By category</span>
+          </button>
+        </div>
+
+        <!-- VIEW 1: BY CATEGORY (Active by default) -->
+        <div id="view-category" class="view-panel flex flex-col gap-md">
+          <!-- Money -->
+          <div class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-sm">
+                <span class="w-8 h-8 rounded-full bg-primary-tint flex items-center justify-center shrink-0">
+                  <i class="ph-duotone ph-coins text-base text-primary-text" aria-hidden="true"></i>
+                </span>
+                <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">Money</h2>
+              </div>
+              <span data-design-text-token="small" class="font-small text-small bg-rose-tint text-ink px-sm py-0.5 rounded-sm">1 high</span>
+            </div>
+            <div class="task-row flex items-center gap-md py-xs">
+              <label class="inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Pay electric bill as done">
+                <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                  <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                </span>
+              </label>
+              <span data-design-text-token="body" class="task-title font-body text-body text-ink">Pay electric bill</span>
+            </div>
+          </div>
+
+          <!-- Errands -->
+          <div class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-sm">
+                <span class="w-8 h-8 rounded-full bg-primary-tint flex items-center justify-center shrink-0">
+                  <i class="ph-duotone ph-basket text-base text-primary-text" aria-hidden="true"></i>
+                </span>
+                <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">Errands</h2>
+              </div>
+              <span data-design-text-token="small" class="font-small text-small text-ink-secondary">2 tasks</span>
+            </div>
+            <div class="flex flex-col divide-y divide-background">
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-center gap-md min-w-0">
+                  <label class="inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Pick up prescriptions as done">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                      <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                    </span>
+                  </label>
+                  <span data-design-text-token="body" class="task-title font-body text-body text-ink">Pick up prescriptions</span>
+                </div>
+                <span data-design-text-token="small" class="font-small text-small bg-rose-tint text-ink px-sm py-0.5 rounded-sm shrink-0">High</span>
+              </div>
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-center gap-md min-w-0">
+                  <label class="inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Return library books as done">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                      <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                    </span>
+                  </label>
+                  <span data-design-text-token="body" class="task-title font-body text-body text-ink">Return library books</span>
+                </div>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary shrink-0">from Thu</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Home, People & Health -->
+          <div class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-sm">
+                <span class="w-8 h-8 rounded-full bg-primary-tint flex items-center justify-center shrink-0">
+                  <i class="ph-duotone ph-house text-base text-primary-text" aria-hidden="true"></i>
+                </span>
+                <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">Home &amp; Care</h2>
+              </div>
+              <span data-design-text-token="small" class="font-small text-small text-ink-secondary">3 tasks</span>
+            </div>
+            <div class="flex flex-col divide-y divide-background">
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-center gap-md min-w-0">
+                  <label class="inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Water the garden as done">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                      <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                    </span>
+                  </label>
+                  <span data-design-text-token="body" class="task-title font-body text-body text-ink">Water the garden</span>
+                </div>
+              </div>
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-center gap-md min-w-0">
+                  <label class="inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Call Mom as done">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                      <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                    </span>
+                  </label>
+                  <span data-design-text-token="body" class="task-title font-body text-body text-ink">Call Mom</span>
+                </div>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary shrink-0">6:30 PM</span>
+              </div>
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-center gap-md min-w-0">
+                  <label class="inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Stretch for 10 minutes as done">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                      <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                    </span>
+                  </label>
+                  <span data-design-text-token="body" class="task-title font-body text-body text-ink">Stretch for 10 minutes</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 2: BY PRIORITY -->
+        <div id="view-priority" class="view-panel hidden flex flex-col gap-md">
+          <div class="bg-rose-tint text-ink rounded-lg p-md flex flex-col gap-sm">
+            <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">High priority</h2>
+            <div class="bg-surface rounded-sm p-sm flex flex-col divide-y divide-background">
+              <div class="task-row flex items-center gap-md py-sm px-xs">
+                <label class="inline-flex items-center cursor-pointer shrink-0">
+                  <input type="checkbox" class="task-checkbox sr-only peer">
+                  <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary"><i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i></span>
+                </label>
+                <span data-design-text-token="body" class="task-title font-body text-body text-ink">Pay electric bill</span>
+              </div>
+              <div class="task-row flex items-center gap-md py-sm px-xs">
+                <label class="inline-flex items-center cursor-pointer shrink-0">
+                  <input type="checkbox" class="task-checkbox sr-only peer">
+                  <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary"><i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i></span>
+                </label>
+                <span data-design-text-token="body" class="task-title font-body text-body text-ink">Pick up prescriptions</span>
+              </div>
+            </div>
+          </div>
+          <div class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-sm">
+            <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">Medium &amp; Low</h2>
+            <div class="flex flex-col divide-y divide-background">
+              <div class="task-row flex items-center justify-between py-sm">
+                <span data-design-text-token="body" class="font-body text-body text-ink">Call Mom</span>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary">6:30 PM</span>
+              </div>
+              <div class="task-row flex items-center justify-between py-sm">
+                <span data-design-text-token="body" class="font-body text-body text-ink">Stretch for 10 minutes</span>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Medium</span>
+              </div>
+              <div class="task-row flex items-center justify-between py-sm">
+                <span data-design-text-token="body" class="font-body text-body text-ink">Water the garden</span>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Low</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: BY ROUTINE -->
+        <div id="view-routine" class="view-panel hidden flex flex-col gap-md">
+          <div class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-sm">
+            <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">Organic routine</h2>
+            <div class="flex flex-col divide-y divide-background">
+              <div class="task-row flex items-center justify-between py-sm">
+                <span data-design-text-token="body" class="font-body text-body text-ink">Stretch for 10 minutes</span>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Morning</span>
+              </div>
+              <div class="task-row flex items-center justify-between py-sm">
+                <span data-design-text-token="body" class="font-body text-body text-ink">Water the garden</span>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Morning</span>
+              </div>
+              <div class="task-row flex items-center justify-between py-sm">
+                <span data-design-text-token="body" class="font-body text-body text-ink">Pay electric bill</span>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Afternoon</span>
+              </div>
+              <div class="task-row flex items-center justify-between py-sm">
+                <span data-design-text-token="body" class="font-body text-body text-ink">Pick up prescriptions</span>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Afternoon</span>
+              </div>
+              <div class="task-row flex items-center justify-between py-sm">
+                <span data-design-text-token="body" class="font-body text-body text-ink">Call Mom</span>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Evening · 6:30 PM</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating round sage add button -->
+    <div class="fixed bottom-24 right-4 z-20 max-w-md">
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Add new task" class="inline-flex items-center justify-center w-14 h-14 bg-primary text-on-primary rounded-full shadow-md transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+        <i class="ph ph-plus text-2xl" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <!-- Bottom navigation bar (4 tabs) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 inset-x-0 z-10 max-w-md mx-auto bg-surface border-t border-background px-xs py-sm">
+      <ul class="grid grid-cols-4 items-center">
+        <li class="min-w-0">
+          <a href="#today" aria-current="page" class="flex flex-col items-center gap-xs py-xs text-primary-text min-w-0">
+            <i class="ph-fill ph-sun text-2xl text-primary" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Today</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#categories" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-squares-four text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Categories</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#goals" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-target text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Goals</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#settings" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-gear text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+  <script>
+    const chips = document.querySelectorAll('.view-chip');
+    const panels = document.querySelectorAll('.view-panel');
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const target = chip.dataset.view;
+        chips.forEach((c) => {
+          const active = c === chip;
+          c.setAttribute('aria-selected', String(active));
+          c.classList.toggle('bg-primary', active);
+          c.classList.toggle('text-on-primary', active);
+          c.classList.toggle('bg-surface', !active);
+          c.classList.toggle('text-ink-secondary', !active);
+        });
+        panels.forEach((p) => {
+          p.classList.toggle('hidden', p.id !== `view-${target}`);
+        });
+      });
+    });
+  </script>
+
+
+</body></html>

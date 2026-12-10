@@ -1,0 +1,461 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Today — Segmented Views — Sage</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#E7EFE2',
+        'surface': '#FFFFFF',
+        'primary': '#7A9677',
+        'primary-tint': '#C1D0BD',
+        'primary-text': '#5C715A',
+        'on-primary': '#1F2A1F',
+        'ink': '#1F2A1F',
+        'ink-secondary': '#5B665B',
+        'cream': '#D7B781',
+        'cream-tint': '#F3EAD7',
+        'cream-text': '#7A6849',
+        'blue': '#91AFB0',
+        'blue-tint': '#E7EEF0',
+        'blue-text': '#5C6F70',
+        'rose': '#DAA99B',
+        'rose-tint': '#F2E2DE',
+        'rose-text': '#80635B',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+      },
+      fontFamily: {
+        'hero': ['"Newsreader"', 'sans-serif'],
+        'display': ['"Newsreader"', 'sans-serif'],
+        'title': ['"Newsreader"', 'sans-serif'],
+        'heading': ['"Newsreader"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'small': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'hero': ['4rem', { lineHeight: '1.08', fontWeight: '400' }],
+        'hero-mobile': ['2rem', { lineHeight: '1.15', fontWeight: '400' }],
+        'display': ['2rem', { lineHeight: '1.2', fontWeight: '400' }],
+        'title': ['1.75rem', { lineHeight: '1.25', fontWeight: '400' }],
+        'heading': ['1.25rem', { lineHeight: '1.3', fontWeight: '500' }],
+        'label': ['0.9375rem', { lineHeight: '1.4', fontWeight: '500' }],
+        'body': ['1rem', { lineHeight: '1.5', fontWeight: '400' }],
+        'small': ['0.8125rem', { lineHeight: '1.4', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="bg-background text-ink font-body antialiased selection:bg-primary/20">
+  <div class="min-h-[884px] max-w-md mx-auto relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Main scrollable content -->
+    <main class="flex-1 px-md pt-lg pb-28 flex flex-col gap-lg">
+
+      <!-- Greeting header -->
+      <header class="flex flex-col gap-xs pt-sm">
+        <h1 data-design-text-token="display" class="font-display text-display text-ink text-balance">
+          Good morning, Emily
+        </h1>
+        <p data-design-text-token="small" class="font-small text-small text-ink-secondary">
+          Sunday, December 6
+        </p>
+      </header>
+
+      <!-- Multi-tone day overview card (replaces 3-box grid with a calm segmented bar) -->
+      <section aria-label="Day overview" class="bg-surface rounded-lg p-md shadow-sm flex flex-col gap-md">
+        <div class="flex items-baseline justify-between">
+          <span data-design-text-token="body" class="font-body text-body text-ink">3 of 9 done</span>
+          <span data-design-text-token="small" class="font-small text-small text-ink-secondary">6 left today</span>
+        </div>
+        <!-- Multi-color progress bar using sage, cream, and blue tokens -->
+        <div class="h-2.5 w-full rounded-full bg-background overflow-hidden flex gap-0.5" role="img" aria-label="3 done, 2 high priority, 4 regular">
+          <div class="h-full bg-primary rounded-l-full" style="width: 33%"></div>
+          <div class="h-full bg-cream" style="width: 22%"></div>
+          <div class="h-full bg-blue rounded-r-full" style="width: 45%"></div>
+        </div>
+        <!-- Compact multi-tone legend -->
+        <div class="flex items-center justify-between gap-sm flex-wrap">
+          <span data-design-text-token="small" class="inline-flex items-center gap-xs font-small text-small text-ink-secondary">
+            <span class="w-2.5 h-2.5 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+            <span>3 Done</span>
+          </span>
+          <span data-design-text-token="small" class="inline-flex items-center gap-xs font-small text-small text-ink-secondary">
+            <span class="w-2.5 h-2.5 rounded-full bg-cream shrink-0" aria-hidden="true"></span>
+            <span>2 High priority</span>
+          </span>
+          <span data-design-text-token="small" class="inline-flex items-center gap-xs font-small text-small text-ink-secondary">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue shrink-0" aria-hidden="true"></span>
+            <span>4 Ahead</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Affirmation card (soft blue, no special border) -->
+      <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="bg-blue-tint text-ink rounded-lg p-md flex items-center gap-sm">
+        <i class="ph-light ph-leaf text-xl text-blue-text shrink-0" aria-hidden="true"></i>
+        <p data-design-text-token="body" class="font-body text-body text-ink text-pretty">
+          One thing at a time is enough.
+        </p>
+      </article>
+
+      <!-- View switcher: Routine | Priority | Category -->
+      <section aria-label="Today&#39;s tasks" class="flex flex-col gap-md">
+        <div class="bg-surface/80 p-xs rounded-sm grid grid-cols-3 gap-xs shadow-sm" role="tablist" aria-label="Organize tasks by">
+          <button type="button" role="tab" aria-selected="false" data-view="routine" class="view-tab py-xs px-sm rounded-sm font-small text-small text-ink-secondary hover:text-ink transition-colors duration-200">
+            <span data-design-text-token="small">Routine</span>
+          </button>
+          <button type="button" role="tab" aria-selected="true" data-view="priority" class="view-tab py-xs px-sm rounded-sm font-small text-small bg-primary text-on-primary transition-colors duration-200">
+            <span data-design-text-token="small">Priority</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-view="category" class="view-tab py-xs px-sm rounded-sm font-small text-small text-ink-secondary hover:text-ink transition-colors duration-200">
+            <span data-design-text-token="small">Category</span>
+          </button>
+        </div>
+
+        <!-- VIEW 1: PRIORITY (Active by default) -->
+        <div id="view-priority" class="view-panel flex flex-col gap-md">
+          <!-- High priority group (warm cream tint) -->
+          <div class="bg-cream-tint text-ink rounded-lg p-md flex flex-col gap-sm">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">High priority</h2>
+              <span data-design-text-token="small" class="font-small text-small text-ink-secondary">2 tasks</span>
+            </div>
+            <div class="bg-surface rounded-sm p-sm flex flex-col divide-y divide-background">
+              <div class="task-row flex items-center justify-between gap-sm py-sm px-xs">
+                <div class="flex items-start gap-md min-w-0 flex-1">
+                  <label class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Pay electric bill as done">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                      <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                    </span>
+                  </label>
+                  <div class="flex flex-col gap-0.5 min-w-0">
+                    <span data-design-text-token="body" class="task-title font-body text-body text-ink">Pay electric bill</span>
+                    <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Money</span>
+                  </div>
+                </div>
+              </div>
+              <div class="task-row flex items-center justify-between gap-sm py-sm px-xs">
+                <div class="flex items-start gap-md min-w-0 flex-1">
+                  <label class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Pick up prescriptions as done">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                      <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                    </span>
+                  </label>
+                  <div class="flex flex-col gap-0.5 min-w-0">
+                    <span data-design-text-token="body" class="task-title font-body text-body text-ink">Pick up prescriptions</span>
+                    <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Errands</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Medium & Low priority group -->
+          <div class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">Steady &amp; lighter</h2>
+              <span data-design-text-token="small" class="font-small text-small text-ink-secondary">4 tasks</span>
+            </div>
+            <div class="flex flex-col divide-y divide-background">
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-start gap-md min-w-0 flex-1">
+                  <label class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Call Mom as done">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                      <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                    </span>
+                  </label>
+                  <div class="flex flex-col gap-0.5 min-w-0">
+                    <span data-design-text-token="body" class="task-title font-body text-body text-ink">Call Mom</span>
+                    <span data-design-text-token="small" class="font-small text-small text-ink-secondary">People · Medium</span>
+                  </div>
+                </div>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary shrink-0">6:30 PM</span>
+              </div>
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-start gap-md min-w-0 flex-1">
+                  <label class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Stretch for 10 minutes as done">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                      <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                    </span>
+                  </label>
+                  <div class="flex flex-col gap-0.5 min-w-0">
+                    <span data-design-text-token="body" class="task-title font-body text-body text-ink">Stretch for 10 minutes</span>
+                    <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Health · Medium</span>
+                  </div>
+                </div>
+              </div>
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-start gap-md min-w-0 flex-1">
+                  <label class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Water the garden as done">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                      <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                    </span>
+                  </label>
+                  <div class="flex flex-col gap-0.5 min-w-0">
+                    <span data-design-text-token="body" class="task-title font-body text-body text-ink">Water the garden</span>
+                    <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Home · Low</span>
+                  </div>
+                </div>
+              </div>
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-start gap-md min-w-0 flex-1">
+                  <label class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer" aria-label="Mark Return library books as done">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center transition-colors duration-200 peer-checked:bg-primary peer-checked:border-primary text-on-primary">
+                      <i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i>
+                    </span>
+                  </label>
+                  <div class="flex flex-col gap-0.5 min-w-0">
+                    <span data-design-text-token="body" class="task-title font-body text-body text-ink">Return library books</span>
+                    <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Errands · Low</span>
+                  </div>
+                </div>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary shrink-0">from Thu</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 2: ROUTINE (Organic flow) -->
+        <div id="view-routine" class="view-panel hidden flex flex-col gap-md">
+          <div class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-sm">
+            <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">Organic flow</h2>
+            <div class="flex flex-col divide-y divide-background">
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-start gap-md min-w-0 flex-1">
+                  <label class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary"><i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i></span>
+                  </label>
+                  <div class="flex flex-col gap-0.5">
+                    <span data-design-text-token="body" class="task-title font-body text-body text-ink">Stretch for 10 minutes</span>
+                    <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Morning · Health</span>
+                  </div>
+                </div>
+              </div>
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-start gap-md min-w-0 flex-1">
+                  <label class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary"><i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i></span>
+                  </label>
+                  <div class="flex flex-col gap-0.5">
+                    <span data-design-text-token="body" class="task-title font-body text-body text-ink">Water the garden</span>
+                    <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Morning · Home</span>
+                  </div>
+                </div>
+              </div>
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-start gap-md min-w-0 flex-1">
+                  <label class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary"><i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i></span>
+                  </label>
+                  <div class="flex flex-col gap-0.5">
+                    <span data-design-text-token="body" class="task-title font-body text-body text-ink">Pay electric bill</span>
+                    <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Afternoon · Money</span>
+                  </div>
+                </div>
+              </div>
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-start gap-md min-w-0 flex-1">
+                  <label class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary"><i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i></span>
+                  </label>
+                  <div class="flex flex-col gap-0.5">
+                    <span data-design-text-token="body" class="task-title font-body text-body text-ink">Pick up prescriptions</span>
+                    <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Afternoon · Errands</span>
+                  </div>
+                </div>
+              </div>
+              <div class="task-row flex items-center justify-between gap-sm py-sm">
+                <div class="flex items-start gap-md min-w-0 flex-1">
+                  <label class="inline-flex items-center pt-xs cursor-pointer shrink-0">
+                    <input type="checkbox" class="task-checkbox sr-only peer">
+                    <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary"><i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i></span>
+                  </label>
+                  <div class="flex flex-col gap-0.5">
+                    <span data-design-text-token="body" class="task-title font-body text-body text-ink">Call Mom</span>
+                    <span data-design-text-token="small" class="font-small text-small text-ink-secondary">Evening · People</span>
+                  </div>
+                </div>
+                <span data-design-text-token="small" class="font-small text-small text-ink-secondary shrink-0">6:30 PM</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: CATEGORY -->
+        <div id="view-category" class="view-panel hidden flex flex-col gap-md">
+          <div class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center gap-sm">
+              <i class="ph-duotone ph-coins text-lg text-primary-text" aria-hidden="true"></i>
+              <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">Money</h2>
+            </div>
+            <div class="task-row flex items-center gap-md py-xs">
+              <label class="inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" class="task-checkbox sr-only peer">
+                <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary"><i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i></span>
+              </label>
+              <span data-design-text-token="body" class="task-title font-body text-body text-ink">Pay electric bill</span>
+            </div>
+          </div>
+          <div class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center gap-sm">
+              <i class="ph-duotone ph-basket text-lg text-primary-text" aria-hidden="true"></i>
+              <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">Errands</h2>
+            </div>
+            <div class="flex flex-col divide-y divide-background">
+              <div class="task-row flex items-center gap-md py-sm">
+                <label class="inline-flex items-center cursor-pointer shrink-0">
+                  <input type="checkbox" class="task-checkbox sr-only peer">
+                  <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary"><i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i></span>
+                </label>
+                <span data-design-text-token="body" class="task-title font-body text-body text-ink">Pick up prescriptions</span>
+              </div>
+              <div class="task-row flex items-center gap-md py-sm">
+                <label class="inline-flex items-center cursor-pointer shrink-0">
+                  <input type="checkbox" class="task-checkbox sr-only peer">
+                  <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary"><i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i></span>
+                </label>
+                <span data-design-text-token="body" class="task-title font-body text-body text-ink">Return library books</span>
+              </div>
+            </div>
+          </div>
+          <div class="bg-surface text-ink rounded-lg p-md shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center gap-sm">
+              <i class="ph-duotone ph-house text-lg text-primary-text" aria-hidden="true"></i>
+              <h2 data-design-text-token="heading" class="font-heading text-heading text-ink">Home &amp; Health</h2>
+            </div>
+            <div class="flex flex-col divide-y divide-background">
+              <div class="task-row flex items-center gap-md py-sm">
+                <label class="inline-flex items-center cursor-pointer shrink-0">
+                  <input type="checkbox" class="task-checkbox sr-only peer">
+                  <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary"><i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i></span>
+                </label>
+                <span data-design-text-token="body" class="task-title font-body text-body text-ink">Water the garden</span>
+              </div>
+              <div class="task-row flex items-center gap-md py-sm">
+                <label class="inline-flex items-center cursor-pointer shrink-0">
+                  <input type="checkbox" class="task-checkbox sr-only peer">
+                  <span class="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center peer-checked:bg-primary peer-checked:border-primary text-on-primary"><i class="ph-bold ph-check text-xs opacity-0 peer-checked:opacity-100" aria-hidden="true"></i></span>
+                </label>
+                <span data-design-text-token="body" class="task-title font-body text-body text-ink">Stretch for 10 minutes</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Completed summary (collapsed feel) -->
+      <section aria-label="Completed tasks" class="flex flex-col gap-sm">
+        <h2 data-design-text-token="heading" class="font-heading text-heading text-ink-secondary px-xs">
+          Completed · 3
+        </h2>
+        <div class="bg-surface rounded-lg p-md flex flex-col divide-y divide-background">
+          <div class="flex items-center gap-md py-xs">
+            <span class="w-6 h-6 rounded-full bg-primary border-2 border-primary flex items-center justify-center text-on-primary shrink-0">
+              <i class="ph-bold ph-check text-xs" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="body" class="font-body text-body text-ink-secondary">Make the bed</span>
+          </div>
+          <div class="flex items-center gap-md py-xs">
+            <span class="w-6 h-6 rounded-full bg-primary border-2 border-primary flex items-center justify-center text-on-primary shrink-0">
+              <i class="ph-bold ph-check text-xs" aria-hidden="true"></i>
+            </span>
+            <span data-design-text-token="body" class="font-body text-body text-ink-secondary">Take vitamins</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating round sage add button -->
+    <div class="fixed bottom-24 right-4 z-20 max-w-md">
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Add new task" class="inline-flex items-center justify-center w-14 h-14 bg-primary text-on-primary rounded-full shadow-md transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+        <i class="ph ph-plus text-2xl" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <!-- Bottom navigation bar (4 tabs) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 inset-x-0 z-10 max-w-md mx-auto bg-surface border-t border-background px-xs py-sm">
+      <ul class="grid grid-cols-4 items-center">
+        <li class="min-w-0">
+          <a href="#today" aria-current="page" class="flex flex-col items-center gap-xs py-xs text-primary-text min-w-0">
+            <i class="ph-fill ph-sun text-2xl text-primary" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Today</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#categories" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-squares-four text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Categories</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#goals" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-target text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Goals</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="#settings" class="flex flex-col items-center gap-xs py-xs text-ink-secondary hover:text-ink transition-colors duration-200 min-w-0">
+            <i class="ph-light ph-gear text-2xl" aria-hidden="true"></i>
+            <span data-design-text-token="small" class="font-small text-small">Settings</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+  <script>
+    const tabs = document.querySelectorAll('.view-tab');
+    const panels = document.querySelectorAll('.view-panel');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.view;
+        tabs.forEach((t) => {
+          const active = t === tab;
+          t.setAttribute('aria-selected', String(active));
+          t.classList.toggle('bg-primary', active);
+          t.classList.toggle('text-on-primary', active);
+          t.classList.toggle('text-ink-secondary', !active);
+        });
+        panels.forEach((p) => {
+          p.classList.toggle('hidden', p.id !== `view-${target}`);
+        });
+      });
+    });
+  </script>
+
+
+</body></html>
