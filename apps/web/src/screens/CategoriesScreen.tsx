@@ -107,18 +107,16 @@ const rowSx = {
 } as const;
 
 /**
- * The name with what's due today, what's next, and the description, all
- * shown before the category is opened.
+ * The name with what's due today, and the description, both shown
+ * before the category is opened.
  */
 function CategoryHeading({
   name,
   dueToday,
-  next,
   description,
 }: {
   name: string;
   dueToday: number;
-  next: string | null;
   description: string | null;
 }) {
   return (
@@ -134,15 +132,6 @@ function CategoryHeading({
           {dueToday ? `${dueToday} due today` : 'You’re all caught up'}
         </Typography>
       </Stack>
-      {next && (
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{ textWrap: 'pretty' }}
-        >
-          Next: {next}
-        </Typography>
-      )}
       {description && (
         <Typography
           component="span"
@@ -212,7 +201,6 @@ const collide: CollisionDetection = (args) => {
 function CategoryTile({
   category,
   dueToday,
-  next,
   editing,
   expanded,
   dropTarget,
@@ -222,7 +210,6 @@ function CategoryTile({
 }: {
   category: CategoryRow;
   dueToday: number;
-  next: string | null;
   editing: boolean;
   expanded: boolean;
   /** A task is being dragged over this closed category. */
@@ -305,7 +292,6 @@ function CategoryTile({
           <CategoryHeading
             name={category.name}
             dueToday={dueToday}
-            next={next}
             description={category.description}
           />
         </ButtonBase>
@@ -694,7 +680,6 @@ export function CategoriesScreen() {
                       key={c.id}
                       category={c}
                       dueToday={summaries.byCategory.get(c.id)?.dueToday ?? 0}
-                      next={summaries.byCategory.get(c.id)?.next ?? null}
                       editing={editing}
                       expanded={isOpen(c.id)}
                       dropTarget={overClosed === c.id}

@@ -1,43 +1,14 @@
-import {
-  addDays,
-  type CategoryRow,
-  daysBetween,
-  listView,
-  parts,
-  type TaskRow,
-} from '@sage/shared';
+import { type CategoryRow, listView, type TaskRow } from '@sage/shared';
 import { useMemo } from 'react';
 import { useNow } from './device';
 import { useTaskActions, useTasks } from './useTaskData';
 
-/** "today", "tomorrow", "Sat" or "Dec 20": short, for a summary line. */
-function shortDay(date: string, today: string) {
-  if (date === today) return 'today';
-  if (date === addDays(today, 1)) return 'tomorrow';
-  const { y, m, d } = parts(date);
-  const at = new Date(Date.UTC(y, m - 1, d, 12));
-  const days = daysBetween(today, date);
-  return at.toLocaleDateString(
-    undefined,
-    days > -7 && days < 7
-      ? { weekday: 'short', timeZone: 'UTC' }
-      : { month: 'short', day: 'numeric', timeZone: 'UTC' },
-  );
-}
-
-/**
- * How many are due today (overdue ones too), how many are open, and
- * what's next: "Clean the gutters, Sat".
- */
+/** How many are due today (overdue ones too), and how many are open. */
 export function summarize(tasks: TaskRow[], today: string, now: Date) {
   const v = listView(tasks, today, now);
-  const open = v.today.length + v.upcoming.length + v.someday.length;
-  const dated = [...v.today, ...v.upcoming].filter((t) => t.dueDate);
-  const next = dated.sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))[0];
   return {
-    open,
+    open: v.today.length + v.upcoming.length + v.someday.length,
     dueToday: v.today.length,
-    next: next ? `${next.title}, ${shortDay(next.dueDate!, today)}` : null,
   };
 }
 
