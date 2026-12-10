@@ -80,12 +80,13 @@ export function TodayScreen() {
 
       <PasskeyNudge />
 
-      {/* A full-bleed banner: it reaches the page's edges (the shell sets the
-          container), while its text lines up with the rest of the page. */}
+      {/* A full-bleed banner: the background reaches the page's edges (the
+          shell sets the container), while its content keeps the page column,
+          left-aligned with the greeting and task lists. */}
       <Box
         sx={{
           mx: 'calc(50% - 50cqw)',
-          px: 'calc(50cqw - 50% + 16px)',
+          px: 'calc(50cqw - 50%)',
           py: 2,
           minHeight: 64,
           display: 'flex',

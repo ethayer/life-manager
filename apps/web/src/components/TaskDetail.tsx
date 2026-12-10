@@ -900,9 +900,10 @@ function TaskForm({
           spacing={1.5}
           sx={{
             alignItems: 'center',
-            // Full-bleed banner: out to the screen edges, text where it was.
+            // Full-bleed banner: out to the screen edges, content on the
+            // same left edge as the cards below it.
             mx: -2,
-            px: 4,
+            px: 2,
             py: 2,
             bgcolor: sage.blueTint,
             color: sage.blueText,
