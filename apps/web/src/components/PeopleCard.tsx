@@ -19,6 +19,7 @@ import {
 } from '@mui/material';
 import {
   DeviceMobileSlashIcon,
+  EyeIcon,
   HouseLineIcon,
   UserPlusIcon,
   XIcon,
@@ -26,14 +27,16 @@ import {
 import {
   can,
   canResetTwoFactor,
+  canViewAs,
   displayRole,
   type HouseholdMember,
   type InviteKind,
   type InviteView,
 } from '@sage/shared';
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../lib/api';
-import { useUser } from '../lib/session';
+import { useSession, useUser } from '../lib/session';
 import { InviteDialog } from './InviteDialog';
 import { PersonAvatar } from './PersonAvatar';
 import { useStepUp } from '../lib/useStepUp';
@@ -57,6 +60,22 @@ export function PeopleCard() {
   const { guard, dialog: stepUpDialog } = useStepUp();
   const [resetting, setResetting] = useState<HouseholdMember | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const { reload } = useSession();
+  const navigate = useNavigate();
+
+  /** See the app as they do, read-only, after confirming it's you. */
+  const viewAs = async (m: HouseholdMember) => {
+    try {
+      const done = await guard(() =>
+        api(`/household/members/${m.id}/view-as`, { method: 'POST' }),
+      );
+      if (done === null) return;
+      navigate('/');
+      await reload();
+    } catch (err) {
+      setNotice(err instanceof ApiError ? err.message : 'Couldn’t reach Sage.');
+    }
+  };
 
   useEffect(() => {
     let current = true;
@@ -112,6 +131,16 @@ export function PeopleCard() {
                 <PersonAvatar name={m.displayName} />
               </ListItemAvatar>
               <ListItemText primary={m.displayName} secondary={m.email} />
+              {canViewAs(user, { ...m, householdId: user.householdId }) && (
+                <Tooltip title={`View as ${m.displayName} (read-only)`}>
+                  <IconButton
+                    aria-label={`View as ${m.displayName}`}
+                    onClick={() => void viewAs(m)}
+                  >
+                    <EyeIcon size={18} weight="light" />
+                  </IconButton>
+                </Tooltip>
+              )}
               {m.totpEnabled &&
                 canResetTwoFactor(user, {
                   ...m,

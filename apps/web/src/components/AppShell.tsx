@@ -28,6 +28,7 @@ import { useCategories } from '../lib/useTaskData';
 import { CategoryIcon } from './CategoryIcon';
 import { OfflineBanner } from './OfflineBanner';
 import { TaskDetailHost } from './TaskDetail';
+import { ViewingBanner } from './ViewingBanner';
 
 interface NavItem {
   label: string;
@@ -341,6 +342,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
         {/* Keeps room for the page when the task pane is open beside it. */}
         <Box data-split-main sx={{ flex: 1, minWidth: { xs: 0, md: 360 } }}>
+          <ViewingBanner />
           <OfflineBanner />
           {content}
         </Box>
@@ -351,6 +353,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <Box sx={{ minHeight: '100dvh' }}>
+      <ViewingBanner />
       <OfflineBanner />
       {content}
       <TaskDetailHost />

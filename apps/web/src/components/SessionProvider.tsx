@@ -33,10 +33,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             () => undefined,
           );
           // Nothing of theirs stays on a shared device.
-          if (state.status === 'signedIn')
+          if (state.status === 'signedIn') {
             await deleteDeviceData(state.user.id);
+            const admin = state.user.viewedBy;
+            if (admin) await deleteDeviceData(admin.id);
+          }
           rememberUser(null);
           setState({ status: 'signedOut' });
+        },
+        reload: async () => setState(await fetchSession()),
+        stopViewing: async () => {
+          if (state.status !== 'signedIn' || !state.user.viewedBy) return;
+          const viewed = state.user.id;
+          await api('/auth/view-as/stop', { method: 'POST' });
+          setState(await fetchSession());
+          // Their tasks don't stay on your device.
+          await deleteDeviceData(viewed);
         },
         retry: () => {
           setState({ status: 'loading' });

@@ -81,6 +81,14 @@ export const sessionUserSchema = z.object({
   /** How the Today list is grouped, as last picked. */
   todayGrouping: z.enum(TODAY_GROUPINGS),
   permissions: z.array(z.string()),
+  /**
+   * Set while an admin is viewing the app as this person: who is looking.
+   * Everything is read-only until they exit.
+   */
+  viewedBy: z
+    .object({ id: z.uuid(), displayName: z.string(), until: z.string() })
+    .nullable()
+    .optional(),
 });
 export type SessionUser = z.infer<typeof sessionUserSchema>;
 

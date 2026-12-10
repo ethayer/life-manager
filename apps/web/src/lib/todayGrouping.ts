@@ -15,6 +15,7 @@ export function useTodayGrouping() {
     if (next === grouping) return;
     // Shown straight away, and kept on this device if the save can't go.
     signedIn({ ...user, todayGrouping: next } satisfies SessionUser);
+    if (user.viewedBy) return;
     void api<SessionUser>('/auth/me', {
       method: 'PATCH',
       body: { todayGrouping: next },

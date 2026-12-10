@@ -20,8 +20,8 @@ export function DeviceDataProvider({
   children: ReactNode;
 }) {
   const engine = useMemo(
-    () => new SyncEngine(new SageDb(user.id), user.id),
-    [user.id],
+    () => new SyncEngine(new SageDb(user.id), user.id, !!user.viewedBy),
+    [user.id, user.viewedBy],
   );
 
   const onEvent = useCallback(

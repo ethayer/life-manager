@@ -45,7 +45,7 @@ import {
   deviceLabel,
   setSessionCookie,
 } from './cookies.js';
-import { CurrentUser, Public } from './decorators.js';
+import { CurrentUser, Public, WhileViewing } from './decorators.js';
 import { EmailAuthService } from './email-auth.service.js';
 import { EmailTokenPurpose } from './email-token.entity.js';
 import { verifyPassword } from './password.js';
@@ -266,12 +266,21 @@ export class AuthController {
   }
 
   @Post('sign-out')
+  @WhileViewing('allow')
   @HttpCode(204)
   async signOut(
     @CurrentUser() user: AuthUser,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
+    if (user.viewedBy) {
+      await this.sessions.stopViewing(
+        user.sessionId,
+        user.viewedBy.id,
+        user.id,
+        'signed out',
+      );
+    }
     await this.sessions.revoke(user.sessionId);
     clearSessionCookie(req, res);
   }

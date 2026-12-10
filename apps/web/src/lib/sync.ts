@@ -9,7 +9,7 @@ import type {
   SyncOp,
   TaskRow,
 } from '@sage/shared';
-import { api, ApiError } from './api';
+import { api, ApiError, READ_ONLY_EVENT } from './api';
 import type { OutboxOp, SageDb } from './db';
 
 const PUSH_BATCH = 200;
@@ -136,13 +136,21 @@ export class SyncEngine {
   readonly db: SageDb;
   readonly userId: string;
 
-  constructor(db: SageDb, userId: string) {
+  /** Viewing as someone: show their tasks, change nothing. */
+  readonly readOnly: boolean;
+
+  constructor(db: SageDb, userId: string, readOnly = false) {
     this.db = db;
     this.userId = userId;
+    this.readOnly = readOnly;
   }
 
   /** Records local changes and sends them when it can. */
   async write(ops: Array<Omit<SyncOp, 'opId'>>) {
+    if (this.readOnly) {
+      window.dispatchEvent(new Event(READ_ONLY_EVENT));
+      return;
+    }
     const full = ops.map((o) => ({ ...o, opId: crypto.randomUUID() }));
     await this.db.transaction(
       'rw',

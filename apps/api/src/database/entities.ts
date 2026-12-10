@@ -1,3 +1,4 @@
+import { AuditEvent } from '../audit/audit-event.entity.js';
 import { Affirmation } from '../affirmations/affirmation.entity.js';
 import { EmailToken } from '../auth/email-token.entity.js';
 import { Session } from '../auth/session.entity.js';
@@ -45,4 +46,5 @@ export const entities = [
   Attachment,
   Affirmation,
   Change,
+  AuditEvent,
 ];

@@ -11,12 +11,15 @@ import type { User } from '../users/user.entity.js';
 export interface AuthUser extends SessionUser {
   permissions: Permission[];
   sessionId: string;
+  /** The admin looking, while they view the app as this person. */
+  viewedBy?: { id: string; displayName: string; until: string } | null;
 }
 
 export function toAuthUser(
   user: User,
   household: Household,
   sessionId: string,
+  viewedBy: AuthUser['viewedBy'] = null,
 ): AuthUser {
   return {
     id: user.id,
@@ -36,6 +39,7 @@ export function toAuthUser(
     todayGrouping: user.todayGrouping ?? 'day',
     permissions: permissionsFor(user),
     sessionId,
+    viewedBy,
   };
 }
 

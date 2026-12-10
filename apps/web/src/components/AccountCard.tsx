@@ -1,5 +1,5 @@
 import { Button, Card, CardContent, Stack, Typography } from '@mui/material';
-import { SignOutIcon } from '@phosphor-icons/react';
+import { EyeSlashIcon, SignOutIcon } from '@phosphor-icons/react';
 import { displayRole } from '@sage/shared';
 import { useSession, useUser } from '../lib/session';
 import { PersonAvatar } from './PersonAvatar';
@@ -7,7 +7,7 @@ import { PersonAvatar } from './PersonAvatar';
 /** Who you are, and signing out. */
 export function AccountCard() {
   const user = useUser();
-  const { signOut } = useSession();
+  const { signOut, stopViewing } = useSession();
   return (
     <Card>
       <CardContent>
@@ -25,13 +25,23 @@ export function AccountCard() {
             </Typography>
           </Stack>
         </Stack>
-        <Button
-          onClick={() => void signOut()}
-          startIcon={<SignOutIcon size={20} weight="light" />}
-          sx={{ mt: 2, ml: -1.5 }}
-        >
-          Sign out
-        </Button>
+        {user.viewedBy ? (
+          <Button
+            onClick={() => void stopViewing()}
+            startIcon={<EyeSlashIcon size={20} weight="light" />}
+            sx={{ mt: 2, ml: -1.5 }}
+          >
+            Back to my view
+          </Button>
+        ) : (
+          <Button
+            onClick={() => void signOut()}
+            startIcon={<SignOutIcon size={20} weight="light" />}
+            sx={{ mt: 2, ml: -1.5 }}
+          >
+            Sign out
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

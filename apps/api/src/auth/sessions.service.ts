@@ -1,7 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { canViewAs, VIEW_AS_MINUTES } from '@sage/shared';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, type EntityManager, IsNull } from 'typeorm';
+import { DataSource, type EntityManager, IsNull, Not } from 'typeorm';
+import { AuditAction } from '../audit/audit-event.entity.js';
+import { audit } from '../audit/audit.js';
 import { Household } from '../households/household.entity.js';
 import { User } from '../users/user.entity.js';
 import { type AuthUser, toAuthUser } from './auth-user.js';
@@ -50,15 +53,80 @@ export class SessionsService {
       .getRepository(User)
       .findOneBy({ id: session.userId });
     if (!user) return null;
-    const household = await this.db.getRepository(Household).findOneByOrFail({
-      id: user.householdId,
-    });
     if (Date.now() - session.lastSeenAt.getTime() > TOUCH_MS) {
       await this.db
         .getRepository(Session)
         .update(session.id, { lastSeenAt: new Date() });
     }
-    return toAuthUser(user, household, session.id);
+    if (session.viewingAsUserId) {
+      const viewing = await this.viewing(session, user);
+      if (viewing) return viewing;
+    }
+    return toAuthUser(user, await this.householdOf(user), session.id);
+  }
+
+  private householdOf(user: User) {
+    return this.db
+      .getRepository(Household)
+      .findOneByOrFail({ id: user.householdId });
+  }
+
+  /**
+   * An admin viewing the app as someone: the request runs as that person,
+   * marked so nothing can be changed. Ends itself when the time is up, or
+   * if either person's role no longer allows it.
+   */
+  private async viewing(session: Session, admin: User) {
+    const started = session.viewingStartedAt?.getTime() ?? 0;
+    const until = started + VIEW_AS_MINUTES * 60_000;
+    const target = await this.db
+      .getRepository(User)
+      .findOneBy({ id: session.viewingAsUserId! });
+    if (target && Date.now() < until && canViewAs(admin, target)) {
+      return toAuthUser(target, await this.householdOf(target), session.id, {
+        id: admin.id,
+        displayName: admin.displayName,
+        until: new Date(until).toISOString(),
+      });
+    }
+    await this.stopViewing(
+      session.id,
+      admin.id,
+      session.viewingAsUserId!,
+      Date.now() >= until ? 'timed out' : 'no longer allowed',
+    );
+    return null;
+  }
+
+  /** Starts viewing the app as someone, on this session. */
+  async startViewing(sessionId: string, adminId: string, targetId: string) {
+    await this.db.transaction(async (m) => {
+      await m.getRepository(Session).update(sessionId, {
+        viewingAsUserId: targetId,
+        viewingStartedAt: new Date(),
+      });
+      await audit(m, adminId, AuditAction.ViewAsStarted, targetId);
+    });
+  }
+
+  async stopViewing(
+    sessionId: string,
+    adminId: string,
+    targetId: string,
+    why = 'exit',
+  ) {
+    await this.db.transaction(async (m) => {
+      // Only the request that actually ends it writes the log line.
+      const { affected } = await m
+        .getRepository(Session)
+        .update(
+          { id: sessionId, viewingAsUserId: Not(IsNull()) },
+          { viewingAsUserId: null, viewingStartedAt: null },
+        );
+      if (affected) {
+        await audit(m, adminId, AuditAction.ViewAsEnded, targetId, why);
+      }
+    });
   }
 
   async revoke(sessionId: string) {

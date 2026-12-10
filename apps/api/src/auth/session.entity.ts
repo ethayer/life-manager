@@ -44,4 +44,12 @@ export class Session extends BaseEntity {
   /** When this session last passed a second step; sensitive changes need it recent. */
   @Column(TIMESTAMP, { nullable: true })
   stepUpAt: Date | null;
+
+  /** An admin viewing the app as this person, read-only. */
+  @Column('uuid', { nullable: true })
+  viewingAsUserId: string | null;
+
+  /** When the viewing began; it ends on its own after VIEW_AS_MINUTES. */
+  @Column(TIMESTAMP, { nullable: true })
+  viewingStartedAt: Date | null;
 }

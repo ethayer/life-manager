@@ -96,3 +96,21 @@ export function canResetTwoFactor(actor: Person, target: Person): boolean {
     target.serverRole !== ServerRole.Admin
   );
 }
+
+/** How long viewing the app as someone lasts before it ends on its own. */
+export const VIEW_AS_MINUTES = 60;
+
+/** Sent with a 403 when something is tried while viewing as someone. */
+export const VIEWING_READ_ONLY = 'viewing_read_only';
+
+/**
+ * Who may view the app as someone else, read-only: admins, for anyone who
+ * isn't an admin. Never yourself.
+ */
+export function canViewAs(actor: Person, target: Person): boolean {
+  if (actor.id === target.id) return false;
+  return (
+    actor.serverRole === ServerRole.Admin &&
+    target.serverRole !== ServerRole.Admin
+  );
+}

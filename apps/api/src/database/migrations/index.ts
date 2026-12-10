@@ -13,6 +13,7 @@ import { CategoryIconWeight1796820000000 } from './1796820000000-CategoryIconWei
 import { CategoryNotes1796830000000 } from './1796830000000-CategoryNotes.js';
 import { IconWeightPerPerson1796840000000 } from './1796840000000-IconWeightPerPerson.js';
 import { TodayGrouping1796850000000 } from './1796850000000-TodayGrouping.js';
+import { ViewAs1796860000000 } from './1796860000000-ViewAs.js';
 import { SyncChanges1796607812659 } from './1796607812659-SyncChanges.js';
 
 /**
@@ -36,4 +37,5 @@ export const migrations: Function[] = [
   CategoryNotes1796830000000,
   IconWeightPerPerson1796840000000,
   TodayGrouping1796850000000,
+  ViewAs1796860000000,
 ];

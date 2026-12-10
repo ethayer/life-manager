@@ -43,6 +43,7 @@ interface Section {
 
 function useSections(): Section[] {
   const user = useUser();
+  const viewing = !!user.viewedBy;
   const sections: Section[] = [
     {
       path: 'account',
@@ -58,13 +59,17 @@ function useSections(): Section[] {
       icon: PaletteIcon,
       element: <AppearanceCard />,
     },
-    {
-      path: 'security',
-      label: 'Security',
-      hint: 'Passkeys, codes and recovery',
-      icon: ShieldCheckIcon,
-      element: <SecurityCard />,
-    },
+    ...(viewing
+      ? []
+      : [
+          {
+            path: 'security',
+            label: 'Security',
+            hint: 'Passkeys, codes and recovery',
+            icon: ShieldCheckIcon,
+            element: <SecurityCard />,
+          },
+        ]),
     {
       path: 'archive',
       label: 'Archive',
@@ -72,13 +77,17 @@ function useSections(): Section[] {
       icon: ArchiveIcon,
       element: <ArchiveCard />,
     },
-    {
-      path: 'household',
-      label: 'Household',
-      hint: 'People and invitations',
-      icon: UsersThreeIcon,
-      element: <PeopleCard />,
-    },
+    ...(viewing
+      ? []
+      : [
+          {
+            path: 'household',
+            label: 'Household',
+            hint: 'People and invitations',
+            icon: UsersThreeIcon,
+            element: <PeopleCard />,
+          },
+        ]),
   ];
   if (can(user, 'server.settings')) {
     sections.push({

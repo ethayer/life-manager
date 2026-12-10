@@ -6,10 +6,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Permission } from '@sage/shared';
+import { type Permission, VIEWING_READ_ONLY } from '@sage/shared';
 import type { Request } from 'express';
 import type { AuthUser } from './auth-user.js';
-import { PERMISSIONS_KEY, PUBLIC_KEY } from './decorators.js';
+import { PERMISSIONS_KEY, PUBLIC_KEY, VIEWING_KEY } from './decorators.js';
 import { SESSION_COOKIE, SessionsService } from './sessions.service.js';
 
 export function requestToken(req: Request): string | null {
@@ -19,6 +19,9 @@ export function requestToken(req: Request): string | null {
   ];
   return bearer ?? (cookie || null);
 }
+
+/** Reads; everything else changes something. */
+const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
  * Runs on every route. Attaches the signed-in user, turns away anyone not
@@ -42,6 +45,20 @@ export class AuthGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean>(PUBLIC_KEY, targets))
       return true;
     if (!req.user) throw new UnauthorizedException('Please sign in.');
+
+    if (req.user.viewedBy) {
+      const rule = this.reflector.getAllAndOverride<'allow' | 'deny'>(
+        VIEWING_KEY,
+        targets,
+      );
+      if (rule === 'deny' || (rule !== 'allow' && !READS.has(req.method))) {
+        throw new ForbiddenException({
+          statusCode: 403,
+          code: VIEWING_READ_ONLY,
+          message: `You’re viewing as ${req.user.displayName}, so changes are off.`,
+        });
+      }
+    }
 
     const needed =
       this.reflector.getAllAndOverride<Permission[]>(

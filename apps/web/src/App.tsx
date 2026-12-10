@@ -65,7 +65,7 @@ export function App() {
       return <SignInScreen />;
     case 'signedIn':
       return (
-        <DeviceDataProvider user={state.user}>
+        <DeviceDataProvider key={state.user.id} user={state.user}>
           <QuickAddProvider>
             <ToastProvider>
               <BringBackProvider>

@@ -33,12 +33,14 @@ import {
 import type { Request } from 'express';
 import type { AuthUser } from '../auth/auth-user.js';
 import { deviceLabel } from '../auth/cookies.js';
-import { CurrentUser } from '../auth/decorators.js';
+import { CurrentUser, WhileViewing } from '../auth/decorators.js';
 import { PasskeysService } from './passkeys.service.js';
 import { TwoFactorService } from './two-factor.service.js';
 
 /** Your own second steps, and confirming it's you before sensitive changes. */
+/** Not while viewing as someone: their second steps are theirs alone. */
 @Controller()
+@WhileViewing('deny')
 export class TwoFactorController {
   constructor(
     private readonly twoFactor: TwoFactorService,

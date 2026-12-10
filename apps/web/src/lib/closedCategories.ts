@@ -19,6 +19,8 @@ export function useOpenCategories() {
   const pending = useRef(false);
   const send = () => {
     pending.current = false;
+    // Viewing as someone: open and close their categories here only.
+    if (latest.current.viewedBy) return;
     void api<SessionUser>('/auth/me', {
       method: 'PATCH',
       body: { closedCategoryIds: latest.current.closedCategoryIds },

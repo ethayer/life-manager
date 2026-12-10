@@ -1,3 +1,8 @@
+import { VIEWING_READ_ONLY } from '@sage/shared';
+
+/** Fired when a change is refused because you're viewing as someone. */
+export const READ_ONLY_EVENT = 'sage:read-only';
+
 /** A failed API call, with the server's message ready to show. */
 export class ApiError extends Error {
   readonly status: number;
@@ -37,6 +42,10 @@ export async function api<T>(
     res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
     const code = (body as { code?: unknown } | null)?.code;
+    // Viewing as someone: let the banner say why nothing changed.
+    if (code === VIEWING_READ_ONLY) {
+      window.dispatchEvent(new Event(READ_ONLY_EVENT));
+    }
     throw new ApiError(
       res.status,
       messageFrom(body, res.status),
