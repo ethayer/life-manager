@@ -4,6 +4,7 @@ import { AppShell } from './components/AppShell';
 import { DeviceDataProvider } from './components/DeviceDataProvider';
 import { BringBackProvider } from './components/BringBackProvider';
 import { QuickAddProvider } from './components/QuickAddProvider';
+import { ToastProvider } from './components/toast';
 import { CategoriesScreen } from './screens/CategoriesScreen';
 import { CategoryScreen } from './screens/CategoryScreen';
 import { useSession } from './lib/session';
@@ -66,28 +67,33 @@ export function App() {
       return (
         <DeviceDataProvider user={state.user}>
           <QuickAddProvider>
-            <BringBackProvider>
-              <AppShell>
-                <Routes>
-                  <Route path="/" element={<TodayScreen />} />
-                  <Route path="/categories" element={<CategoriesScreen />} />
-                  <Route path="/categories/:id" element={<CategoryScreen />} />
-                  <Route
-                    path="/goals"
-                    element={<PlaceholderScreen title="Goals" />}
-                  />
-                  <Route
-                    path="/search"
-                    element={<PlaceholderScreen title="Search" />}
-                  />
-                  <Route path="/settings/*" element={<SettingsScreen />} />
-                  <Route
-                    path="*"
-                    element={<PlaceholderScreen title="Nothing here" />}
-                  />
-                </Routes>
-              </AppShell>
-            </BringBackProvider>
+            <ToastProvider>
+              <BringBackProvider>
+                <AppShell>
+                  <Routes>
+                    <Route path="/" element={<TodayScreen />} />
+                    <Route path="/categories" element={<CategoriesScreen />} />
+                    <Route
+                      path="/categories/:id"
+                      element={<CategoryScreen />}
+                    />
+                    <Route
+                      path="/goals"
+                      element={<PlaceholderScreen title="Goals" />}
+                    />
+                    <Route
+                      path="/search"
+                      element={<PlaceholderScreen title="Search" />}
+                    />
+                    <Route path="/settings/*" element={<SettingsScreen />} />
+                    <Route
+                      path="*"
+                      element={<PlaceholderScreen title="Nothing here" />}
+                    />
+                  </Routes>
+                </AppShell>
+              </BringBackProvider>
+            </ToastProvider>
           </QuickAddProvider>
         </DeviceDataProvider>
       );

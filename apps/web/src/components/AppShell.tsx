@@ -49,8 +49,8 @@ const nav: NavItem[] = [
   { label: 'Settings', path: '/settings', icon: GearSixIcon },
 ];
 
-const RAIL_WIDTH = 88;
-const SIDEBAR_WIDTH = 240;
+export const RAIL_WIDTH = 88;
+export const SIDEBAR_WIDTH = 240;
 
 /** Page highlight on a white bar: the sage background, as in the design. */
 const selectedSx = { color: 'text.primary', bgcolor: 'background.default' };

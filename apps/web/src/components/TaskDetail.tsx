@@ -1,5 +1,4 @@
 import {
-  Alert,
   Box,
   Button,
   ButtonBase,
@@ -11,7 +10,6 @@ import {
   Menu,
   MenuItem,
   Popover,
-  Snackbar,
   Stack,
   TextField,
   Typography,
@@ -62,6 +60,7 @@ import { HoldMenu } from './HoldMenu';
 import { RepeatDialog } from './RepeatDialog';
 import { RoundCheck } from './RoundCheck';
 import { useTaskMatchPicker } from './TaskMatches';
+import { useToast } from './toast';
 import { ResizablePane } from './ResizablePane';
 import { RichTextField } from './richText/RichTextField';
 
@@ -1125,7 +1124,8 @@ export function TaskDetailHost() {
   const { openId, open, newIn, newSomeday } = useOpenTask();
   const creating = openId === NEW_TASK;
   const task = useTask(creating ? null : openId);
-  const [added, setAdded] = useState<TaskRow | null>(null);
+  const toast = useToast();
+  const today = useTaskActions().today();
   const close = () => open(null);
   const isOpen = creating || (!!openId && task !== null);
   const body = (layout: Layout) =>
@@ -1138,7 +1138,13 @@ export function TaskDetailHost() {
         onClose={close}
         onCreated={(t) => {
           close();
-          setAdded(t);
+          toast({
+            message:
+              t.dueDate === today
+                ? `Added “${t.title}” to your plan today`
+                : `Added “${t.title}”`,
+            action: { label: 'Open', onClick: () => open(t.id) },
+          });
         }}
       />
     ) : task ? (
@@ -1174,32 +1180,6 @@ export function TaskDetailHost() {
           {body('page')}
         </Dialog>
       )}
-      <Snackbar
-        open={!!added}
-        autoHideDuration={4000}
-        onClose={() => setAdded(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        sx={{ bottom: { xs: 96, sm: 24 } }}
-      >
-        <Alert
-          severity="success"
-          variant="filled"
-          action={
-            <Button
-              color="inherit"
-              size="small"
-              onClick={() => {
-                if (added) open(added.id);
-                setAdded(null);
-              }}
-            >
-              Open
-            </Button>
-          }
-        >
-          Added “{added?.title}”
-        </Alert>
-      </Snackbar>
     </>
   );
 }
