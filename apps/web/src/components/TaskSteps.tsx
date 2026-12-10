@@ -1,6 +1,6 @@
-import { Box, ButtonBase, Stack, Typography } from '@mui/material';
+import { alpha, Box, ButtonBase, Stack, Typography } from '@mui/material';
 import type { TaskRow as Task } from '@sage/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSubTasks, useTaskActions } from '../lib/useTaskData';
 import { CheckMark } from './CheckMark';
 
@@ -8,6 +8,43 @@ import { CheckMark } from './CheckMark';
 const FIRST = 5;
 /** Long enough to see the last check land before the task finishes. */
 const FINISH_DELAY_MS = 450;
+/** From the top of a step to the middle of its check. */
+const STEP_MID = 14;
+/** Breathing room where a line meets a check. */
+const GAP = 3;
+
+/**
+ * Where the tree's stem starts: under the task's own check, measured,
+ * since the title above the steps can wrap to any height.
+ */
+function useStem(
+  list: React.RefObject<HTMLUListElement | null>,
+  shown: boolean,
+) {
+  const [stem, setStem] = useState<{ x: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const ul = list.current;
+    const row = ul?.offsetParent as HTMLElement | null;
+    const mark = row?.querySelector('.sage-check-mark');
+    if (!ul || !row || !mark) return;
+    const measure = () => {
+      const m = mark.getBoundingClientRect();
+      const u = ul.getBoundingClientRect();
+      const next = {
+        x: Math.round(m.left + m.width / 2 - u.left),
+        top: Math.round(m.bottom + GAP - u.top),
+      };
+      setStem((prev) =>
+        prev && prev.x === next.x && prev.top === next.top ? prev : next,
+      );
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(row);
+    return () => watch.disconnect();
+  }, [list, shown]);
+  return stem;
+}
 
 /**
  * A task's steps under its title on Today, each one ticked right there.
@@ -17,6 +54,8 @@ export function TaskSteps({ task }: { task: Task }) {
   const steps = useSubTasks(task.id);
   const actions = useTaskActions();
   const [expanded, setExpanded] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  const stem = useStem(list, !!steps?.length);
   const finishing = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(finishing.current), []);
 
@@ -39,9 +78,49 @@ export function TaskSteps({ task }: { task: Task }) {
   return (
     // Above the row's stretched open button, so a tap here ticks a step.
     <Stack
+      ref={list}
       component="ul"
       aria-label={`Steps for ${task.title}`}
-      sx={{
+      style={
+        stem
+          ? ({
+              '--stem-x': `${stem.x}px`,
+              '--stem-top': `${stem.top}px`,
+            } as React.CSSProperties)
+          : undefined
+      }
+      sx={(theme) => ({
+        // A quiet tree: a stem from the task's check, a soft elbow into
+        // each step, like the branches of a sprig.
+        '--tree': alpha(theme.palette.primary.main, 0.35),
+        '& > li': { position: 'relative' },
+        '& > li::before, & > li:not(:last-of-type)::after': stem
+          ? {
+              content: '""',
+              position: 'absolute',
+              left: 'var(--stem-x)',
+              pointerEvents: 'none',
+            }
+          : {},
+        '& > li::before': stem
+          ? {
+              top: 0,
+              height: `${STEP_MID}px`,
+              width: `calc(6px - ${GAP}px - var(--stem-x))`,
+              borderLeft: '1.5px solid var(--tree)',
+              borderBottom: '1.5px solid var(--tree)',
+              borderBottomLeftRadius: '8px',
+            }
+          : {},
+        '& > li:first-of-type::before': stem
+          ? {
+              top: 'var(--stem-top)',
+              height: `calc(${STEP_MID}px - var(--stem-top))`,
+            }
+          : {},
+        '& > li:not(:last-of-type)::after': stem
+          ? { top: 0, bottom: 0, borderLeft: '1.5px solid var(--tree)' }
+          : {},
         position: 'relative',
         zIndex: 1,
         listStyle: 'none',
@@ -50,7 +129,7 @@ export function TaskSteps({ task }: { task: Task }) {
         // The step boxes line up with the task's title.
         ml: '-6px',
         p: 0,
-      }}
+      })}
     >
       {shown.map((s) => (
         <Box component="li" key={s.id}>
@@ -98,7 +177,6 @@ export function TaskSteps({ task }: { task: Task }) {
             sx={{
               py: 0.5,
               px: '6px',
-              ml: '26px',
               borderRadius: '8px',
               color: 'text.secondary',
               '@media (hover: hover)': {
