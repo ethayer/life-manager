@@ -56,6 +56,9 @@ export default defineConfig({
   server: {
     port: 5310,
     strictPort: true,
+    // The Docker dev setup polls: Mac bind mounts don't reliably pass file
+    // events into the container.
+    watch: process.env.VITE_POLL ? { usePolling: true, interval: 300 } : undefined,
     proxy: {
       '/api': { target: apiTarget, changeOrigin: true },
     },

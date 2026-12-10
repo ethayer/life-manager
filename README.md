@@ -96,6 +96,16 @@ docker compose up -d --build
 
 The app is at http://localhost:3001. For first-run setup, get the code with `docker compose logs sage` (or set `SETUP_CODE` in your compose file). Docker and `npm run dev` share `data/`, so run one at a time.
 
+### Live reload in Docker
+
+To work on the code without rebuilding the image for every change:
+
+```bash
+docker compose stop; docker compose -f docker-compose.dev.yml up
+```
+
+The app is at http://localhost:3002. Vite reloads the web app as you save, and Nest restarts the API when its code changes. The source is mounted into the container and its Linux `node_modules` live in Docker volumes, so the Mac's own `node_modules` are never used. Dependencies install on the first start and again whenever `package-lock.json` changes. It shares `data/` with the regular container, so the two don't run at once (hence the `stop` first). Email settings come from a git-ignored `.env` file (`SMTP_HOST=...`, `SMTP_PASSWORD=...`); without it, email stays off. Ctrl+C stops it; `docker compose -f docker-compose.dev.yml down -v` also removes its dependency volumes.
+
 On the home server, point Nginx Proxy Manager at the host port with a Let's Encrypt certificate, since installing the PWA needs HTTPS. Turn off buffering for `/api/events` if live updates stall.
 
 Two volumes, both safe to copy while the app runs:
