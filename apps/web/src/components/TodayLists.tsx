@@ -15,6 +15,9 @@ import {
   SparkleIcon,
 } from '@phosphor-icons/react';
 import {
+  addDays,
+  isActive,
+  isHeld,
   orderMyDay,
   Priority,
   TodayGrouping,
@@ -196,6 +199,19 @@ export function TodayLists() {
       ),
     [view.stillWaiting, view.today, placements, today],
   );
+  // A look ahead: what's due tomorrow, and holds that end by then, in the
+  // order My day expects to put them.
+  const tomorrow = addDays(today, 1);
+  const [showTomorrow, setShowTomorrow] = useState(false);
+  const tomorrowTasks = useMemo(() => {
+    const dayAfter = zonedInstant(addDays(today, 2), '00:00', user.timezone);
+    const list = (tasks ?? []).filter((t) =>
+      isHeld(t, now)
+        ? !!t.holdUntil && new Date(t.holdUntil) < dayAfter && !t.deletedAt
+        : isActive(t, now) && t.dueDate === tomorrow,
+    );
+    return orderMyDay(list, placements ?? [], tomorrow);
+  }, [tasks, now, today, tomorrow, placements, user.timezone]);
   const finished = (completions ?? []).filter((c) => byId.has(c.taskId));
   const highLeft = myDay.filter((t) => t.priority === Priority.High).length;
   const restLeft = myDay.length - highLeft;
@@ -289,6 +305,44 @@ export function TodayLists() {
           </Collapse>
         </Stack>
       )}
+
+      <Stack spacing={1}>
+        <Button
+          onClick={() => setShowTomorrow((v) => !v)}
+          disabled={tomorrowTasks.length === 0}
+          aria-expanded={showTomorrow}
+          endIcon={
+            tomorrowTasks.length > 0 && (
+              <CaretDownIcon
+                size={16}
+                style={{
+                  transform: showTomorrow ? 'rotate(180deg)' : undefined,
+                  transition: 'transform 150ms',
+                }}
+              />
+            )
+          }
+          sx={{
+            alignSelf: 'flex-start',
+            color: 'text.secondary',
+            ml: -1,
+            '&.Mui-disabled': { color: 'text.secondary' },
+          }}
+        >
+          {tomorrowTasks.length
+            ? `Tomorrow · ${tomorrowTasks.length} planned`
+            : 'Tomorrow · nothing planned yet'}
+        </Button>
+        <Collapse in={showTomorrow && tomorrowTasks.length > 0} unmountOnExit>
+          <TaskGroup
+            tasks={tomorrowTasks}
+            categories={categories}
+            today={today}
+            showDate={false}
+            flat
+          />
+        </Collapse>
+      </Stack>
     </Stack>
   );
 }
