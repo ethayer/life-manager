@@ -900,11 +900,13 @@ function TaskForm({
           spacing={1.5}
           sx={{
             alignItems: 'center',
+            // Full-bleed banner: out to the screen edges, text where it was.
+            mx: -2,
+            px: 4,
+            py: 2,
             bgcolor: sage.blueTint,
             color: sage.blueText,
-            borderRadius: '20px',
             boxShadow: affirmationShadow,
-            p: 2,
           }}
         >
           <LeafIcon size={20} weight="light" />

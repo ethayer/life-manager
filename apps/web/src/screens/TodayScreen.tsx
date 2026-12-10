@@ -1,4 +1,4 @@
-import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { LeafIcon } from '@phosphor-icons/react';
 import type { DailyAffirmation } from '@sage/shared';
 import { useEffect, useState } from 'react';
@@ -85,32 +85,32 @@ export function TodayScreen() {
 
       <PasskeyNudge />
 
-      <Card
+      {/* A full-bleed banner: it reaches the page's edges (the shell sets the
+          container), while its text lines up with the rest of the page. */}
+      <Box
         sx={{
+          mx: 'calc(50% - 50cqw)',
+          px: 'calc(50cqw - 50% + 16px)',
+          py: 2,
+          minHeight: 64,
+          display: 'flex',
+          gap: 1.5,
+          alignItems: 'center',
           bgcolor: sage.creamTint,
           color: sage.ink,
           boxShadow: affirmationShadow,
         }}
       >
-        <CardContent
+        <LeafIcon size={24} weight="duotone" color={sage.creamText} />
+        <Typography
           sx={{
-            display: 'flex',
-            gap: 1.5,
-            alignItems: 'center',
-            minHeight: 64,
+            fontFamily: (t) => t.typography.h1.fontFamily,
+            fontSize: '1.125rem',
           }}
         >
-          <LeafIcon size={24} weight="duotone" color={sage.creamText} />
-          <Typography
-            sx={{
-              fontFamily: (t) => t.typography.h1.fontFamily,
-              fontSize: '1.125rem',
-            }}
-          >
-            {affirmation ?? ' '}
-          </Typography>
-        </CardContent>
-      </Card>
+          {affirmation ?? ' '}
+        </Typography>
+      </Box>
 
       <TodayLists />
     </Stack>

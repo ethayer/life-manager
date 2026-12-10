@@ -309,19 +309,25 @@ export function AppShell({ children }: { children: ReactNode }) {
   const current =
     nav.find((n) => n.path !== '/' && pathname.startsWith(n.path))?.path ?? '/';
 
+  // The wrapper is a size container so full-bleed banners can reach its edges
+  // (50cqw) from inside the centred column.
   const content = (
-    <Box
-      component="main"
-      sx={{
-        // Settings sits beside its own section list, so it gets more room.
-        maxWidth: pathname.startsWith('/settings') ? { xs: 720, md: 960 } : 720,
-        mx: 'auto',
-        px: { xs: 2, sm: 4 },
-        pt: { xs: 3, sm: 5 },
-        pb: { xs: 16, sm: 6 },
-      }}
-    >
-      {children}
+    <Box sx={{ containerType: 'inline-size', overflowX: 'clip' }}>
+      <Box
+        component="main"
+        sx={{
+          // Settings sits beside its own section list, so it gets more room.
+          maxWidth: pathname.startsWith('/settings')
+            ? { xs: 720, md: 960 }
+            : 720,
+          mx: 'auto',
+          px: { xs: 2, sm: 4 },
+          pt: { xs: 3, sm: 5 },
+          pb: { xs: 16, sm: 6 },
+        }}
+      >
+        {children}
+      </Box>
     </Box>
   );
 

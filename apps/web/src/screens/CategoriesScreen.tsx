@@ -130,7 +130,7 @@ function CategoryHeading({
           {name}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          {dueToday ? `${dueToday} due today` : 'You’re all caught up'}
+          {dueToday ? `${dueToday} due today` : 'You’re all caught up!'}
         </Typography>
       </Stack>
       {description && (
