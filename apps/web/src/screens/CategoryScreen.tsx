@@ -1,18 +1,34 @@
-import { Box, Button, IconButton, Stack, Typography } from '@mui/material';
-import { ArrowLeftIcon, PlusIcon } from '@phosphor-icons/react';
+import {
+  Box,
+  Button,
+  Card,
+  IconButton,
+  Stack,
+  Typography,
+} from '@mui/material';
+import { useState } from 'react';
+import {
+  ArrowLeftIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+} from '@phosphor-icons/react';
 import { Link, useParams } from 'react-router-dom';
 import { CategoryIcon } from '../components/CategoryIcon';
 import {
   CategoryTaskGroups,
   NothingHere,
 } from '../components/CategoryTaskGroups';
-import { RichTextField } from '../components/richText/RichTextField';
+import { CategoryDialog } from '../components/CategoryDialog';
+import { RichTextView } from '../components/richText/RichTextView';
 import { categoryLook } from '../lib/categoryLook';
 import { useQuickAdd } from '../lib/quickAdd';
 import { useCategories, useTaskActions, useTasks } from '../lib/useTaskData';
 import { PageTitle } from '../components/PageTitle';
 
-/** One category: Today, Upcoming, Someday, and On Hold at the bottom. */
+/**
+ * One category: its description and notes to read (Edit changes them),
+ * then Today, Upcoming, Someday, and On Hold at the bottom.
+ */
 export function CategoryScreen() {
   const { id } = useParams();
   const categories = useCategories();
@@ -21,6 +37,7 @@ export function CategoryScreen() {
   const today = actions.today();
   const quickAdd = useQuickAdd();
   const category = categories?.find((c) => c.id === id);
+  const [editing, setEditing] = useState(false);
 
   if (!categories || !tasks) return null;
   if (!category)
@@ -67,6 +84,13 @@ export function CategoryScreen() {
             {category.name}
           </PageTitle>
           <Button
+            variant="outlined"
+            startIcon={<PencilSimpleIcon size={18} />}
+            onClick={() => setEditing(true)}
+          >
+            Edit
+          </Button>
+          <Button
             variant="contained"
             startIcon={<PlusIcon size={18} />}
             onClick={() => quickAdd({ categoryId: category.id, someday: true })}
@@ -74,28 +98,26 @@ export function CategoryScreen() {
             Add
           </Button>
         </Stack>
-        <RichTextField
-          key={category.id}
+        <RichTextView
           value={category.description}
-          onSave={(description) =>
-            actions.updateCategory(category.id, { description })
-          }
-          placeholder="Add a description"
-          label={`${category.name} description`}
           sx={{ typography: 'body1', color: 'text.secondary' }}
-          minLines={2}
-          simple
         />
-        <RichTextField
-          key={`${category.id}-notes`}
-          value={category.notes ?? null}
-          onSave={(notes) => actions.updateCategory(category.id, { notes })}
-          placeholder="Add notes"
-          label={`${category.name} notes`}
-          sx={{ typography: 'body2' }}
-          minLines={3}
-        />
+        {category.notes && (
+          <Card component="section" aria-label="Notes" sx={{ p: 2.5 }}>
+            <Typography variant="subtitle1" component="h2" sx={{ mb: 1 }}>
+              Notes
+            </Typography>
+            <RichTextView value={category.notes} sx={{ typography: 'body2' }} />
+          </Card>
+        )}
       </Stack>
+      {editing && (
+        <CategoryDialog
+          category={category}
+          onClose={() => setEditing(false)}
+          onSave={(draft) => void actions.updateCategory(category.id, draft)}
+        />
+      )}
 
       <CategoryTaskGroups
         categoryId={category.id}
