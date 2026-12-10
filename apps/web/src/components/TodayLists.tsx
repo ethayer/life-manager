@@ -260,7 +260,7 @@ export function TodayLists() {
             }
             sx={{ alignSelf: 'flex-start', color: 'text.secondary', ml: -1 }}
           >
-            Completed · {finished.length}
+            Completed Today · {finished.length}
           </Button>
           <Collapse in={showDone}>
             <Card
