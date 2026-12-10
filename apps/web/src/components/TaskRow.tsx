@@ -33,6 +33,8 @@ export interface TaskRowProps {
   onOpen: () => void;
   /** A control at the row's end, such as Still waiting's ⋯ menu. */
   trailing?: ReactNode;
+  /** Shown under the title, such as the task's steps on Today. */
+  below?: ReactNode;
 }
 
 function Meta({ children }: { children: ReactNode }) {
@@ -115,6 +117,7 @@ export function TaskRow({
   onToggle,
   onOpen,
   trailing,
+  below,
 }: TaskRowProps) {
   const { user } = useDevice();
   const held = task.status === TaskStatus.OnHold && !isBackFromHold(task);
@@ -269,6 +272,7 @@ export function TaskRow({
             </Stack>
           )}
         </ButtonBase>
+        {below}
       </Box>
       {dueAt && (
         <Stack

@@ -13,9 +13,10 @@ import {
 import { Box, Card, Divider } from '@mui/material';
 import type { CategoryRow, TaskRow as Task } from '@sage/shared';
 import { useMemo, useRef, useState } from 'react';
-import { useOpenTask, useStepCounts, useTaskActions } from '../lib/useTaskData';
+import { useOpenTask, useTaskActions } from '../lib/useTaskData';
 import { SortableTaskRow, useTaskDragSensors } from './SortableTaskRow';
 import { TaskRow } from './TaskRow';
+import { TaskSteps } from './TaskSteps';
 
 /**
  * My day: today's tasks in your own order. Drag one to a new place and
@@ -32,7 +33,6 @@ export function MyDayList({
   today: string;
 }) {
   const actions = useTaskActions();
-  const steps = useStepCounts();
   const { open } = useOpenTask();
   const sensors = useTaskDragSensors();
   const [moving, setMoving] = useState<string[] | null>(null);
@@ -91,7 +91,7 @@ export function MyDayList({
                     task={t}
                     data={{ list: 'myDay' }}
                     today={today}
-                    steps={steps.get(id)}
+                    below={<TaskSteps task={t} />}
                     category={categories.get(t.categoryId)}
                     showCategory
                     onToggle={() => void actions.complete(t)}
@@ -114,7 +114,7 @@ export function MyDayList({
                 task={activeTask}
                 category={categories.get(activeTask.categoryId)}
                 today={today}
-                steps={steps.get(activeTask.id)}
+                below={<TaskSteps task={activeTask} />}
                 onToggle={() => undefined}
                 onOpen={() => undefined}
               />

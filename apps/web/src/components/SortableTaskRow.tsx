@@ -8,6 +8,7 @@ import {
 import { sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Box } from '@mui/material';
+import type { ReactNode } from 'react';
 import type { CategoryRow, TaskRow as Task } from '@sage/shared';
 import { TaskRow } from './TaskRow';
 
@@ -38,8 +39,11 @@ export function SortableTaskRow({
   showCategory = false,
   onToggle,
   onOpen,
+  below,
 }: {
   task: Task;
+  /** Shown under the title, such as the task's steps on Today. */
+  below?: ReactNode;
   /** Shown beside the title where tasks from many categories mix. */
   category?: CategoryRow;
   showCategory?: boolean;
@@ -77,6 +81,7 @@ export function SortableTaskRow({
         showCategory={showCategory}
         onToggle={onToggle}
         onOpen={onOpen}
+        below={below}
       />
     </Box>
   );

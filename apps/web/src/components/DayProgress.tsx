@@ -1,4 +1,11 @@
-import { Box, Card, CardContent, Stack, Typography, useMediaQuery } from '@mui/material';
+import {
+  Box,
+  Card,
+  CardContent,
+  Stack,
+  Typography,
+  useMediaQuery,
+} from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useEffect, useRef, useState } from 'react';
 import { sage } from '../theme/tokens';
@@ -74,7 +81,11 @@ export function DayProgress({
       <CardContent sx={{ '&&': { p: 2.5 } }}>
         <Stack
           direction="row"
-          sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 1.5 }}
+          sx={{
+            justifyContent: 'space-between',
+            alignItems: 'baseline',
+            mb: 1.5,
+          }}
         >
           <Typography aria-live="polite">
             {shownDone} of {shownTotal} done
@@ -101,9 +112,10 @@ export function DayProgress({
                 flex: `0 0 ${pct(s.n)}%`,
                 bgcolor: s.color,
                 // A hairline gap between parts, gone when a part is empty.
-                ml: i > 0 && s.n > 0 && segments.slice(0, i).some((x) => x.n > 0)
-                  ? '2px'
-                  : 0,
+                ml:
+                  i > 0 && s.n > 0 && segments.slice(0, i).some((x) => x.n > 0)
+                    ? '2px'
+                    : 0,
                 transition,
               }}
             />

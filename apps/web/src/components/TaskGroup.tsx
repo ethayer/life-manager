@@ -24,6 +24,7 @@ import { Fragment, type ReactNode, useState } from 'react';
 import { useOpenTask, useStepCounts, useTaskActions } from '../lib/useTaskData';
 import { HoldMenu } from './HoldMenu';
 import { TaskRow } from './TaskRow';
+import { TaskSteps } from './TaskSteps';
 
 export function GroupHeading({
   title,
@@ -41,7 +42,13 @@ export function GroupHeading({
     <Stack spacing={0.25}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
         {icon && (
-          <Box sx={{ alignSelf: 'center', display: 'flex', color: 'text.secondary' }}>
+          <Box
+            sx={{
+              alignSelf: 'center',
+              display: 'flex',
+              color: 'text.secondary',
+            }}
+          >
             {icon}
           </Box>
         )}
@@ -73,6 +80,7 @@ export function TaskGroup({
   showCategory,
   quickActions,
   flat,
+  withSteps,
 }: {
   tasks: Task[];
   categories: Map<string, CategoryRow>;
@@ -82,6 +90,8 @@ export function TaskGroup({
   quickActions?: boolean;
   /** Inside a white panel: a quiet outline instead of a raised card. */
   flat?: boolean;
+  /** Today: each task's steps under it, ticked in place. */
+  withSteps?: boolean;
 }) {
   const actions = useTaskActions();
   const steps = useStepCounts();
@@ -108,7 +118,8 @@ export function TaskGroup({
             task={t}
             category={categories.get(t.categoryId)}
             today={today}
-            steps={steps.get(t.id)}
+            steps={withSteps ? undefined : steps.get(t.id)}
+            below={withSteps ? <TaskSteps task={t} /> : undefined}
             showDate={showDate}
             showCategory={showCategory}
             onToggle={() => void actions.complete(t)}

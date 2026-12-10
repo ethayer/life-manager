@@ -37,7 +37,11 @@ describe('orderMyDay', () => {
   });
 
   it('keeps the order you set today exactly', () => {
-    const tasks = [task('a', Priority.High), task('b'), task('c', Priority.Low)];
+    const tasks = [
+      task('a', Priority.High),
+      task('b'),
+      task('c', Priority.Low),
+    ];
     const order = orderMyDay(tasks, day(TODAY, ['c', 'a', 'b']), TODAY);
     expect(ids(order)).toEqual(['c', 'a', 'b']);
   });

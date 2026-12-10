@@ -98,7 +98,12 @@ function GroupedDay({
               count={g.tasks.length}
               icon={g.icon && <CategoryIcon name={g.icon} size={20} />}
             />
-            <TaskGroup tasks={g.tasks} categories={categories} today={today} />
+            <TaskGroup
+              tasks={g.tasks}
+              categories={categories}
+              today={today}
+              withSteps
+            />
           </Stack>
         ))}
     </Stack>
@@ -199,11 +204,7 @@ export function TodayLists() {
   return (
     <Stack spacing={4}>
       {finished.length + myDay.length > 0 && (
-        <DayProgress
-          done={finished.length}
-          high={highLeft}
-          rest={restLeft}
-        />
+        <DayProgress done={finished.length} high={highLeft} rest={restLeft} />
       )}
 
       <Stack spacing={2}>
