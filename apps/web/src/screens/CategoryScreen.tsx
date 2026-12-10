@@ -10,7 +10,7 @@ import { RichTextField } from '../components/richText/RichTextField';
 import { categoryLook } from '../lib/categoryLook';
 import { useQuickAdd } from '../lib/quickAdd';
 import { useCategories, useTaskActions, useTasks } from '../lib/useTaskData';
-import { desktopTypeOverrides } from '../theme';
+import { PageTitle } from '../components/PageTitle';
 
 /** One category: Today, Upcoming, Someday, and On Hold at the bottom. */
 export function CategoryScreen() {
@@ -63,12 +63,9 @@ export function CategoryScreen() {
           >
             <CategoryIcon name={category.icon} size={28} color={look.text} />
           </Box>
-          <Typography
-            variant="h1"
-            sx={{ fontSize: desktopTypeOverrides.greeting, flex: 1 }}
-          >
+          <PageTitle mark={false} sx={{ flex: 1 }}>
             {category.name}
-          </Typography>
+          </PageTitle>
           <Button
             variant="contained"
             startIcon={<PlusIcon size={18} />}

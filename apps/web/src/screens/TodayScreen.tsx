@@ -8,9 +8,8 @@ import { api } from '../lib/api';
 import { greetingFor } from '../lib/greeting';
 import { useUser } from '../lib/session';
 import { useDevice } from '../lib/device';
-import { desktopTypeOverrides } from '../theme';
 import { affirmationShadow, sage } from '../theme/tokens';
-import { TitleMark } from '../components/TitleMark';
+import { PageTitle } from '../components/PageTitle';
 
 const FALLBACK = 'You don’t have to do everything today.';
 
@@ -51,13 +50,9 @@ export function TodayScreen() {
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography
-          variant="h1"
-          sx={{ fontSize: desktopTypeOverrides.greeting }}
-        >
-          <TitleMark />
+        <PageTitle>
           {greetingFor()}, {firstName}
-        </Typography>
+        </PageTitle>
         <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: 'center' }}>
           <Typography color="text.secondary">
             {todayLabel(user.timezone)}

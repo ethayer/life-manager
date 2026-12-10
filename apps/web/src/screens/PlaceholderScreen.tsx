@@ -1,18 +1,11 @@
-import { Stack, Typography } from '@mui/material';
+import { Stack } from '@mui/material';
 import { EmptyState } from '../components/EmptyState';
-import { desktopTypeOverrides } from '../theme';
-import { TitleMark } from '../components/TitleMark';
+import { PageTitle } from '../components/PageTitle';
 
 export function PlaceholderScreen({ title }: { title: string }) {
   return (
     <Stack spacing={3}>
-      <Typography
-        variant="h2"
-        sx={{ fontSize: desktopTypeOverrides.pageTitle }}
-      >
-        <TitleMark />
-        {title}
-      </Typography>
+      <PageTitle>{title}</PageTitle>
       <EmptyState>Nothing here yet. That's a peaceful start.</EmptyState>
     </Stack>
   );

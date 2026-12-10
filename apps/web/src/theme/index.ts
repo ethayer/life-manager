@@ -127,8 +127,7 @@ export function createSageTheme(
   });
 }
 
-/** Responsive type sizes from the brief: greeting 32/40, page title 28/32. */
+/** Responsive type sizes. Every page title, greeting included, uses pageTitle (28/32). */
 export const desktopTypeOverrides = {
-  greeting: { xs: '2rem', sm: '2.5rem' },
   pageTitle: { xs: '1.75rem', sm: '2rem' },
 } as const;
