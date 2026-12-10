@@ -155,7 +155,7 @@ function MatchList({
           ? there
             ? `You already have this ${forToday ? 'on today' : 'task, and it’s open'}.`
             : 'You already have this task. Bring it back?'
-          : 'You already have'}
+          : 'Similar tasks'}
       </Typography>
       {matches.map((m, i) => {
         const done = alreadyThere(m.task, forDate);

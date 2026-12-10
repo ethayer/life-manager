@@ -30,14 +30,19 @@ export interface MatchableTask {
 
 export interface TaskMatch<T extends MatchableTask> {
   task: T;
-  /** 0 to 1: how much the two titles share. */
+  /** 0 to 1: how many of your words the task has. */
+  coverage: number;
+  /** 0 to 1: how close the two titles are overall (Dice). */
   score: number;
   /** The same words, so the same task. */
   exact: boolean;
 }
 
-/** Shares at least this much (Dice: shared words over both lengths). */
-const MIN_SCORE = 0.5;
+/**
+ * Has at least this share of your words. Every word for one or two
+ * ("wash" finds every washing task); two of three for longer titles.
+ */
+const MIN_COVERAGE = 0.66;
 /** An unfinished word must be this long to match a word by its start. */
 const MIN_PREFIX = 2;
 
@@ -48,7 +53,7 @@ const MIN_PREFIX = 2;
 export function findTaskMatches<T extends MatchableTask>(
   title: string,
   tasks: T[],
-  limit = 3,
+  limit = 5,
 ): TaskMatch<T>[] {
   const words = [...new Set(matchWords(title))];
   if (words.length === 0) return [];
@@ -81,17 +86,19 @@ export function findTaskMatches<T extends MatchableTask>(
       }
     });
     if (shared === 0) continue;
+    const coverage = shared / words.length;
+    if (coverage < MIN_COVERAGE) continue;
     const score = (2 * shared) / (words.length + theirs.length);
-    if (score < MIN_SCORE) continue;
     const exact =
       fullyTyped && shared === words.length && shared === theirs.length;
-    found.push({ task, score, exact });
+    found.push({ task, coverage, score, exact });
   }
   return found
     .map((m, i) => ({ m, i }))
     .sort(
       (a, b) =>
         Number(b.m.exact) - Number(a.m.exact) ||
+        b.m.coverage - a.m.coverage ||
         b.m.score - a.m.score ||
         a.i - b.i,
     )

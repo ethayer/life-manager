@@ -37,6 +37,17 @@ describe('findTaskMatches', () => {
     expect(findTaskMatches('Brush tee', tasks)[0].exact).toBe(false);
   });
 
+  it('finds every task with the words typed so far', () => {
+    const list = [
+      { id: 'mine', title: 'Wash your bedding' },
+      { id: 'rylan', title: 'Wash Rylans bedding' },
+    ];
+    const found = (t: string) => findTaskMatches(t, list).map((m) => m.task.id);
+    expect(found('wash')).toEqual(['mine', 'rylan']);
+    expect(found('wash bed')).toEqual(['mine', 'rylan']);
+    expect(found('wash ry')).toEqual(['rylan']);
+  });
+
   it('needs enough to go on', () => {
     expect(ids('')).toEqual([]);
     expect(ids('Br')).toEqual([]);
