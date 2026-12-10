@@ -80,17 +80,18 @@ export function TodayScreen() {
 
       <PasskeyNudge />
 
-      {/* A full-bleed banner: the background reaches the page's edges (the
-          shell sets the container), while its content keeps the page column,
-          left-aligned with the greeting and task lists. */}
+      {/* On phones a full-bleed banner: the background reaches the screen's
+          edges (the shell sets the container) while its content keeps the
+          page column. From tablet width up it is a regular rounded card. */}
       <Box
         sx={{
           // Shifted with left/width, not margins: Stack resets its children's
-          // margins, which kept the banner inside the column before.
+          // margins.
           position: 'relative',
-          left: 'calc(50% - 50cqw)',
-          width: '100cqw',
-          px: 'calc(50cqw - 50%)',
+          left: { xs: 'calc(50% - 50cqw)', sm: 0 },
+          width: { xs: '100cqw', sm: '100%' },
+          px: { xs: 'calc(50cqw - 50%)', sm: 2 },
+          borderRadius: { xs: 0, sm: '20px' },
           py: 2,
           minHeight: 64,
           display: 'flex',

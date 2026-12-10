@@ -900,12 +900,13 @@ function TaskForm({
           spacing={1.5}
           sx={{
             alignItems: 'center',
-            // Full-bleed banner: out to the screen edges, content on the
-            // same left edge as the cards below it.
+            // On phones a full-bleed banner, out to the screen edges with its
+            // content on the cards' left edge; a rounded card from sm up.
             // Stack resets margins, so shift with left/width instead.
             position: 'relative',
-            left: -16,
-            width: 'calc(100% + 32px)',
+            left: { xs: -16, sm: 0 },
+            width: { xs: 'calc(100% + 32px)', sm: '100%' },
+            borderRadius: { xs: 0, sm: '20px' },
             px: 2,
             py: 2,
             bgcolor: sage.blueTint,
