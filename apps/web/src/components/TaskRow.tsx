@@ -164,14 +164,9 @@ export function TaskRow({
         {timeLabel(task.dueTime)}
       </Typography>,
     );
-  // With a date at the end, the repeat mark sits beside it there.
-  const repeats = isRepeating(task);
-  if (repeats && !dueAt)
-    meta.push(
-      <Meta key="r">
-        <ArrowsClockwiseIcon size={14} aria-label="Repeats" />
-      </Meta>,
-    );
+  // The repeat mark always sits at the row's end, beside the date when
+  // there is one, and on its own for a someday task that repeats.
+  const repeats = isRepeating(task) && !done;
   if (steps?.total)
     meta.push(
       <Meta key="s">
@@ -274,7 +269,7 @@ export function TaskRow({
         </ButtonBase>
         {below}
       </Box>
-      {dueAt && (
+      {(dueAt || repeats) && (
         <Stack
           sx={{
             flexShrink: 0,
@@ -290,18 +285,22 @@ export function TaskRow({
             spacing={0.5}
             sx={{
               alignItems: 'center',
+              // A date's line height, so a lone repeat mark sits level too.
+              minHeight: '20px',
               color: dueAt === today ? sage.primaryText : 'text.secondary',
             }}
           >
             {repeats && <ArrowsClockwiseIcon size={14} aria-label="Repeats" />}
-            <Typography
-              variant="body2"
-              sx={{ color: 'inherit', whiteSpace: 'nowrap' }}
-            >
-              {dueLabel(dueAt, today)}
-            </Typography>
+            {dueAt && (
+              <Typography
+                variant="body2"
+                sx={{ color: 'inherit', whiteSpace: 'nowrap' }}
+              >
+                {dueLabel(dueAt, today)}
+              </Typography>
+            )}
           </Stack>
-          {task.dueTime && (
+          {dueAt && task.dueTime && (
             <Typography variant="caption" color="text.secondary">
               {timeLabel(task.dueTime)}
             </Typography>
