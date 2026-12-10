@@ -1,4 +1,4 @@
-import { alpha, Box, ButtonBase, Stack, Typography } from '@mui/material';
+import { Box, ButtonBase, Stack, Typography } from '@mui/material';
 import type { TaskRow as Task } from '@sage/shared';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSubTasks, useTaskActions } from '../lib/useTaskData';
@@ -8,6 +8,24 @@ import { CheckMark } from './CheckMark';
 const FIRST = 5;
 /** Long enough to see the last check land before the task finishes. */
 const FINISH_DELAY_MS = 450;
+/** `color` at `amount` over `base`, as one solid color. Hex or rgb(). */
+function mix(color: string, base: string, amount: number) {
+  const rgb = (c: string) => {
+    if (c.startsWith('#')) {
+      const h =
+        c.length === 4
+          ? [...c.slice(1)].map((x) => x + x).join('')
+          : c.slice(1);
+      return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    }
+    return (c.match(/[\d.]+/g) ?? ['0', '0', '0']).slice(0, 3).map(Number);
+  };
+  const a = rgb(color);
+  const b = rgb(base);
+  const out = a.map((v, i) => Math.round(b[i] + (v - b[i]) * amount));
+  return `rgb(${out.join(', ')})`;
+}
+
 /** From the top of a step to the middle of its check. */
 const STEP_MID = 14;
 /** Breathing room where a line meets a check. */
@@ -92,7 +110,13 @@ export function TaskSteps({ task }: { task: Task }) {
       sx={(theme) => ({
         // A quiet tree: a stem from the task's check, a soft elbow into
         // each step, like the branches of a sprig.
-        '--tree': alpha(theme.palette.primary.main, 0.35),
+        // Solid, already blended with the card: overlapping pieces of a
+        // see-through line would show darker where they meet.
+        '--tree': mix(
+          theme.palette.primary.main,
+          theme.palette.background.paper,
+          0.35,
+        ),
         '& > li': { position: 'relative' },
         '& > li::before, & > li:not(:last-of-type)::after': stem
           ? {
