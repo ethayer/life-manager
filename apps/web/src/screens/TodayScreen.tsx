@@ -85,7 +85,11 @@ export function TodayScreen() {
           left-aligned with the greeting and task lists. */}
       <Box
         sx={{
-          mx: 'calc(50% - 50cqw)',
+          // Shifted with left/width, not margins: Stack resets its children's
+          // margins, which kept the banner inside the column before.
+          position: 'relative',
+          left: 'calc(50% - 50cqw)',
+          width: '100cqw',
           px: 'calc(50cqw - 50%)',
           py: 2,
           minHeight: 64,

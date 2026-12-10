@@ -902,7 +902,10 @@ function TaskForm({
             alignItems: 'center',
             // Full-bleed banner: out to the screen edges, content on the
             // same left edge as the cards below it.
-            mx: -2,
+            // Stack resets margins, so shift with left/width instead.
+            position: 'relative',
+            left: -16,
+            width: 'calc(100% + 32px)',
             px: 2,
             py: 2,
             bgcolor: sage.blueTint,
