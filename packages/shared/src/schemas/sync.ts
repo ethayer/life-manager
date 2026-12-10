@@ -45,7 +45,15 @@ export const categoryPutSchema = z.object({
   id: z.uuid(),
   ...categoryFields,
 });
-export const categoryPatchSchema = z.object(categoryFields).partial();
+export const categoryPatchSchema = z
+  .object({
+    ...categoryFields,
+    /** Only ever null: brings it back from the Archive. */
+    deletedAt: z.null(),
+    /** Delete now: takes an archived one out of the Archive for good. */
+    coldStoredAt: instant,
+  })
+  .partial();
 
 const taskFields = {
   categoryId: z.uuid(),
@@ -78,7 +86,13 @@ export type TaskRow = z.infer<typeof taskRowSchema>;
 
 export const taskPutSchema = z.object({ id: z.uuid(), ...taskFields });
 export type TaskPut = z.infer<typeof taskPutSchema>;
-export const taskPatchSchema = z.object(taskFields).partial();
+export const taskPatchSchema = z
+  .object({
+    ...taskFields,
+    /** Delete now: takes an archived one out of the Archive for good. */
+    coldStoredAt: instant,
+  })
+  .partial();
 export type TaskPatch = z.infer<typeof taskPatchSchema>;
 
 const subTaskFields = {

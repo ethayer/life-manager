@@ -26,6 +26,11 @@ async function applyLocal(db: SageDb, op: SyncOp, userId: string) {
   switch (op.entity) {
     case 'category': {
       const prev = await db.categories.get(op.id);
+      // Delete now, from the Archive: gone from every device.
+      if (op.kind === 'patch' && data.coldStoredAt) {
+        await db.categories.delete(op.id);
+        return;
+      }
       if (op.kind === 'put')
         await db.categories.put({
           ...(data as Pick<CategoryRow, 'name' | 'icon' | 'sortOrder'>),
@@ -46,6 +51,10 @@ async function applyLocal(db: SageDb, op: SyncOp, userId: string) {
     }
     case 'task': {
       const prev = await db.tasks.get(op.id);
+      if (op.kind === 'patch' && data.coldStoredAt) {
+        await dropTask(db, op.id);
+        return;
+      }
       if (op.kind === 'put') {
         await db.tasks.put({
           ...(data as Omit<TaskRow, 'ownerUserId' | 'version'>),
@@ -103,6 +112,13 @@ async function applyLocal(db: SageDb, op: SyncOp, userId: string) {
       return;
     }
   }
+}
+
+/** A task leaves this device with its steps and check-offs. */
+async function dropTask(db: SageDb, id: string) {
+  await db.tasks.delete(id);
+  await db.subTasks.where('taskId').equals(id).delete();
+  await db.completions.where('taskId').equals(id).delete();
 }
 
 export type SyncState = 'idle' | 'syncing' | 'offline';
@@ -254,8 +270,8 @@ export class SyncEngine {
           await db.dayPlacements.bulkPut(res.dayPlacements);
         }
         for (const r of res.removed) {
-          const table = tableFor(db, r.entity as SyncEntity);
-          await table?.delete(r.id);
+          if (r.entity === 'task') await dropTask(db, r.id);
+          else await tableFor(db, r.entity as SyncEntity)?.delete(r.id);
         }
         // Changes made while this pull was in flight still win locally.
         const pending: OutboxOp[] = await db.outbox.orderBy('seq').toArray();

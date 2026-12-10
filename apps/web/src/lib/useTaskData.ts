@@ -5,6 +5,7 @@ import type {
   SubTaskRow,
   TaskRow,
 } from '@sage/shared';
+import { inArchive } from '@sage/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -40,6 +41,31 @@ export function useTasks(): TaskRow[] | undefined {
     async () => (await db.tasks.toArray()).filter((t) => !t.deletedAt),
     [db],
   );
+}
+
+/** What's in the Archive, most recently archived first. */
+export function useArchive():
+  | {
+      categories: CategoryRow[];
+      tasks: TaskRow[];
+      /** Every category, archived ones too, to name a task's. */
+      allCategories: Map<string, CategoryRow>;
+    }
+  | undefined {
+  const { db } = useDevice();
+  return useLiveQuery(async () => {
+    const now = new Date();
+    const newest = (a: { deletedAt: string | null }, b: typeof a) =>
+      b.deletedAt!.localeCompare(a.deletedAt!);
+    const categories = await db.categories.toArray();
+    return {
+      categories: categories.filter((c) => inArchive(c, now)).sort(newest),
+      tasks: (await db.tasks.toArray())
+        .filter((t) => inArchive(t, now))
+        .sort(newest),
+      allCategories: new Map(categories.map((c) => [c.id, c])),
+    };
+  }, [db]);
 }
 
 export function useTask(id: string | null): TaskRow | null | undefined {

@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { DataSource } from 'typeorm';
 
 process.env.DATABASE_PATH = ':memory:';
 process.env.SETUP_CODE = 'ABCD-2345';
@@ -297,5 +298,83 @@ describe('Sync (e2e)', () => {
       ),
     ]);
     expect(stolen.body.rejected).toHaveLength(2);
+  });
+
+  it('restores from the Archive, and removes on Delete now', async () => {
+    const { categories, cursor } = (await pull(erik)).body;
+    const home = categories[0];
+    const task = newTask(home.id);
+    await push(erik, [
+      op('task', 'put', task.id, task),
+      op('task', 'delete', task.id),
+      op('category', 'delete', home.id),
+    ]);
+    // A fresh device still sees the archived category, for the Archive.
+    let full = (await pull(erik)).body;
+    expect(
+      full.categories.find((c: { id: string }) => c.id === home.id).deletedAt,
+    ).not.toBeNull();
+
+    const restored = await push(erik, [
+      op('category', 'patch', home.id, { deletedAt: null }),
+      op('task', 'patch', task.id, { deletedAt: null }),
+    ]);
+    expect(restored.body.rejected).toEqual([]);
+    full = (await pull(erik)).body;
+    expect(full.tasks[0].deletedAt).toBeNull();
+    expect(
+      full.categories.find((c: { id: string }) => c.id === home.id).deletedAt,
+    ).toBeNull();
+
+    // Delete now works only from the Archive.
+    const now = new Date().toISOString();
+    const early = await push(erik, [
+      op('task', 'patch', task.id, { coldStoredAt: now }),
+    ]);
+    expect(early.body.rejected).toHaveLength(1);
+    await push(erik, [
+      op('task', 'delete', task.id),
+      op('task', 'patch', task.id, { coldStoredAt: now }),
+    ]);
+    const next = (await pull(erik, cursor)).body;
+    expect(next.tasks).toEqual([]);
+    expect(next.removed).toContainEqual({ entity: 'task', id: task.id });
+    expect((await pull(erik)).body.tasks).toEqual([]);
+    // And it can't come back.
+    const late = await push(erik, [
+      op('task', 'patch', task.id, { deletedAt: null }),
+    ]);
+    expect(late.body.rejected).toHaveLength(1);
+  });
+
+  it('removes archived things after 30 days', async () => {
+    const { categories } = (await pull(erik)).body;
+    const task = newTask(categories[0].id);
+    const fresh = newTask(categories[0].id, { title: 'Stretch' });
+    await push(erik, [
+      op('task', 'put', task.id, task),
+      op('task', 'put', fresh.id, fresh),
+      op('task', 'delete', task.id),
+      op('task', 'delete', fresh.id),
+    ]);
+    const { cursor } = (await pull(erik)).body;
+    const db = app.get(DataSource);
+    await db.query('UPDATE tasks SET deleted_at = ? WHERE id = ?', [
+      new Date(Date.now() - 31 * 86_400_000)
+        .toISOString()
+        .replace('T', ' ')
+        .replace('Z', ''),
+      task.id,
+    ]);
+    const next = (await pull(erik, cursor)).body;
+    expect(next.removed).toEqual([{ entity: 'task', id: task.id }]);
+    const full = (await pull(erik)).body;
+    expect(full.tasks.map((t: { id: string }) => t.id)).toEqual([fresh.id]);
+    // Still in the database.
+    const [row] = await db.query(
+      'SELECT cold_stored_at FROM tasks WHERE id = ?',
+      [task.id],
+    );
+    expect(row.cold_stored_at).not.toBeNull();
   });
 });

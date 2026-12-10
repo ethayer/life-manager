@@ -11,6 +11,7 @@ import {
   useTheme,
 } from '@mui/material';
 import {
+  ArchiveIcon,
   ArrowLeftIcon,
   CaretRightIcon,
   HardDrivesIcon,
@@ -25,6 +26,7 @@ import type { ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AccountCard } from '../components/AccountCard';
 import { AppearanceCard } from '../components/AppearanceCard';
+import { ArchiveCard } from '../components/ArchiveCard';
 import { EmailCard } from '../components/EmailCard';
 import { PeopleCard } from '../components/PeopleCard';
 import { SecurityCard } from '../components/SecurityCard';
@@ -62,6 +64,13 @@ function useSections(): Section[] {
       hint: 'Passkeys, codes and recovery',
       icon: ShieldCheckIcon,
       element: <SecurityCard />,
+    },
+    {
+      path: 'archive',
+      label: 'Archive',
+      hint: 'Restore what you’ve archived',
+      icon: ArchiveIcon,
+      element: <ArchiveCard />,
     },
     {
       path: 'household',

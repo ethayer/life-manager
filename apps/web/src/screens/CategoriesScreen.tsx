@@ -42,10 +42,16 @@ import {
   PencilSimpleIcon,
   PlusIcon,
 } from '@phosphor-icons/react';
-import { type CategoryRow, isActive, type TaskRow as Task } from '@sage/shared';
+import {
+  ARCHIVE_DAYS,
+  type CategoryRow,
+  isActive,
+  type TaskRow as Task,
+} from '@sage/shared';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CategoryDialog } from '../components/CategoryDialog';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CategoryIcon } from '../components/CategoryIcon';
 import {
   SortableTaskRow,
@@ -449,6 +455,7 @@ export function CategoriesScreen() {
   } | null>(null);
   /** The category editor: empty for a new one. */
   const [dialog, setDialog] = useState<{ category?: CategoryRow } | null>(null);
+  const [archiving, setArchiving] = useState<CategoryRow | null>(null);
 
   const sensors = useTaskDragSensors();
 
@@ -813,7 +820,7 @@ export function CategoriesScreen() {
         </MenuItem>
         <MenuItem
           onClick={() => {
-            void actions.removeCategory(menu!.category.id);
+            setArchiving(menu!.category);
             setMenu(null);
           }}
         >
@@ -823,6 +830,18 @@ export function CategoriesScreen() {
           Archive
         </MenuItem>
       </Menu>
+
+      <ConfirmDialog
+        open={!!archiving}
+        title="Archive this category?"
+        confirm="Archive"
+        onConfirm={() => archiving && void actions.removeCategory(archiving.id)}
+        onClose={() => setArchiving(null)}
+      >
+        “{archiving?.name}” will rest in the Archive for {ARCHIVE_DAYS} days.
+        Its tasks stay, without a category. You can restore it from Settings
+        until then.
+      </ConfirmDialog>
 
       {dialog && (
         <CategoryDialog

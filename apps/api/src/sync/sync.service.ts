@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import {
+  ARCHIVE_DAYS,
   categoryPatchSchema,
   categoryPutSchema,
   completionPutSchema,
@@ -19,6 +20,7 @@ import {
   type EntityManager,
   In,
   IsNull,
+  LessThanOrEqual,
   MoreThan,
   MoreThanOrEqual,
 } from 'typeorm';
@@ -38,6 +40,8 @@ import {
   subTaskRow,
   taskRow,
 } from './rows.js';
+
+const DAY = 86_400_000;
 
 /** Completions older than this stay on the server only. */
 const COMPLETION_DAYS = 60;
@@ -198,6 +202,10 @@ export class SyncService {
       }
       return;
     }
+    // Past its 30 days in the Archive: kept, but out of reach.
+    if (existing?.coldStoredAt) {
+      throw new Rejected('That category isn’t here any more.');
+    }
     if (op.kind === 'put') {
       const data = withCleanCategoryText(
         this.parse(categoryPutSchema, { ...op.data, id: op.id }),
@@ -219,12 +227,14 @@ export class SyncService {
       return;
     }
     if (!existing) throw new Rejected('That category isn’t here any more.');
-    await repo.save(
-      repo.merge(
-        existing,
-        withCleanCategoryText(this.parse(categoryPatchSchema, op.data)),
-      ),
+    const { deletedAt, coldStoredAt, ...patch } = withCleanCategoryText(
+      this.parse(categoryPatchSchema, op.data),
     );
+    if (coldStoredAt) return this.removeNow(m, Category, existing);
+    await repo.save(repo.merge(existing, patch));
+    // Restored from the Archive.
+    if (deletedAt === null && existing.deletedAt)
+      await repo.restore(existing.id);
   }
 
   private async applyTask(m: EntityManager, user: AuthUser, op: SyncOp) {
@@ -237,6 +247,9 @@ export class SyncService {
         await repo.save(existing);
       }
       return;
+    }
+    if (existing?.coldStoredAt) {
+      throw new Rejected('That task isn’t here any more.');
     }
     if (op.kind === 'put') {
       const data = withCleanText(
@@ -263,7 +276,73 @@ export class SyncService {
     if (!existing) throw new Rejected('That task isn’t here any more.');
     const patch = withCleanText(this.parse(taskPatchSchema, op.data), 'notes');
     if (patch.categoryId) await this.checkCategory(m, user, patch.categoryId);
-    await repo.save(repo.merge(existing, withDates(patch) as never));
+    const { deletedAt, coldStoredAt, ...rest } = withDates(patch);
+    if (coldStoredAt) return this.removeNow(m, Task, existing);
+    await repo.save(repo.merge(existing, rest as never));
+    if (deletedAt === null) {
+      // Restored from the Archive.
+      if (existing.deletedAt) await repo.restore(existing.id);
+    } else if (deletedAt !== undefined && !existing.deletedAt) {
+      existing.deletedAt = deletedAt as unknown as Date;
+      await repo.save(existing);
+    }
+  }
+
+  /** Delete now, from the Archive: kept in the database, shown nowhere. */
+  private async removeNow(
+    m: EntityManager,
+    target: typeof Category | typeof Task,
+    row: Category | Task,
+  ) {
+    if (!row.deletedAt)
+      throw new Rejected('Only archived things can be deleted.');
+    await m
+      .createQueryBuilder()
+      .update(target)
+      .set({ coldStoredAt: new Date() })
+      .where({ id: row.id })
+      .execute();
+  }
+
+  /**
+   * Things archived more than 30 days ago leave the Archive: they stay in
+   * the database (coldStoredAt) but devices drop them. Runs before a pull,
+   * so it needs no timer and is done by the time anyone looks.
+   */
+  async sweepArchive(householdId: string): Promise<boolean> {
+    const cutoff = new Date(Date.now() - ARCHIVE_DAYS * DAY);
+    let swept = false;
+    for (const [entity, target] of [
+      ['category', Category],
+      ['task', Task],
+    ] as const) {
+      const repo = this.db.getRepository<Category | Task>(target);
+      const rows = await repo.find({
+        select: { id: true },
+        where: {
+          householdId,
+          deletedAt: LessThanOrEqual(cutoff),
+          coldStoredAt: IsNull(),
+        },
+        withDeleted: true,
+      });
+      for (let i = 0; i < rows.length; i += 500) {
+        const ids = rows.slice(i, i + 500).map((r) => r.id);
+        await this.db.transaction(async (m) => {
+          await m
+            .createQueryBuilder()
+            .update(target)
+            .set({ coldStoredAt: new Date() })
+            .where({ id: In(ids) })
+            .execute();
+          await m
+            .getRepository(Change)
+            .insert(ids.map((entityId) => ({ householdId, entity, entityId })));
+        });
+        swept = true;
+      }
+    }
+    return swept;
   }
 
   private async applySubTask(m: EntityManager, user: AuthUser, op: SyncOp) {
@@ -377,6 +456,7 @@ export class SyncService {
   }
 
   async pull(user: AuthUser, since: number): Promise<PullResult> {
+    await this.sweepArchive(user.householdId);
     const cursor = await this.cursor(user.householdId);
     if (since <= 0) return this.fullPull(user, cursor);
 
@@ -408,7 +488,11 @@ export class SyncService {
         })),
         withDeleted: true,
       });
-      result.categories = rows.map(categoryRow);
+      for (const c of rows) {
+        if (c.coldStoredAt)
+          result.removed.push({ entity: 'category', id: c.id });
+        else result.categories.push(categoryRow(c));
+      }
     }
 
     const taskIds = ids('task');
@@ -417,7 +501,10 @@ export class SyncService {
         where: this.visible(user).map((w) => ({ ...w, id: In(taskIds) })),
         withDeleted: true,
       });
-      result.tasks = tasks.map(taskRow);
+      for (const t of tasks) {
+        if (t.coldStoredAt) result.removed.push({ entity: 'task', id: t.id });
+        else result.tasks.push(taskRow(t));
+      }
     }
 
     const subIds = ids('subTask');
@@ -480,12 +567,18 @@ export class SyncService {
   }
 
   private async fullPull(user: AuthUser, cursor: number): Promise<PullResult> {
+    // Archived rows come too (for the Archive); removed ones don't.
+    const where = this.visible(user).map((w) => ({
+      ...w,
+      coldStoredAt: IsNull(),
+    }));
     const categories = await this.db.getRepository(Category).find({
-      where: this.visible(user),
+      where,
       order: { sortOrder: 'ASC' },
+      withDeleted: true,
     });
     const tasks = await this.db.getRepository(Task).find({
-      where: this.visible(user),
+      where,
       withDeleted: true,
     });
     const taskIds = tasks.map((t) => t.id);

@@ -11,6 +11,7 @@ import {
   RepeatMode,
   type CompletionRow,
   type SubTaskRow,
+  type SyncOp,
   type IsoDate,
   type TaskPatch,
   type TaskRow,
@@ -341,6 +342,49 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
     /** Archives it; its tasks stay, with no category. */
     removeCategory(id: string) {
       return engine.write([{ entity: 'category', kind: 'delete', id }]);
+    },
+
+    /**
+     * Back from the Archive. A task whose category is archived too brings
+     * its category back with it, so it has somewhere to be.
+     */
+    restoreTask(
+      task: TaskRow,
+      category?: { id: string; deletedAt: string | null },
+    ) {
+      const ops: Array<Omit<SyncOp, 'opId'>> = [];
+      if (category?.deletedAt)
+        ops.push({
+          entity: 'category',
+          kind: 'patch',
+          id: category.id,
+          data: { deletedAt: null },
+        });
+      ops.push({
+        entity: 'task',
+        kind: 'patch',
+        id: task.id,
+        data: { deletedAt: null },
+      });
+      return engine.write(ops);
+    },
+
+    restoreCategory(id: string) {
+      return engine.write([
+        { entity: 'category', kind: 'patch', id, data: { deletedAt: null } },
+      ]);
+    },
+
+    /** Delete now: out of the Archive for good (kept on the server only). */
+    deleteNow(entity: 'task' | 'category', id: string) {
+      return engine.write([
+        {
+          entity,
+          kind: 'patch',
+          id,
+          data: { coldStoredAt: new Date().toISOString() },
+        },
+      ]);
     },
   };
   return actions;

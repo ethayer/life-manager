@@ -28,6 +28,7 @@ import {
   XIcon,
 } from '@phosphor-icons/react';
 import {
+  ARCHIVE_DAYS,
   addDays,
   DEFAULT_AFFIRMATIONS,
   describeRepeat,
@@ -40,6 +41,7 @@ import {
   TaskStatus,
 } from '@sage/shared';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { ConfirmDialog } from './ConfirmDialog';
 import { categoryLook } from '../lib/categoryLook';
 import { blankTask } from '../lib/taskActions';
 import { useDevice } from '../lib/device';
@@ -563,6 +565,7 @@ function TaskForm({
   const [repeatOpen, setRepeatOpen] = useState(false);
   const [holdAnchor, setHoldAnchor] = useState<HTMLElement | null>(null);
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const [title, setTitle] = useState(task.title);
   const [seenTitle, setSeenTitle] = useState(task.title);
   if (task.title !== seenTitle) {
@@ -780,8 +783,7 @@ function TaskForm({
         <MenuItem
           onClick={() => {
             setMoreAnchor(null);
-            void actions.remove(task);
-            onClose();
+            setConfirmArchive(true);
           }}
         >
           <ListItemIcon>
@@ -790,6 +792,19 @@ function TaskForm({
           Move to Archive
         </MenuItem>
       </Menu>
+      <ConfirmDialog
+        open={confirmArchive}
+        title="Move to Archive?"
+        confirm="Archive"
+        onConfirm={() => {
+          void actions.remove(task);
+          onClose();
+        }}
+        onClose={() => setConfirmArchive(false)}
+      >
+        “{task.title}” will rest in the Archive for {ARCHIVE_DAYS} days. You can
+        restore it from Settings until then.
+      </ConfirmDialog>
       <HoldMenu
         task={task}
         anchor={holdAnchor}
