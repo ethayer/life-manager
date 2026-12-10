@@ -106,15 +106,20 @@ const rowSx = {
   py: 1.5,
 } as const;
 
-/** The name with how many are open, and what's next under it. */
+/**
+ * The name with what's due today, what's next, and the description, all
+ * shown before the category is opened.
+ */
 function CategoryHeading({
   name,
-  open,
+  dueToday,
   next,
+  description,
 }: {
   name: string;
-  open: number;
+  dueToday: number;
   next: string | null;
+  description: string | null;
 }) {
   return (
     <Stack spacing={0.25} sx={{ minWidth: 0, flex: 1 }}>
@@ -126,17 +131,35 @@ function CategoryHeading({
           {name}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          {open ? `${open} open` : 'Nothing open'}
+          {dueToday ? `${dueToday} due today` : 'You’re all caught up'}
         </Typography>
       </Stack>
-      {open > 0 && (
+      {next && (
         <Typography
           variant="body2"
           color="text.secondary"
           sx={{ textWrap: 'pretty' }}
         >
-          {next ? `Next: ${next}` : 'Nothing due'}
+          Next: {next}
         </Typography>
+      )}
+      {description && (
+        <Typography
+          component="span"
+          variant="body2"
+          color="text.secondary"
+          sx={{
+            display: '-webkit-box',
+            WebkitBoxOrient: 'vertical',
+            WebkitLineClamp: 3,
+            overflow: 'hidden',
+            pt: 0.5,
+            textWrap: 'pretty',
+            '& p': { m: 0 },
+          }}
+          // Sanitized by the editor and again by the server.
+          dangerouslySetInnerHTML={{ __html: description }}
+        />
       )}
     </Stack>
   );
@@ -188,7 +211,7 @@ const collide: CollisionDetection = (args) => {
  */
 function CategoryTile({
   category,
-  open,
+  dueToday,
   next,
   editing,
   expanded,
@@ -198,7 +221,7 @@ function CategoryTile({
   onMore,
 }: {
   category: CategoryRow;
-  open: number;
+  dueToday: number;
   next: string | null;
   editing: boolean;
   expanded: boolean;
@@ -279,7 +302,12 @@ function CategoryTile({
           }}
         >
           <IconCircle icon={category.icon} />
-          <CategoryHeading name={category.name} open={open} next={next} />
+          <CategoryHeading
+            name={category.name}
+            dueToday={dueToday}
+            next={next}
+            description={category.description}
+          />
         </ButtonBase>
         <Stack
           direction="row"
@@ -396,28 +424,6 @@ function AddTaskField({
         Add
       </Button>
     </Box>
-  );
-}
-
-/** A category's description, as it was written: emphasis only. */
-function Description({ html }: { html: string }) {
-  return (
-    <Typography
-      component="div"
-      variant="body2"
-      color="text.secondary"
-      sx={{
-        pt: 2,
-        pr: 2,
-        // In line with the name, past the icon.
-        pl: 9,
-        textWrap: 'pretty',
-        '& p': { m: 0 },
-        '& p + p': { mt: 0.75 },
-      }}
-      // Sanitized by the editor and again by the server.
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
   );
 }
 
@@ -687,7 +693,7 @@ export function CategoriesScreen() {
                     <CategoryTile
                       key={c.id}
                       category={c}
-                      open={summaries.byCategory.get(c.id)?.open ?? 0}
+                      dueToday={summaries.byCategory.get(c.id)?.dueToday ?? 0}
                       next={summaries.byCategory.get(c.id)?.next ?? null}
                       editing={editing}
                       expanded={isOpen(c.id)}
@@ -696,7 +702,6 @@ export function CategoriesScreen() {
                       onMore={(anchor) => setMenu({ category: c, anchor })}
                     >
                       <>
-                        {c.description && <Description html={c.description} />}
                         <SortableContext
                           items={ids}
                           strategy={verticalListSortingStrategy}
@@ -707,7 +712,7 @@ export function CategoriesScreen() {
                               color="text.secondary"
                               sx={{ px: 2, pl: 9, pt: 1.5, pb: 0.5 }}
                             >
-                              Nothing open. Drag a task here to move it.
+                              No tasks here yet. Drag one in, or add one below.
                             </Typography>
                           )}
                           {ids.map((id, i) => {

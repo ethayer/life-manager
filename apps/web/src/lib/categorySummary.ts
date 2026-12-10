@@ -25,7 +25,10 @@ function shortDay(date: string, today: string) {
   );
 }
 
-/** How many are open, and what's next: "Clean the gutters, Sat". */
+/**
+ * How many are due today (overdue ones too), how many are open, and
+ * what's next: "Clean the gutters, Sat".
+ */
 export function summarize(tasks: TaskRow[], today: string, now: Date) {
   const v = listView(tasks, today, now);
   const open = v.today.length + v.upcoming.length + v.someday.length;
@@ -33,6 +36,7 @@ export function summarize(tasks: TaskRow[], today: string, now: Date) {
   const next = dated.sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))[0];
   return {
     open,
+    dueToday: v.today.length,
     next: next ? `${next.title}, ${shortDay(next.dueDate!, today)}` : null,
   };
 }
