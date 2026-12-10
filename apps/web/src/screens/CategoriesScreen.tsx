@@ -691,13 +691,8 @@ export function CategoriesScreen() {
                           strategy={verticalListSortingStrategy}
                         >
                           {ids.length === 0 && (
-                            <Typography
-                              variant="body2"
-                              color="text.secondary"
-                              sx={{ px: 2, pl: 9, pt: 1.5, pb: 0.5 }}
-                            >
-                              No tasks here yet. Drag one in, or add one below.
-                            </Typography>
+                            // Room to drop a task into, with nothing to read.
+                            <Box aria-hidden sx={{ height: 48 }} />
                           )}
                           {ids.map((id, i) => {
                             const t = taskById.get(id);
