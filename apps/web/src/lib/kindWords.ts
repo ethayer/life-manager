@@ -1,5 +1,7 @@
 import {
   type AffirmationLevel,
+  AWAY_DAYS_MIN,
+  daysBetween,
   type AffirmationRow,
   buildMoment,
   dateInZone,
@@ -13,7 +15,7 @@ import {
   zonedInstant,
 } from '@sage/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useDevice, useNow } from './device';
 import { movedOnToday } from './movedOn';
 import { useCompletionsSince, useTasks } from './useTaskData';
@@ -161,5 +163,46 @@ export function plainGreeting(moment: Moment | null): string {
       return 'Hello';
     default:
       return 'Hello';
+  }
+}
+
+const LAST_OPENED = 'sage.kindWords.lastOpened';
+const WELCOME_BACK = 'sage.kindWords.welcomeBack';
+
+/**
+ * True on the day you come back after a few days away. Notes today as
+ * the last day Sage was opened.
+ */
+export function useWelcomeBack(today: string): boolean {
+  const [back] = useState(() => {
+    try {
+      const last = localStorage.getItem(LAST_OPENED);
+      localStorage.setItem(LAST_OPENED, today);
+      if (last && last < today && daysBetween(last, today) >= AWAY_DAYS_MIN) {
+        localStorage.setItem(WELCOME_BACK, today);
+      }
+      return localStorage.getItem(WELCOME_BACK) === today;
+    } catch {
+      return false;
+    }
+  });
+  return back;
+}
+
+const TOASTS = 'sage.kindWords.toasts.';
+
+/** Takes one of a spot's toasts for the day, if any are left. */
+export function takeToast(placement: Placement, date: string, cap: number) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TOASTS + placement) ?? 'null');
+    const used = raw?.date === date ? (raw.count as number) : 0;
+    if (used >= cap) return false;
+    localStorage.setItem(
+      TOASTS + placement,
+      JSON.stringify({ date, count: used + 1 }),
+    );
+    return true;
+  } catch {
+    return false;
   }
 }

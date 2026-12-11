@@ -10,14 +10,28 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useDevice } from './device';
+import { emitKind } from './kindEvents';
 import { taskActions } from './taskActions';
 
 export function useTaskActions() {
   const { engine, user } = useDevice();
-  return useMemo(
-    () => taskActions(engine, user.timezone),
-    [engine, user.timezone],
-  );
+  return useMemo(() => {
+    const actions = taskActions(engine, user.timezone);
+    // Check-offs and holds tell kind words, after they're saved here.
+    return {
+      ...actions,
+      complete: (...args: Parameters<typeof actions.complete>) => {
+        const done = actions.complete(...args);
+        void Promise.resolve(done).then(() => emitKind('checked', args[0]));
+        return done;
+      },
+      hold: (...args: Parameters<typeof actions.hold>) => {
+        const held = actions.hold(...args);
+        void Promise.resolve(held).then(() => emitKind('letGo', args[0]));
+        return held;
+      },
+    };
+  }, [engine, user.timezone]);
 }
 
 /** Categories in their order, without archived ones. */

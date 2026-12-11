@@ -24,6 +24,8 @@ import { categoryLook } from '../lib/categoryLook';
 import { useQuickAdd } from '../lib/quickAdd';
 import { useCategories, useTaskActions, useTasks } from '../lib/useTaskData';
 import { PageTitle } from '../components/PageTitle';
+import { KindLine } from '../components/KindLine';
+import { useKindWords } from '../lib/kindWords';
 
 /**
  * One category: its description and notes to read (Edit changes them),
@@ -38,6 +40,10 @@ export function CategoryScreen() {
   const quickAdd = useQuickAdd();
   const category = categories?.find((c) => c.id === id);
   const [editing, setEditing] = useState(false);
+  // One kind line a page: the header's, or else the empty list's.
+  const header = useKindWords('categoryHeader', { categoryId: id ?? null });
+  const empty = useKindWords('emptyList', { categoryId: id ?? null });
+  const emptyLine = header ? null : empty;
 
   if (!categories || !tasks) return null;
   if (!category)
@@ -98,6 +104,7 @@ export function CategoryScreen() {
             Add
           </Button>
         </Stack>
+        {header && <KindLine>{header}</KindLine>}
         <RichTextView
           value={category.description}
           sx={{ typography: 'body1', color: 'text.secondary' }}
@@ -125,7 +132,8 @@ export function CategoryScreen() {
         today={today}
         empty={
           <NothingHere>
-            Nothing here yet. Add something when it comes to mind.
+            {emptyLine ??
+              'Nothing here yet. Add something when it comes to mind.'}
           </NothingHere>
         }
       />

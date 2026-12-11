@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { DeviceDataProvider } from './components/DeviceDataProvider';
 import { BringBackProvider } from './components/BringBackProvider';
+import { KindToasts } from './components/KindToasts';
 import { QuickAddProvider } from './components/QuickAddProvider';
 import { ToastProvider } from './components/toast';
 import { CategoriesScreen } from './screens/CategoriesScreen';
@@ -69,6 +70,7 @@ export function App() {
           <QuickAddProvider>
             <ToastProvider>
               <BringBackProvider>
+                <KindToasts />
                 <AppShell>
                   <Routes>
                     <Route path="/" element={<TodayScreen />} />
