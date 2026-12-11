@@ -24,7 +24,7 @@ import { categoryLook } from '../lib/categoryLook';
 import { useQuickAdd } from '../lib/quickAdd';
 import { useCategories, useTaskActions, useTasks } from '../lib/useTaskData';
 import { PageTitle } from '../components/PageTitle';
-import { KindLine } from '../components/KindLine';
+import { AffirmationCard } from '../components/AffirmationCard';
 import { useKindWords } from '../lib/kindWords';
 
 /**
@@ -104,7 +104,7 @@ export function CategoryScreen() {
             Add
           </Button>
         </Stack>
-        {header && <KindLine>{header}</KindLine>}
+        {header && <AffirmationCard n={0}>{header}</AffirmationCard>}
         <RichTextView
           value={category.description}
           sx={{ typography: 'body1', color: 'text.secondary' }}

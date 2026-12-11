@@ -111,18 +111,28 @@ function writeLast(placement: string, last: Last) {
  */
 export function useKindWords(
   placement: Placement,
-  options: { seed?: string; categoryId?: string | null } = {},
+  options: {
+    seed?: string;
+    categoryId?: string | null;
+    /** Another spot on the same screen whose line this one shouldn't repeat. */
+    avoid?: Placement;
+  } = {},
 ): string | null {
   const level = useAffirmationLevel();
   const phrases = useAffirmations();
   const moment = useMoment(options.categoryId ?? null);
-  const { seed } = options;
+  const { seed, avoid } = options;
 
   return useMemo(() => {
     if (!placementShows(placement, level) || !phrases || !moment) return null;
+    // The other spot picks first (it sits higher on the screen), so its
+    // remembered line is the one showing.
+    const shown = avoid ? readLast(avoid)?.id : undefined;
+    const skip = shown ? [shown] : [];
     if (seed)
       return (
-        pickAffirmation(phrases, moment, placement, { seed })?.text ?? null
+        pickAffirmation(phrases, moment, placement, { seed, recent: skip })
+          ?.text ?? null
       );
     // Spots without a seed remember their last few lines on this device,
     // so tomorrow's is a different one.
@@ -134,7 +144,7 @@ export function useKindWords(
     const last = readLast(placement);
     const recent = last?.recent ?? [];
     const pick = pickAffirmation(phrases, moment, placement, {
-      recent: last?.key === key ? recent.slice(1) : recent,
+      recent: [...(last?.key === key ? recent.slice(1) : recent), ...skip],
     });
     if (pick && last?.key !== key) {
       writeLast(placement, {
@@ -147,7 +157,7 @@ export function useKindWords(
       });
     }
     return pick?.text ?? null;
-  }, [placement, level, phrases, moment, seed]);
+  }, [placement, level, phrases, moment, seed, avoid]);
 }
 
 /** The plain greeting, used when kind words are off or none fit. */

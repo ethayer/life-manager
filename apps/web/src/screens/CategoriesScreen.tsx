@@ -78,6 +78,8 @@ import {
 } from '../lib/useTaskData';
 import { sage } from '../theme/tokens';
 import { PageTitle } from '../components/PageTitle';
+import { AffirmationCard } from '../components/AffirmationCard';
+import { useKindWords } from '../lib/kindWords';
 
 export function IconCircle({
   icon,
@@ -445,6 +447,7 @@ function AddTaskField({
  */
 export function CategoriesScreen() {
   const navigate = useNavigate();
+  const kindWords = useKindWords('indexPage', { seed: 'index:Categories' });
   const categories = useCategories();
   const tasks = useTasks();
   const now = useNow();
@@ -664,6 +667,7 @@ export function CategoriesScreen() {
           {editing ? 'Done' : 'Edit'}
         </ButtonBase>
       </Stack>
+      {kindWords && <AffirmationCard n={0}>{kindWords}</AffirmationCard>}
 
       <Stack
         component="section"

@@ -34,6 +34,7 @@ import {
 } from '../lib/useTaskData';
 import { useTodayGrouping } from '../lib/todayGrouping';
 import { CategoryIcon } from './CategoryIcon';
+import { AffirmationCard } from './AffirmationCard';
 import { DayProgress } from './DayProgress';
 import { KindLine } from './KindLine';
 import { useKindWords, useMoment } from '../lib/kindWords';
@@ -217,6 +218,7 @@ export function TodayLists({
   // A word of rest over tomorrow's list, in the evening.
   const tomorrowWords = useKindWords('tomorrowPreview');
   const timeOfDay = useMoment()?.timeOfDay;
+  const middleWords = useKindWords('todayMiddle', { avoid: 'todayCard' });
   const restLine =
     timeOfDay === 'evening' || timeOfDay === 'lateNight' ? tomorrowWords : null;
   const finished = (completions ?? []).filter((c) => byId.has(c.taskId));
@@ -258,6 +260,11 @@ export function TodayLists({
           <EmptyDay onAdd={() => quickAdd()} />
         )}
       </Stack>
+
+      {/* Many places: a second card under the add row, in the next colour. */}
+      {middleWords && (myDay.length > 0 || finished.length > 0) && (
+        <AffirmationCard n={1}>{middleWords}</AffirmationCard>
+      )}
 
       {finished.length > 0 && (
         <Stack spacing={1}>

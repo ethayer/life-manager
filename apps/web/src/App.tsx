@@ -81,11 +81,11 @@ export function App() {
                     />
                     <Route
                       path="/goals"
-                      element={<PlaceholderScreen title="Goals" />}
+                      element={<PlaceholderScreen title="Goals" kindWords />}
                     />
                     <Route
                       path="/search"
-                      element={<PlaceholderScreen title="Search" />}
+                      element={<PlaceholderScreen title="Search" kindWords />}
                     />
                     <Route path="/settings/*" element={<SettingsScreen />} />
                     <Route

@@ -16,11 +16,11 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { AffirmationCard } from './AffirmationCard';
 import {
   ArchiveIcon,
   ArrowLeftIcon,
   DotsThreeIcon,
-  LeafIcon,
   PauseIcon,
   PlusIcon,
   SparkleIcon,
@@ -53,7 +53,7 @@ import {
   useTask,
   useTaskActions,
 } from '../lib/useTaskData';
-import { affirmationShadow, sage } from '../theme/tokens';
+import { sage } from '../theme/tokens';
 import { CategoryIcon } from './CategoryIcon';
 import { HoldMenu } from './HoldMenu';
 import { RepeatDialog } from './RepeatDialog';
@@ -78,30 +78,9 @@ function TaskKindWords({ task }: { task: TaskRow }) {
   });
   if (!text) return null;
   return (
-    <Stack
-      direction="row"
-      spacing={1.5}
-      sx={{
-        alignItems: 'center',
-        // On phones a full-bleed banner, out to the screen edges with its
-        // content on the cards' left edge; a rounded card from sm up.
-        // Stack resets margins, so shift with left/width instead.
-        position: 'relative',
-        left: { xs: -16, sm: 0 },
-        width: { xs: 'calc(100% + 32px)', sm: '100%' },
-        borderRadius: { xs: 0, sm: '20px' },
-        px: 2,
-        py: 2,
-        bgcolor: sage.blueTint,
-        color: sage.blueText,
-        boxShadow: affirmationShadow,
-      }}
-    >
-      <LeafIcon size={20} weight="light" />
-      <Typography sx={{ color: sage.ink, textWrap: 'pretty' }}>
-        {text}
-      </Typography>
-    </Stack>
+    <AffirmationCard n={0} bleed={16}>
+      {text}
+    </AffirmationCard>
   );
 }
 
