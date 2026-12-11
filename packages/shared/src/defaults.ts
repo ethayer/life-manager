@@ -1,4 +1,5 @@
-import type { AffirmationBucket, Season, TimeOfDay } from './vocabulary.js';
+import type { AffirmationConditions } from './schemas/affirmations.js';
+import type { AffirmationBucket } from './vocabulary.js';
 
 /** Copied into a new household so every one can be edited or deleted. */
 export const DEFAULT_CATEGORIES: ReadonlyArray<{
@@ -14,42 +15,97 @@ export const DEFAULT_CATEGORIES: ReadonlyArray<{
   { name: 'Self', icon: 'Leaf' },
 ];
 
-interface DefaultAffirmation {
+export interface DefaultAffirmation {
+  /** Stable name, so a deleted default can be brought back. */
+  key: string;
   bucket: AffirmationBucket;
   text: string;
-  timesOfDay?: TimeOfDay[];
-  seasons?: Season[];
+  conditions?: AffirmationConditions;
 }
+
+const morning: AffirmationConditions = { timesOfDay: ['morning'] };
 
 /** A first set in each bucket, written to be kind and plain. */
 export const DEFAULT_AFFIRMATIONS: ReadonlyArray<DefaultAffirmation> = [
-  { bucket: 'greeting', text: 'Good morning', timesOfDay: ['morning'] },
-  { bucket: 'greeting', text: 'A fresh start', timesOfDay: ['morning'] },
-  { bucket: 'greeting', text: 'Good afternoon', timesOfDay: ['afternoon'] },
-  { bucket: 'greeting', text: 'Good evening', timesOfDay: ['evening'] },
   {
+    key: 'greeting.morning',
+    bucket: 'greeting',
+    text: 'Good morning',
+    conditions: morning,
+  },
+  {
+    key: 'greeting.freshStart',
+    bucket: 'greeting',
+    text: 'A fresh start',
+    conditions: morning,
+  },
+  {
+    key: 'greeting.afternoon',
+    bucket: 'greeting',
+    text: 'Good afternoon',
+    conditions: { timesOfDay: ['afternoon'] },
+  },
+  {
+    key: 'greeting.evening',
+    bucket: 'greeting',
+    text: 'Good evening',
+    conditions: { timesOfDay: ['evening'] },
+  },
+  {
+    key: 'greeting.lateNight',
     bucket: 'greeting',
     text: 'Still up? Go gently',
-    timesOfDay: ['lateNight'],
+    conditions: { timesOfDay: ['lateNight'] },
   },
-  { bucket: 'encouragement', text: 'One small step is still a step.' },
-  { bucket: 'encouragement', text: 'You don’t have to do everything today.' },
   {
+    key: 'encouragement.smallStep',
+    bucket: 'encouragement',
+    text: 'One small step is still a step.',
+  },
+  {
+    key: 'encouragement.notEverything',
+    bucket: 'encouragement',
+    text: 'You don’t have to do everything today.',
+  },
+  {
+    key: 'encouragement.easiestThing',
     bucket: 'encouragement',
     text: 'Start with the easiest thing. Momentum is kind.',
   },
-  { bucket: 'rest', text: 'Rest is part of the work.' },
   {
+    key: 'rest.partOfTheWork',
+    bucket: 'rest',
+    text: 'Rest is part of the work.',
+  },
+  {
+    key: 'rest.enoughForToday',
     bucket: 'rest',
     text: 'That’s enough for today.',
-    timesOfDay: ['evening', 'lateNight'],
+    conditions: { timesOfDay: ['evening', 'lateNight'] },
   },
-  { bucket: 'rest', text: 'The list will still be here tomorrow.' },
-  { bucket: 'celebration', text: 'Everything’s done. Enjoy the quiet.' },
-  { bucket: 'celebration', text: 'Look at what you finished today.' },
   {
+    key: 'rest.stillHereTomorrow',
+    bucket: 'rest',
+    text: 'The list will still be here tomorrow.',
+  },
+  {
+    key: 'celebration.enjoyTheQuiet',
+    bucket: 'celebration',
+    text: 'Everything’s done. Enjoy the quiet.',
+  },
+  {
+    key: 'celebration.lookWhatYouFinished',
+    bucket: 'celebration',
+    text: 'Look at what you finished today.',
+  },
+  {
+    key: 'reminder.stillWaiting',
     bucket: 'reminder',
     text: 'A few things are still waiting, whenever you’re ready.',
   },
-  { bucket: 'reminder', text: 'Drink some water and take a breath.' },
+  {
+    key: 'reminder.water',
+    bucket: 'reminder',
+    text: 'Drink some water and take a breath.',
+  },
 ];

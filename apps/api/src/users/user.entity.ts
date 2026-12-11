@@ -1,4 +1,6 @@
 import {
+  AFFIRMATION_LEVELS,
+  AffirmationLevel,
   CHECK_STYLES,
   CheckStyle,
   ICON_WEIGHTS,
@@ -110,4 +112,11 @@ export class User extends BaseEntity {
     default: TodayGrouping.MyDay,
   })
   todayGrouping: TodayGrouping;
+
+  /** How many places kind words show up for this person. */
+  @Column('simple-enum', {
+    enum: AFFIRMATION_LEVELS,
+    default: AffirmationLevel.Few,
+  })
+  affirmationLevel: AffirmationLevel;
 }

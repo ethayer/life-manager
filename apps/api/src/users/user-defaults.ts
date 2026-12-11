@@ -20,8 +20,8 @@ export async function seedUserDefaults(manager: EntityManager, user: User) {
       ...owned,
       bucket: a.bucket,
       text: a.text,
-      timesOfDay: a.timesOfDay ?? [],
-      seasons: a.seasons ?? [],
+      conditions: a.conditions ?? {},
+      defaultKey: a.key,
     })),
   );
 }

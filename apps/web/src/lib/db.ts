@@ -1,4 +1,5 @@
 import type {
+  AffirmationRow,
   CategoryRow,
   CompletionRow,
   DayPlacementRow,
@@ -29,6 +30,7 @@ export class SageDb extends Dexie {
   categories!: EntityTable<CategoryRow, 'id'>;
   completions!: EntityTable<CompletionRow, 'id'>;
   dayPlacements!: EntityTable<DayPlacementRow, 'id'>;
+  affirmations!: EntityTable<AffirmationRow, 'id'>;
   outbox!: EntityTable<OutboxOp, 'seq'>;
   meta!: EntityTable<Meta, 'key'>;
 
@@ -44,6 +46,11 @@ export class SageDb extends Dexie {
     });
     // Where you put tasks on My day, to learn the next day's order.
     this.version(2).stores({ dayPlacements: 'id, date' });
+    // Kind phrases, picked on the device so they follow the day as it goes.
+    // Forgetting the cursor makes the next pull a full one, which fills it.
+    this.version(3)
+      .stores({ affirmations: 'id, bucket' })
+      .upgrade((tx) => tx.table('meta').delete('cursor'));
   }
 
   async getMeta<T>(key: string, fallback: T): Promise<T> {

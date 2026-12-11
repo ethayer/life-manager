@@ -1,10 +1,12 @@
 import type {
+  AffirmationRow,
   CategoryRow,
   CompletionRow,
   DayPlacementRow,
   SubTaskRow,
   TaskRow,
 } from '@sage/shared';
+import type { Affirmation } from '../affirmations/affirmation.entity.js';
 import type { Category } from '../categories/category.entity.js';
 import type { Completion } from '../tasks/entities/completion.entity.js';
 import type { DayPlacement } from '../tasks/entities/day-placement.entity.js';
@@ -72,4 +74,16 @@ export const dayPlacementRow = (p: DayPlacement): DayPlacementRow => ({
   date: p.date,
   position: p.position,
   listSize: p.listSize,
+});
+
+export const affirmationRow = (a: Affirmation): AffirmationRow => ({
+  id: a.id,
+  ownerUserId: a.ownerUserId,
+  bucket: a.bucket,
+  text: a.text,
+  conditions: a.conditions ?? {},
+  enabled: a.enabled,
+  defaultKey: a.defaultKey ?? null,
+  version: a.version,
+  deletedAt: iso(a.deletedAt),
 });

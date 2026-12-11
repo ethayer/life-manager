@@ -37,6 +37,7 @@ export function toAuthUser(
     closedCategoryIds: user.closedCategoryIds ?? [],
     iconWeight: user.iconWeight ?? 'duotone',
     todayGrouping: user.todayGrouping ?? 'day',
+    affirmationLevel: user.affirmationLevel ?? 'few',
     permissions: permissionsFor(user),
     sessionId,
     viewedBy,

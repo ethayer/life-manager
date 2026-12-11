@@ -39,7 +39,8 @@ export class AffirmationsController {
       ],
     });
     const fits = rows.filter(
-      (a) => !a.seasons.length || a.seasons.includes(season),
+      (a) =>
+        !a.conditions.seasons?.length || a.conditions.seasons.includes(season),
     );
     return { text: pickForDay(fits, date)?.text ?? null };
   }

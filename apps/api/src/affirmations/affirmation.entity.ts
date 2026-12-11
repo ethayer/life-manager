@@ -1,15 +1,14 @@
 import {
   AFFIRMATION_BUCKETS,
   type AffirmationBucket,
-  type Season,
-  type TimeOfDay,
+  type AffirmationConditions,
 } from '@sage/shared';
 import { Column, Entity, Index } from 'typeorm';
 import { OwnedEntity } from '../database/base/owned.entity.js';
 
 /**
  * A kind phrase. Shipped defaults are copied in at sign-up, then fully
- * editable. Empty timesOfDay or seasons means any.
+ * editable. Conditions say when it may show; empty means any time.
  */
 @Entity('affirmations')
 @Index(['householdId', 'bucket'])
@@ -20,12 +19,13 @@ export class Affirmation extends OwnedEntity {
   @Column('varchar', { length: 300 })
   text: string;
 
-  @Column('simple-json', { default: '[]' })
-  timesOfDay: TimeOfDay[];
-
-  @Column('simple-json', { default: '[]' })
-  seasons: Season[];
+  @Column('simple-json', { default: '{}' })
+  conditions: AffirmationConditions;
 
   @Column('boolean', { default: true })
   enabled: boolean;
+
+  /** The shipped default this started as, so a deleted one can come back. */
+  @Column('varchar', { length: 64, nullable: true })
+  defaultKey: string | null;
 }

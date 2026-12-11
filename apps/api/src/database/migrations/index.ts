@@ -14,6 +14,7 @@ import { CategoryNotes1796830000000 } from './1796830000000-CategoryNotes.js';
 import { IconWeightPerPerson1796840000000 } from './1796840000000-IconWeightPerPerson.js';
 import { TodayGrouping1796850000000 } from './1796850000000-TodayGrouping.js';
 import { ViewAs1796860000000 } from './1796860000000-ViewAs.js';
+import { AffirmationRules1796870000000 } from './1796870000000-AffirmationRules.js';
 import { SyncChanges1796607812659 } from './1796607812659-SyncChanges.js';
 
 /**
@@ -38,4 +39,5 @@ export const migrations: Function[] = [
   IconWeightPerPerson1796840000000,
   TodayGrouping1796850000000,
   ViewAs1796860000000,
+  AffirmationRules1796870000000,
 ];

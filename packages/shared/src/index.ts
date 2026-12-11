@@ -5,3 +5,4 @@ export * from './defaults.js';
 export * from './schemas/index.js';
 export * from './tasks/index.js';
 export * from './richText.js';
+export * from './affirmations/index.js';

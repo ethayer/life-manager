@@ -1,4 +1,5 @@
 import type {
+  AffirmationRow,
   CategoryRow,
   CompletionRow,
   DayOrderPut,
@@ -111,6 +112,32 @@ async function applyLocal(db: SageDb, op: SyncOp, userId: string) {
       );
       return;
     }
+    case 'affirmation': {
+      const prev = await db.affirmations.get(op.id);
+      if (op.kind === 'patch' && data.coldStoredAt) {
+        await db.affirmations.delete(op.id);
+        return;
+      }
+      if (op.kind === 'put')
+        await db.affirmations.put({
+          ...(data as Pick<
+            AffirmationRow,
+            'bucket' | 'text' | 'conditions' | 'enabled'
+          >),
+          defaultKey: (data.defaultKey as string | null) ?? null,
+          id: op.id,
+          ownerUserId: prev?.ownerUserId ?? userId,
+          version: prev?.version ?? 0,
+          deletedAt: null,
+        });
+      else if (prev)
+        await db.affirmations.put(
+          op.kind === 'patch'
+            ? { ...prev, ...data }
+            : { ...prev, deletedAt: prev.deletedAt ?? now },
+        );
+      return;
+    }
   }
 }
 
@@ -160,6 +187,7 @@ export class SyncEngine {
         this.db.subTasks,
         this.db.completions,
         this.db.dayPlacements,
+        this.db.affirmations,
         this.db.outbox,
       ],
       async () => {
@@ -257,6 +285,7 @@ export class SyncEngine {
         db.categories,
         db.completions,
         db.dayPlacements,
+        db.affirmations,
         db.outbox,
         db.meta,
       ],
@@ -267,12 +296,15 @@ export class SyncEngine {
             db.subTasks.clear(),
             db.categories.clear(),
             db.completions.clear(),
+            db.affirmations.clear(),
           ]);
         }
         await db.categories.bulkPut(res.categories);
         await db.tasks.bulkPut(res.tasks);
         await db.subTasks.bulkPut(res.subTasks);
         await db.completions.bulkPut(res.completions);
+        // An older server sends none; keep what's here.
+        if (res.affirmations) await db.affirmations.bulkPut(res.affirmations);
         if (res.dayPlacements) {
           await db.dayPlacements.clear();
           await db.dayPlacements.bulkPut(res.dayPlacements);
@@ -300,6 +332,8 @@ function tableFor(db: SageDb, entity: SyncEntity) {
       return db.subTasks;
     case 'completion':
       return db.completions;
+    case 'affirmation':
+      return db.affirmations;
     default:
       return null;
   }

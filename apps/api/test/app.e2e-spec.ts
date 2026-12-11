@@ -231,6 +231,30 @@ describe('API (e2e)', () => {
     expect(after.body.todayGrouping).toBe('category');
   });
 
+  it('saves how many places kind words show up', async () => {
+    const cookie = await setUp();
+    const before = await http()
+      .get('/api/auth/me')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(before.body.affirmationLevel).toBe('few');
+    await http()
+      .patch('/api/auth/me')
+      .set('Cookie', cookie)
+      .send({ affirmationLevel: 'lots' })
+      .expect(400);
+    await http()
+      .patch('/api/auth/me')
+      .set('Cookie', cookie)
+      .send({ affirmationLevel: 'off' })
+      .expect(200);
+    const after = await http()
+      .get('/api/auth/me')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(after.body.affirmationLevel).toBe('off');
+  });
+
   it('signs in and out with email and password', async () => {
     await setUp();
     await http()

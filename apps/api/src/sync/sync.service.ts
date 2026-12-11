@@ -1,12 +1,15 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import {
+  affirmationPatchSchema,
+  affirmationPutSchema,
   ARCHIVE_DAYS,
   categoryPatchSchema,
   categoryPutSchema,
   completionPutSchema,
   DAY_ORDER_HISTORY_DAYS,
   dayOrderPutSchema,
+  Permission,
   type PullResult,
   type PushResult,
   subTaskPatchSchema,
@@ -24,6 +27,7 @@ import {
   MoreThan,
   MoreThanOrEqual,
 } from 'typeorm';
+import { Affirmation } from '../affirmations/affirmation.entity.js';
 import type { AuthUser } from '../auth/auth-user.js';
 import { Category } from '../categories/category.entity.js';
 import { EventsService } from '../events/events.service.js';
@@ -34,6 +38,7 @@ import { Task } from '../tasks/entities/task.entity.js';
 import { Change } from './change.entity.js';
 import { cleanRichText, type RichTextKind } from './rich-text.js';
 import {
+  affirmationRow,
   categoryRow,
   completionRow,
   dayPlacementRow,
@@ -174,6 +179,8 @@ export class SyncService {
         return this.applyCompletion(m, user, op);
       case 'dayOrder':
         return this.applyDayOrder(m, user, op);
+      case 'affirmation':
+        return this.applyAffirmation(m, user, op);
     }
   }
 
@@ -288,11 +295,68 @@ export class SyncService {
     }
   }
 
+  /**
+   * A kind phrase. Your own are yours to change; the household's shared
+   * ones need household settings (a Manager).
+   */
+  private async applyAffirmation(m: EntityManager, user: AuthUser, op: SyncOp) {
+    const repo = m.getRepository(Affirmation);
+    const existing = await repo.findOne({
+      where: this.visible(user).map((w) => ({ ...w, id: op.id })),
+      withDeleted: true,
+    });
+    if (
+      existing &&
+      existing.ownerUserId === null &&
+      !user.permissions.includes(Permission.HouseholdSettings)
+    ) {
+      throw new Rejected('Only a Manager can change shared phrases.');
+    }
+    if (op.kind === 'delete') {
+      if (existing && !existing.deletedAt) {
+        existing.deletedAt = new Date();
+        await repo.save(existing);
+      }
+      return;
+    }
+    if (existing?.coldStoredAt) {
+      throw new Rejected('That phrase isn’t here any more.');
+    }
+    if (op.kind === 'put') {
+      const data = this.parse(affirmationPutSchema, { ...op.data, id: op.id });
+      if (existing) {
+        await repo.save(repo.merge(existing, data));
+      } else {
+        if (await repo.exists({ where: { id: op.id }, withDeleted: true })) {
+          throw new Rejected('That phrase isn’t yours.');
+        }
+        await repo.save(
+          repo.create({
+            ...data,
+            defaultKey: data.defaultKey ?? null,
+            householdId: user.householdId,
+            ownerUserId: user.id,
+          }),
+        );
+      }
+      return;
+    }
+    if (!existing) throw new Rejected('That phrase isn’t here any more.');
+    const { deletedAt, coldStoredAt, ...patch } = this.parse(
+      affirmationPatchSchema,
+      op.data,
+    );
+    if (coldStoredAt) return this.removeNow(m, Affirmation, existing);
+    await repo.save(repo.merge(existing, patch));
+    if (deletedAt === null && existing.deletedAt)
+      await repo.restore(existing.id);
+  }
+
   /** Delete now, from the Archive: kept in the database, shown nowhere. */
   private async removeNow(
     m: EntityManager,
-    target: typeof Category | typeof Task,
-    row: Category | Task,
+    target: typeof Category | typeof Task | typeof Affirmation,
+    row: Category | Task | Affirmation,
   ) {
     if (!row.deletedAt)
       throw new Rejected('Only archived things can be deleted.');
@@ -315,8 +379,9 @@ export class SyncService {
     for (const [entity, target] of [
       ['category', Category],
       ['task', Task],
+      ['affirmation', Affirmation],
     ] as const) {
-      const repo = this.db.getRepository<Category | Task>(target);
+      const repo = this.db.getRepository<Category | Task | Affirmation>(target);
       const rows = await repo.find({
         select: { id: true },
         where: {
@@ -476,6 +541,7 @@ export class SyncService {
       tasks: [],
       subTasks: [],
       completions: [],
+      affirmations: [],
       removed: [],
     };
 
@@ -543,6 +609,19 @@ export class SyncService {
       }
     }
 
+    const phraseIds = ids('affirmation');
+    if (phraseIds.length) {
+      const rows = await this.db.getRepository(Affirmation).find({
+        where: this.visible(user).map((w) => ({ ...w, id: In(phraseIds) })),
+        withDeleted: true,
+      });
+      for (const a of rows) {
+        if (a.coldStoredAt)
+          result.removed.push({ entity: 'affirmation', id: a.id });
+        else result.affirmations.push(affirmationRow(a));
+      }
+    }
+
     if (ids('dayOrder').length) {
       result.dayPlacements = await this.dayPlacements(user);
     }
@@ -581,6 +660,10 @@ export class SyncService {
       where,
       withDeleted: true,
     });
+    const affirmations = await this.db.getRepository(Affirmation).find({
+      where,
+      withDeleted: true,
+    });
     const taskIds = tasks.map((t) => t.id);
     const chunks = <T>(list: T[], size = 500) =>
       Array.from({ length: Math.ceil(list.length / size) }, (_, i) =>
@@ -606,6 +689,7 @@ export class SyncService {
       tasks: tasks.map(taskRow),
       subTasks: subTasks.map(subTaskRow),
       completions: completions.map(completionRow),
+      affirmations: affirmations.map(affirmationRow),
       dayPlacements: await this.dayPlacements(user),
       removed: [],
     };

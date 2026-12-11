@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { HOUSEHOLD_ROLES, SERVER_ROLES } from '../roles.js';
 import {
+  AFFIRMATION_LEVELS,
   CHECK_STYLES,
   CHECKBOX_ROUNDNESS_MAX,
   ICON_WEIGHTS,
@@ -80,6 +81,8 @@ export const sessionUserSchema = z.object({
   iconWeight: z.enum(ICON_WEIGHTS),
   /** How the Today list is grouped, as last picked. */
   todayGrouping: z.enum(TODAY_GROUPINGS),
+  /** How many places kind words show up: many, a few, or off. */
+  affirmationLevel: z.enum(AFFIRMATION_LEVELS),
   permissions: z.array(z.string()),
   /**
    * Set while an admin is viewing the app as this person: who is looking.
@@ -100,6 +103,7 @@ export const preferencesUpdateSchema = z
     closedCategoryIds: z.array(z.uuid()).max(1000),
     iconWeight: z.enum(ICON_WEIGHTS),
     todayGrouping: z.enum(TODAY_GROUPINGS),
+    affirmationLevel: z.enum(AFFIRMATION_LEVELS),
   })
   .partial();
 export type PreferencesUpdate = z.input<typeof preferencesUpdateSchema>;

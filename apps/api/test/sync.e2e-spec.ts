@@ -82,6 +82,53 @@ describe('Sync (e2e)', () => {
     expect(res.body.cursor).toBe(0);
   });
 
+  it('hands out kind phrases and takes changes to your own', async () => {
+    const first = await pull(erik);
+    const phrases = first.body.affirmations as {
+      id: string;
+      text: string;
+      conditions: object;
+      defaultKey: string | null;
+    }[];
+    const evening = phrases.find((p) => p.defaultKey === 'greeting.evening');
+    expect(evening?.conditions).toEqual({ timesOfDay: ['evening'] });
+    expect(phrases.length).toBeGreaterThan(10);
+
+    const id = randomUUID();
+    const pushed = await push(erik, [
+      op('affirmation', 'put', id, {
+        bucket: 'celebration',
+        text: '{days} in a row. Nicely done.',
+        conditions: { showingUp: true, timesOfDay: ['evening'] },
+        enabled: true,
+      }),
+      op('affirmation', 'patch', evening!.id, { enabled: false }),
+      op('affirmation', 'put', randomUUID(), {
+        bucket: 'shouting',
+        text: 'Nope',
+        conditions: {},
+        enabled: true,
+      }),
+    ]);
+    expect(pushed.body.applied).toHaveLength(2);
+    expect(pushed.body.rejected).toHaveLength(1);
+
+    const next = await pull(erik, first.body.cursor);
+    const byId = new Map(
+      (next.body.affirmations as { id: string }[]).map((p) => [p.id, p]),
+    );
+    expect(byId.get(id)).toMatchObject({
+      text: '{days} in a row. Nicely done.',
+      conditions: { showingUp: true, timesOfDay: ['evening'] },
+    });
+    expect(byId.get(evening!.id)).toMatchObject({ enabled: false });
+
+    await push(erik, [op('affirmation', 'delete', id)]);
+    const last = await pull(erik, next.body.cursor);
+    expect(last.body.affirmations[0]).toMatchObject({ id });
+    expect(last.body.affirmations[0].deletedAt).not.toBeNull();
+  });
+
   it('keeps each person’s My day order and hands it back', async () => {
     const { categories, cursor } = (await pull(erik)).body;
     const a = newTask(categories[0].id);

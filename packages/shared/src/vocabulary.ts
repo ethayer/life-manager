@@ -74,6 +74,10 @@ export const AffirmationBucket = {
   Rest: 'rest',
   Celebration: 'celebration',
   Reminder: 'reminder',
+  /** After moving things to Tomorrow or putting them On Hold. */
+  LettingGo: 'lettingGo',
+  /** The first visit after a few days away. */
+  WelcomeBack: 'welcomeBack',
 } as const;
 export type AffirmationBucket =
   (typeof AffirmationBucket)[keyof typeof AffirmationBucket];
@@ -96,6 +100,30 @@ export const Season = {
 } as const;
 export type Season = (typeof Season)[keyof typeof Season];
 export const SEASONS = values(Season);
+
+/** How the day is going. Several can be true at once (a light day, under way). */
+export const DayState = {
+  NothingPlanned: 'nothingPlanned',
+  Light: 'light',
+  Full: 'full',
+  NotStarted: 'notStarted',
+  UnderWay: 'underWay',
+  OverHalfway: 'overHalfway',
+  LastFew: 'lastFew',
+  AllDone: 'allDone',
+} as const;
+export type DayState = (typeof DayState)[keyof typeof DayState];
+export const DAY_STATES = values(DayState);
+
+/** How many places kind words show up, per person. */
+export const AffirmationLevel = {
+  Many: 'many',
+  Few: 'few',
+  Off: 'off',
+} as const;
+export type AffirmationLevel =
+  (typeof AffirmationLevel)[keyof typeof AffirmationLevel];
+export const AFFIRMATION_LEVELS = values(AffirmationLevel);
 
 export const ThemeName = {
   Meadow: 'meadow',

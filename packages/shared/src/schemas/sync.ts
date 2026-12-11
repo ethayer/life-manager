@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { affirmationConditionsSchema } from './affirmations.js';
 import {
+  AFFIRMATION_BUCKETS,
   PRIORITIES,
   REPEAT_MODES,
   REPEAT_UNITS,
@@ -148,12 +150,46 @@ export const dayOrderPutSchema = z.object({
 });
 export type DayOrderPut = z.infer<typeof dayOrderPutSchema>;
 
+const affirmationFields = {
+  bucket: z.enum(AFFIRMATION_BUCKETS),
+  text: z.string().trim().min(1).max(300),
+  conditions: affirmationConditionsSchema,
+  enabled: z.boolean(),
+};
+
+/** A kind phrase: yours, or shared with the household (ownerUserId null). */
+export const affirmationRowSchema = z.object({
+  id: z.uuid(),
+  ownerUserId: z.uuid().nullable(),
+  ...affirmationFields,
+  defaultKey: z.string().nullable(),
+  version: z.number().int(),
+  deletedAt: instant.nullable(),
+});
+export type AffirmationRow = z.infer<typeof affirmationRowSchema>;
+export const affirmationPutSchema = z.object({
+  id: z.uuid(),
+  ...affirmationFields,
+  /** The shipped default it brings back, if any. */
+  defaultKey: z.string().max(64).nullable().optional(),
+});
+export const affirmationPatchSchema = z
+  .object({
+    ...affirmationFields,
+    /** Only ever null: brings it back from the Archive. */
+    deletedAt: z.null(),
+    /** Delete now: takes an archived one out of the Archive for good. */
+    coldStoredAt: instant,
+  })
+  .partial();
+
 export const SYNC_ENTITIES = [
   'category',
   'task',
   'subTask',
   'completion',
   'dayOrder',
+  'affirmation',
 ] as const;
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];
 
@@ -187,6 +223,7 @@ export const pullResultSchema = z.object({
   tasks: z.array(taskRowSchema),
   subTasks: z.array(subTaskRowSchema),
   completions: z.array(completionRowSchema),
+  affirmations: z.array(affirmationRowSchema),
   /** When present, all of your recent My day placements: replace yours. */
   dayPlacements: z.array(dayPlacementRowSchema).optional(),
   removed: z.array(z.object({ entity: z.string(), id: z.uuid() })),
