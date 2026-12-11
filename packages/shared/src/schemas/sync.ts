@@ -155,6 +155,8 @@ const affirmationFields = {
   text: z.string().trim().min(1).max(300),
   conditions: affirmationConditionsSchema,
   enabled: z.boolean(),
+  /** Phosphor icon name; null (or left out) means the leaf. */
+  icon: z.string().max(64).nullable().optional(),
 };
 
 /** A kind phrase: yours, or shared with the household (ownerUserId null). */
@@ -162,6 +164,7 @@ export const affirmationRowSchema = z.object({
   id: z.uuid(),
   ownerUserId: z.uuid().nullable(),
   ...affirmationFields,
+  icon: z.string().nullable(),
   defaultKey: z.string().nullable(),
   version: z.number().int(),
   deletedAt: instant.nullable(),

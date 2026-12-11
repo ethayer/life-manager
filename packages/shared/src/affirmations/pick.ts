@@ -11,6 +11,8 @@ export interface PhraseLike {
   conditions: AffirmationConditions;
   enabled: boolean;
   deletedAt?: string | null;
+  /** Phosphor icon name; none means the leaf. */
+  icon?: string | null;
 }
 
 const isSet = (v: unknown) =>
@@ -90,6 +92,8 @@ export interface PickOptions {
 export interface AffirmationPick {
   id: string;
   text: string;
+  /** Phosphor icon name; null means the leaf. */
+  icon: string | null;
 }
 
 /**
@@ -132,7 +136,11 @@ export function pickAffirmation(
   for (let i = 0; i < pool.length; i++) {
     r -= weights[i]!;
     if (r < 0)
-      return { id: pool[i]!.id, text: fillPhrase(pool[i]!.text, moment) };
+      return {
+        id: pool[i]!.id,
+        text: fillPhrase(pool[i]!.text, moment),
+        icon: pool[i]!.icon ?? null,
+      };
   }
   return null;
 }

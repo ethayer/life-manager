@@ -1,7 +1,8 @@
 import { Box, Fade, Stack, Typography } from '@mui/material';
 import { LeafIcon } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
-import { useKindWords } from '../lib/kindWords';
+import { useKindPick } from '../lib/kindWords';
+import { CategoryIcon } from './CategoryIcon';
 import { affirmationShadow, sage } from '../theme/tokens';
 
 /**
@@ -25,6 +26,7 @@ export function AffirmationCard({
   children,
   n = 0,
   icon: Icon = LeafIcon,
+  iconName,
   bleed,
   role,
 }: {
@@ -32,6 +34,8 @@ export function AffirmationCard({
   /** Which kind-words card this is on the page, from 0; picks its colour. */
   n?: number;
   icon?: typeof LeafIcon;
+  /** The phrase's own icon, by Phosphor name; wins over `icon`. */
+  iconName?: string | null;
   /**
    * The side padding of the column it sits in, in px, when that column is
    * not the page's main area (such as the task panel). Left out, the card
@@ -72,12 +76,18 @@ export function AffirmationCard({
           sx={{ alignItems: 'center' }}
           role={role}
         >
-          <Icon
-            size={24}
-            weight="duotone"
-            color={look.icon}
-            style={{ flexShrink: 0 }}
-          />
+          <Box sx={{ display: 'flex', flexShrink: 0 }}>
+            {iconName ? (
+              <CategoryIcon
+                name={iconName}
+                size={24}
+                weight="duotone"
+                color={look.icon}
+              />
+            ) : (
+              <Icon size={24} weight="duotone" color={look.icon} />
+            )}
+          </Box>
           <Typography
             sx={{
               fontFamily: (t) => t.typography.h1.fontFamily,
@@ -98,7 +108,7 @@ export function AffirmationCard({
  * its own between its lists). Its colour follows the cards above it.
  */
 export function PageEndCard({ pathname }: { pathname: string }) {
-  const words = useKindWords('pageEnd', { seed: `end:${pathname}` });
+  const words = useKindPick('pageEnd', { seed: `end:${pathname}` });
   const ref = useRef<HTMLDivElement>(null);
   const [n, setN] = useState(0);
   useEffect(() => {
@@ -118,7 +128,9 @@ export function PageEndCard({ pathname }: { pathname: string }) {
   if (pathname === '/' || !words) return null;
   return (
     <Box ref={ref} sx={{ mt: 4 }}>
-      <AffirmationCard n={n}>{words}</AffirmationCard>
+      <AffirmationCard n={n} iconName={words.icon}>
+        {words.text}
+      </AffirmationCard>
     </Box>
   );
 }

@@ -83,6 +83,7 @@ export const affirmationRow = (a: Affirmation): AffirmationRow => ({
   text: a.text,
   conditions: a.conditions ?? {},
   enabled: a.enabled,
+  icon: a.icon ?? null,
   defaultKey: a.defaultKey ?? null,
   version: a.version,
   deletedAt: iso(a.deletedAt),

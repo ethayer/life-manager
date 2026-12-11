@@ -107,21 +107,82 @@ const labels = <T>(list: { value: T; label: string }[], chosen?: T[]) =>
     .map((o) => o.label)
     .join(' or ');
 
-/** A phrase's rules as one quiet line: "Evening · Weekends · All done". */
-export function describeConditions(
+const WHEN_TIME: Record<TimeOfDay, string> = {
+  morning: 'in the morning',
+  afternoon: 'in the afternoon',
+  evening: 'in the evening',
+  lateNight: 'late at night',
+};
+
+const WHEN_DAY: Record<DayState, string> = {
+  nothingPlanned: 'nothing is planned',
+  light: 'it’s a light day',
+  full: 'it’s a full day',
+  notStarted: 'you haven’t started yet',
+  underWay: 'the day is under way',
+  overHalfway: 'you’re over halfway',
+  lastFew: 'one or two things are left',
+  allDone: 'everything is done',
+};
+
+const DAY_NAMES = [
+  'Sundays',
+  'Mondays',
+  'Tuesdays',
+  'Wednesdays',
+  'Thursdays',
+  'Fridays',
+  'Saturdays',
+];
+
+/** "a, b or c" */
+const either = (words: string[]) =>
+  words.length < 2
+    ? (words[0] ?? '')
+    : `${words.slice(0, -1).join(', ')} or ${words.at(-1)}`;
+
+/** "a, b and c" */
+const all = (words: string[]) =>
+  words.length < 2
+    ? (words[0] ?? '')
+    : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
+
+/**
+ * A phrase's rules as a plain sentence: "Shows in the morning on weekdays,
+ * when the day is under way and something is overdue."
+ */
+export function describeWhen(
   c: AffirmationConditions,
   categoryName: (id: string) => string | undefined,
 ): string {
-  const parts = [
-    labels(TIMES, c.timesOfDay),
-    c.days?.length ? daysLabel(c.days) : '',
-    labels(DAY_STATES, c.dayStates),
-    labels(SEASONS, c.seasons),
-    (c.categoryIds ?? []).map(categoryName).filter(Boolean).join(' or '),
-    c.overdue === true ? 'Something overdue' : '',
-    c.overdue === false ? 'Nothing overdue' : '',
-    c.movedOn ? 'After letting something go' : '',
-    c.showingUp ? 'A run of good days' : '',
-  ].filter(Boolean);
-  return parts.length ? parts.join(' · ') : 'Any time';
+  const parts: string[] = [];
+  if (c.timesOfDay?.length)
+    parts.push(either(c.timesOfDay.map((t) => WHEN_TIME[t])));
+  if (c.days?.length) {
+    const label = daysLabel(c.days);
+    parts.push(
+      label === 'Weekdays' || label === 'Weekends'
+        ? `on ${label.toLowerCase()}`
+        : `on ${either(DAYS.filter((d) => c.days!.includes(d.value)).map((d) => DAY_NAMES[d.value]!))}`,
+    );
+  }
+  if (c.seasons?.length)
+    parts.push(
+      `in ${either(labels(SEASONS, c.seasons).toLowerCase().split(' or '))}`,
+    );
+  const names = (c.categoryIds ?? []).map(categoryName).filter(Boolean);
+  if (names.length) parts.push(`in ${either(names as string[])}`);
+
+  const whens: string[] = [];
+  if (c.dayStates?.length)
+    whens.push(either(c.dayStates.map((d) => WHEN_DAY[d])));
+  if (c.overdue === true) whens.push('something is overdue');
+  if (c.overdue === false) whens.push('nothing is overdue');
+  if (c.showingUp) whens.push('you’ve shown up a few days in a row');
+  if (whens.length) parts.push(`when ${all(whens)}`);
+  if (c.movedOn) parts.push('after you’ve let something go today');
+
+  return parts.length
+    ? `Shows ${parts.join(', ')}.`
+    : 'Shows any time, wherever its kind fits.';
 }

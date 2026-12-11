@@ -1,4 +1,5 @@
 import { Box } from '@mui/material';
+import { CategoryIcon } from './CategoryIcon';
 import { claimedPhrases } from '../lib/pageClaims';
 import { LeafIcon } from '@phosphor-icons/react';
 import {
@@ -68,7 +69,11 @@ export function KindToasts() {
               : LET_GO_TOASTS_PER_DAY;
           if (!takeToast(placement, moment.date, cap)) return;
           toast({
-            icon: <LeafIcon size={20} weight="duotone" />,
+            icon: pick.icon ? (
+              <CategoryIcon name={pick.icon} size={20} weight="duotone" />
+            ) : (
+              <LeafIcon size={20} weight="duotone" />
+            ),
             message: (
               <>
                 <Box component="span" sx={{ display: 'block', opacity: 0.8 }}>

@@ -11,7 +11,6 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { LeafIcon } from '@phosphor-icons/react';
 import {
   type AffirmationBucket,
   type AffirmationConditions,
@@ -25,6 +24,7 @@ import type { PhraseDraft } from '../lib/phraseActions';
 import {
   DAY_STATES,
   DAYS,
+  describeWhen,
   KIND_ONE,
   KINDS,
   SEASONS,
@@ -34,6 +34,11 @@ import {
 } from '../lib/phraseWords';
 import { useCategories } from '../lib/useTaskData';
 import { sage } from '../theme/tokens';
+import { CategoryIcon } from './CategoryIcon';
+import { IconPicker } from './IconPicker';
+
+/** The icon every phrase starts with. */
+const LEAF = 'Leaf';
 
 function ChipRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -99,8 +104,11 @@ export function PhraseDialog({
   const [text, setText] = useState(phrase?.text ?? '');
   const [kind, setKind] = useState<AffirmationBucket>(phrase?.bucket ?? bucket);
   const [c, setC] = useState<AffirmationConditions>(phrase?.conditions ?? {});
+  const [icon, setIcon] = useState(phrase?.icon ?? LEAF);
   const moment = useMoment();
   const categories = useCategories() ?? [];
+  const categoryName = (id: string) =>
+    categories.find((x) => x.id === id)?.name;
   const set = (change: AffirmationConditions) => setC({ ...c, ...change });
 
   const trimmed = text.trim();
@@ -125,6 +133,8 @@ export function PhraseDialog({
       bucket: kind,
       conditions: c,
       enabled: phrase?.enabled ?? true,
+      // The leaf is the default, so it isn't stored.
+      icon: icon === LEAF ? null : icon,
     });
     onClose();
   };
@@ -165,6 +175,43 @@ export function PhraseDialog({
             ))}
           </TextField>
 
+          {preview && (
+            <Stack
+              direction="row"
+              spacing={1.5}
+              aria-live="polite"
+              sx={{
+                alignItems: 'center',
+                p: 2,
+                borderRadius: '16px',
+                bgcolor: sage.creamTint,
+              }}
+            >
+              <Box sx={{ display: 'flex', flexShrink: 0 }}>
+                <CategoryIcon
+                  name={icon}
+                  size={24}
+                  weight="duotone"
+                  color={sage.creamText}
+                />
+              </Box>
+              <Stack spacing={0.25}>
+                <Typography
+                  sx={{
+                    fontFamily: (t) => t.typography.h1.fontFamily,
+                    fontSize: '1.125rem',
+                    textWrap: 'pretty',
+                  }}
+                >
+                  {preview}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {showsNow ? 'Could show right now' : 'Not right now'}
+                </Typography>
+              </Stack>
+            </Stack>
+          )}
+
           <Stack spacing={2.5}>
             <Box>
               <Typography variant="subtitle1">Show when</Typography>
@@ -172,6 +219,18 @@ export function PhraseDialog({
                 Leave a row untouched for any. Within a row, any choice fits.
               </Typography>
             </Box>
+            <Typography
+              aria-live="polite"
+              sx={{
+                p: 1.5,
+                borderRadius: '12px',
+                bgcolor: sage.blueTint,
+                color: sage.ink,
+                textWrap: 'pretty',
+              }}
+            >
+              {describeWhen(c, categoryName)}
+            </Typography>
             <ChipRow label="Time of day">
               {TIMES.map((o) => (
                 <Pick
@@ -274,27 +333,10 @@ export function PhraseDialog({
             </ChipRow>
           </Stack>
 
-          {preview && (
-            <Stack
-              direction="row"
-              spacing={1.5}
-              aria-live="polite"
-              sx={{
-                alignItems: 'center',
-                p: 2,
-                borderRadius: '16px',
-                bgcolor: sage.creamTint,
-              }}
-            >
-              <LeafIcon size={20} weight="duotone" color={sage.creamText} />
-              <Stack spacing={0.25}>
-                <Typography sx={{ textWrap: 'pretty' }}>{preview}</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {showsNow ? 'Could show right now' : 'Not right now'}
-                </Typography>
-              </Stack>
-            </Stack>
-          )}
+          <Stack spacing={1}>
+            <Typography variant="subtitle1">Icon</Typography>
+            <IconPicker value={icon} onChange={setIcon} />
+          </Stack>
         </Stack>
       </DialogContent>
       <DialogActions>

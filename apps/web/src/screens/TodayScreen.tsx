@@ -5,6 +5,7 @@ import { PasskeyNudge } from '../components/PasskeyNudge';
 import { TodayLists } from '../components/TodayLists';
 import {
   plainGreeting,
+  useKindPick,
   useKindWords,
   useMoment,
   useWelcomeBack,
@@ -45,11 +46,11 @@ export function TodayScreen() {
   const level = user.affirmationLevel ?? 'few';
   const moment = useMoment();
   const greeting = useKindWords('todayGreeting');
-  const card = useKindWords('todayCard');
-  const finish = useKindWords('allDone');
+  const card = useKindPick('todayCard');
+  const finish = useKindPick('allDone');
   // Back after a few days away: a welcome takes the card's place today.
   const back = useWelcomeBack(dateInZone(user.timezone));
-  const welcome = useKindWords('welcomeBack');
+  const welcome = useKindPick('welcomeBack');
 
   const firstName = user.displayName.split(/\s+/)[0];
   // A greeting can name you itself ({name}); otherwise the name follows.
@@ -57,9 +58,8 @@ export function TodayScreen() {
   const title = named
     ? greeting
     : `${greeting ?? plainGreeting(moment)}, ${firstName}`;
-  const line = allDone
-    ? (finish ?? ALL_DONE)
-    : ((back ? welcome : null) ?? card ?? FALLBACK);
+  const shown = allDone ? finish : ((back ? welcome : null) ?? card);
+  const line = shown?.text ?? (allDone ? ALL_DONE : FALLBACK);
 
   return (
     <Stack spacing={3}>
@@ -97,6 +97,7 @@ export function TodayScreen() {
         <AffirmationCard
           n={0}
           icon={allDone ? SparkleIcon : LeafIcon}
+          iconName={shown?.icon}
           role={allDone ? 'status' : undefined}
         >
           {moment ? line : ' '}

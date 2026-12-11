@@ -25,7 +25,7 @@ import { useQuickAdd } from '../lib/quickAdd';
 import { useCategories, useTaskActions, useTasks } from '../lib/useTaskData';
 import { PageTitle } from '../components/PageTitle';
 import { AffirmationCard } from '../components/AffirmationCard';
-import { useKindWords } from '../lib/kindWords';
+import { useKindPick, useKindWords } from '../lib/kindWords';
 
 /**
  * One category: its description and notes to read (Edit changes them),
@@ -41,7 +41,7 @@ export function CategoryScreen() {
   const category = categories?.find((c) => c.id === id);
   const [editing, setEditing] = useState(false);
   // One kind line a page: the header's, or else the empty list's.
-  const header = useKindWords('categoryHeader', { categoryId: id ?? null });
+  const header = useKindPick('categoryHeader', { categoryId: id ?? null });
   const empty = useKindWords('emptyList', { categoryId: id ?? null });
   const emptyLine = header ? null : empty;
 
@@ -104,7 +104,11 @@ export function CategoryScreen() {
             Add
           </Button>
         </Stack>
-        {header && <AffirmationCard n={0}>{header}</AffirmationCard>}
+        {header && (
+          <AffirmationCard n={0} iconName={header.icon}>
+            {header.text}
+          </AffirmationCard>
+        )}
         <RichTextView
           value={category.description}
           sx={{ typography: 'body1', color: 'text.secondary' }}

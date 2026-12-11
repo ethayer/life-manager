@@ -125,6 +125,7 @@ async function applyLocal(db: SageDb, op: SyncOp, userId: string) {
             'bucket' | 'text' | 'conditions' | 'enabled'
           >),
           defaultKey: (data.defaultKey as string | null) ?? null,
+          icon: (data.icon as string | null | undefined) ?? null,
           id: op.id,
           // The household's phrases are shared by everyone in it.
           ownerUserId: null,

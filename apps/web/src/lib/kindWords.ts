@@ -1,5 +1,6 @@
 import {
   type AffirmationLevel,
+  type AffirmationPick,
   AWAY_DAYS_MIN,
   daysBetween,
   type AffirmationRow,
@@ -112,11 +113,21 @@ function writeLast(placement: string, last: Last) {
  */
 export function useKindWords(
   placement: Placement,
-  options: {
-    seed?: string;
-    categoryId?: string | null;
-  } = {},
+  options: KindOptions = {},
 ): string | null {
+  return useKindPick(placement, options)?.text ?? null;
+}
+
+interface KindOptions {
+  seed?: string;
+  categoryId?: string | null;
+}
+
+/** Like useKindWords, with the phrase's icon too, for cards and toasts. */
+export function useKindPick(
+  placement: Placement,
+  options: KindOptions = {},
+): AffirmationPick | null {
   const level = useAffirmationLevel();
   const phrases = useAffirmations();
   const moment = useMoment(options.categoryId ?? null);
@@ -158,7 +169,7 @@ export function useKindWords(
     return pick;
   }, [placement, level, phrases, moment, seed, skipKey]);
   useClaim(claim, pick?.id ?? null);
-  return pick?.text ?? null;
+  return pick;
 }
 
 /** The plain greeting, used when kind words are off or none fit. */

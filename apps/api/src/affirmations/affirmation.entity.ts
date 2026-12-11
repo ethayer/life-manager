@@ -25,6 +25,10 @@ export class Affirmation extends OwnedEntity {
   @Column('boolean', { default: true })
   enabled: boolean;
 
+  /** Phosphor icon name, such as "Sun"; null shows the leaf. */
+  @Column('varchar', { length: 64, nullable: true })
+  icon: string | null;
+
   /** The shipped default this started as, so a deleted one can come back. */
   @Column('varchar', { length: 64, nullable: true })
   defaultKey: string | null;

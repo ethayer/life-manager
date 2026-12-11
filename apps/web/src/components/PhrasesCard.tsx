@@ -20,7 +20,7 @@ import {
 import { Fragment, useMemo, useState } from 'react';
 import { useAffirmations, useMoment } from '../lib/kindWords';
 import { usePhraseActions } from '../lib/phraseActions';
-import { describeConditions, KINDS } from '../lib/phraseWords';
+import { describeWhen, KINDS } from '../lib/phraseWords';
 import { useUser } from '../lib/session';
 import { useCategories } from '../lib/useTaskData';
 import { PhraseDialog } from './PhraseDialog';
@@ -147,7 +147,7 @@ export function PhrasesCard() {
                                 variant="body2"
                                 color="text.secondary"
                               >
-                                {describeConditions(p.conditions, (id) =>
+                                {describeWhen(p.conditions, (id) =>
                                   names.get(id),
                                 )}
                               </Typography>

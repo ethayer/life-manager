@@ -13,6 +13,8 @@ export interface PhraseDraft {
   text: string;
   conditions: AffirmationConditions;
   enabled: boolean;
+  /** Phosphor icon name; null means the leaf. */
+  icon: string | null;
 }
 
 /** Drops empty lists, so a phrase stores only the rules it has. */

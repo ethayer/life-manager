@@ -62,7 +62,7 @@ import { useTaskMatchPicker } from './TaskMatches';
 import { useToast } from './toast';
 import { ResizablePane } from './ResizablePane';
 import { RichTextField } from './richText/RichTextField';
-import { useKindWords } from '../lib/kindWords';
+import { useKindPick } from '../lib/kindWords';
 
 /** Desktop: a white side panel. Phone: a page of white cards on sage. */
 type Layout = 'panel' | 'page';
@@ -72,14 +72,14 @@ type Layout = 'panel' | 'page';
  * open it. Shown only with kind words in many places.
  */
 function TaskKindWords({ task }: { task: TaskRow }) {
-  const text = useKindWords('taskDetail', {
+  const words = useKindPick('taskDetail', {
     seed: task.id,
     categoryId: task.categoryId,
   });
-  if (!text) return null;
+  if (!words) return null;
   return (
-    <AffirmationCard n={0} bleed={16}>
-      {text}
+    <AffirmationCard n={0} bleed={16} iconName={words.icon}>
+      {words.text}
     </AffirmationCard>
   );
 }
