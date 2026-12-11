@@ -218,7 +218,7 @@ export function TodayLists({
   // A word of rest over tomorrow's list, in the evening.
   const tomorrowWords = useKindWords('tomorrowPreview');
   const timeOfDay = useMoment()?.timeOfDay;
-  const middleWords = useKindWords('todayMiddle', { avoid: 'todayCard' });
+  const middleWords = useKindWords('todayMiddle');
   const restLine =
     timeOfDay === 'evening' || timeOfDay === 'lateNight' ? tomorrowWords : null;
   const finished = (completions ?? []).filter((c) => byId.has(c.taskId));

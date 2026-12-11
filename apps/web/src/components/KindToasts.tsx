@@ -1,4 +1,5 @@
 import { Box } from '@mui/material';
+import { claimedPhrases } from '../lib/pageClaims';
 import { LeafIcon } from '@phosphor-icons/react';
 import {
   CHECK_OFF_TOASTS_PER_DAY,
@@ -58,7 +59,7 @@ export function KindToasts() {
             phrases,
             type === 'letGo' ? { ...moment, movedOn: true } : moment,
             placement,
-            { seed: task.id },
+            { seed: task.id, recent: claimedPhrases() },
           );
           if (!pick) return;
           const cap =

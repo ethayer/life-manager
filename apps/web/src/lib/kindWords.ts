@@ -18,6 +18,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { useDevice, useNow } from './device';
 import { movedOnToday } from './movedOn';
+import { useClaim, usePageClaim } from './pageClaims';
 import { useCompletionsSince, useTasks } from './useTaskData';
 
 const LAST = 'sage.kindWords.last.';
@@ -114,26 +115,24 @@ export function useKindWords(
   options: {
     seed?: string;
     categoryId?: string | null;
-    /** Another spot on the same screen whose line this one shouldn't repeat. */
-    avoid?: Placement;
   } = {},
 ): string | null {
   const level = useAffirmationLevel();
   const phrases = useAffirmations();
   const moment = useMoment(options.categoryId ?? null);
-  const { seed, avoid } = options;
+  const { seed } = options;
+  // Never the same phrase as a spot higher on the screen.
+  const { skip, claim } = usePageClaim();
+  const skipKey = skip.join(',');
 
-  return useMemo(() => {
+  const pick = useMemo(() => {
     if (!placementShows(placement, level) || !phrases || !moment) return null;
-    // The other spot picks first (it sits higher on the screen), so its
-    // remembered line is the one showing.
-    const shown = avoid ? readLast(avoid)?.id : undefined;
-    const skip = shown ? [shown] : [];
+    const skip = skipKey ? skipKey.split(',') : [];
     if (seed)
-      return (
-        pickAffirmation(phrases, moment, placement, { seed, recent: skip })
-          ?.text ?? null
-      );
+      return pickAffirmation(phrases, moment, placement, {
+        seed,
+        recent: skip,
+      });
     // Spots without a seed remember their last few lines on this device,
     // so tomorrow's is a different one.
     const key = [
@@ -156,8 +155,10 @@ export function useKindWords(
         ),
       });
     }
-    return pick?.text ?? null;
-  }, [placement, level, phrases, moment, seed, avoid]);
+    return pick;
+  }, [placement, level, phrases, moment, seed, skipKey]);
+  useClaim(claim, pick?.id ?? null);
+  return pick?.text ?? null;
 }
 
 /** The plain greeting, used when kind words are off or none fit. */

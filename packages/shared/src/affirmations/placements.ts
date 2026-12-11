@@ -37,9 +37,8 @@ export const PLACEMENTS: Record<Placement, PlacementInfo> = {
   allDone: { set: 'few', buckets: [B.Celebration] },
   emptyList: { set: 'few', buckets: [B.Rest, B.Encouragement] },
   todayMiddle: { set: 'many', buckets: [B.Encouragement, B.Rest] },
-  indexPage: { set: 'many', buckets: [B.Encouragement, B.Reminder] },
-  // Rest only, so it never repeats a card higher on the same page.
-  pageEnd: { set: 'many', buckets: [B.Rest] },
+  indexPage: { set: 'many', buckets: [B.Encouragement, B.Reminder, B.Rest] },
+  pageEnd: { set: 'many', buckets: [B.Encouragement, B.Rest] },
   taskDetail: { set: 'many', buckets: [B.Encouragement] },
   checkOffToast: { set: 'many', buckets: [B.Celebration, B.Encouragement] },
   letGoToast: { set: 'many', buckets: [B.LettingGo] },

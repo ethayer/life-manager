@@ -329,7 +329,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         }}
       >
         {children}
-        <PageEndCard pathname={pathname} />
+        <PageEndCard key={pathname} pathname={pathname} />
       </Box>
     </Box>
   );
