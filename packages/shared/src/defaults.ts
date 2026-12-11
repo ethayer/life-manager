@@ -21,6 +21,8 @@ export interface DefaultAffirmation {
   bucket: AffirmationBucket;
   text: string;
   conditions?: AffirmationConditions;
+  /** Phosphor icon name; none means the leaf. */
+  icon?: string;
 }
 
 /**
@@ -366,5 +368,64 @@ export const DEFAULT_AFFIRMATIONS: ReadonlyArray<DefaultAffirmation> = [
     key: 'welcomeBack.oneDay',
     bucket: 'welcomeBack',
     text: 'You’re back. Take it one day at a time.',
+  },
+
+  // Weather (added 2026-12-11). These show only once a Manager sets the
+  // household's place in Settings.
+  {
+    key: 'greeting.brightMorning',
+    bucket: 'greeting',
+    text: 'A bright morning',
+    conditions: { timesOfDay: ['morning'], weather: ['clear'] },
+    icon: 'Sun',
+  },
+  {
+    key: 'encouragement.sunOut',
+    bucket: 'encouragement',
+    text: 'The sun’s out. A few minutes outside between things could be nice.',
+    conditions: { weather: ['clear'], timesOfDay: ['morning', 'afternoon'] },
+    icon: 'Sun',
+  },
+  {
+    key: 'encouragement.greyDay',
+    bucket: 'encouragement',
+    text: 'A soft grey day. One thing at a time is plenty.',
+    conditions: { weather: ['cloudy'] },
+    icon: 'Cloud',
+  },
+  {
+    key: 'rest.rainyDay',
+    bucket: 'rest',
+    text: 'A rainy day is a fine day to go slow.',
+    conditions: { weather: ['rain'] },
+    icon: 'CloudRain',
+  },
+  {
+    key: 'encouragement.rainCozy',
+    bucket: 'encouragement',
+    text: 'Rain outside. Something small and cozy is a good place to start.',
+    conditions: { weather: ['rain'] },
+    icon: 'CloudRain',
+  },
+  {
+    key: 'rest.snowQuiet',
+    bucket: 'rest',
+    text: 'Snow is falling. Let the day be quiet, too.',
+    conditions: { weather: ['snow'] },
+    icon: 'Snowflake',
+  },
+  {
+    key: 'rest.hotDay',
+    bucket: 'rest',
+    text: 'It’s a hot one. Water, shade and an easy pace.',
+    conditions: { weather: ['hot'] },
+    icon: 'ThermometerHot',
+  },
+  {
+    key: 'encouragement.coldDay',
+    bucket: 'encouragement',
+    text: 'Cold out there. A warm drink, then one small step.',
+    conditions: { weather: ['cold'] },
+    icon: 'ThermometerCold',
   },
 ];

@@ -6,6 +6,7 @@ import {
   type DayState as DayStateT,
   type Season as SeasonT,
   type TimeOfDay as TimeOfDayT,
+  type Weather as WeatherT,
 } from '../vocabulary.js';
 
 /** A light day has this many tasks or fewer; a full day this many or more. */
@@ -38,6 +39,8 @@ export interface Moment {
   categoryId: string | null;
   /** First name, for {name}. */
   name: string;
+  /** Outside right now; empty when unknown (no place set, or offline long). */
+  weather: WeatherT[];
 }
 
 /** Hour of the day (0–23) in a time zone. */
@@ -119,6 +122,7 @@ export interface MomentInput {
   streak?: number;
   categoryId?: string | null;
   name: string;
+  weather?: WeatherT[];
 }
 
 export function buildMoment(input: MomentInput): Moment {
@@ -137,5 +141,6 @@ export function buildMoment(input: MomentInput): Moment {
     streak: input.streak ?? 0,
     categoryId: input.categoryId ?? null,
     name: input.name,
+    weather: input.weather ?? [],
   };
 }

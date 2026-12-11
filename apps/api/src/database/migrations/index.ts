@@ -16,6 +16,7 @@ import { TodayGrouping1796850000000 } from './1796850000000-TodayGrouping.js';
 import { ViewAs1796860000000 } from './1796860000000-ViewAs.js';
 import { AffirmationRules1796870000000 } from './1796870000000-AffirmationRules.js';
 import { SharedPhrases1796880000000 } from './1796880000000-SharedPhrases.js';
+import { HouseholdWeather1796910000000 } from './1796910000000-HouseholdWeather.js';
 import { PhraseIcons1796900000000 } from './1796900000000-PhraseIcons.js';
 import { StillWaitingWhenOverdue1796890000000 } from './1796890000000-StillWaitingWhenOverdue.js';
 import { SyncChanges1796607812659 } from './1796607812659-SyncChanges.js';
@@ -46,4 +47,5 @@ export const migrations: Function[] = [
   SharedPhrases1796880000000,
   StillWaitingWhenOverdue1796890000000,
   PhraseIcons1796900000000,
+  HouseholdWeather1796910000000,
 ];

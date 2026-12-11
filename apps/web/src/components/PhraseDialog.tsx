@@ -29,6 +29,7 @@ import {
   KINDS,
   SEASONS,
   TIMES,
+  WEATHER,
   WEEKDAYS,
   WEEKEND,
 } from '../lib/phraseWords';
@@ -286,6 +287,16 @@ export function PhraseDialog({
                   label={o.label}
                   on={!!c.seasons?.includes(o.value)}
                   onClick={() => set({ seasons: toggle(c.seasons, o.value) })}
+                />
+              ))}
+            </ChipRow>
+            <ChipRow label="Weather">
+              {WEATHER.map((o) => (
+                <Pick
+                  key={o.value}
+                  label={o.label}
+                  on={!!c.weather?.includes(o.value)}
+                  onClick={() => set({ weather: toggle(c.weather, o.value) })}
                 />
               ))}
             </ChipRow>

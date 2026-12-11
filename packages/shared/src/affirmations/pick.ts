@@ -38,6 +38,8 @@ export function matches(p: Pick<PhraseLike, 'text' | 'conditions'>, m: Moment) {
     (!m.categoryId || !c.categoryIds.includes(m.categoryId))
   )
     return false;
+  if (c.weather?.length && !c.weather.some((w) => m.weather.includes(w)))
+    return false;
   if (c.overdue !== undefined && c.overdue !== m.overdue) return false;
   if (c.movedOn !== undefined && c.movedOn !== m.movedOn) return false;
   const showingUp = m.streak >= SHOWING_UP_MIN;

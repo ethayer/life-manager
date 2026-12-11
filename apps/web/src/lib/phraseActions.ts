@@ -72,6 +72,7 @@ export function usePhraseActions() {
                     text: d.text,
                     conditions: d.conditions ?? {},
                     enabled: true,
+                    icon: d.icon ?? null,
                     defaultKey: d.key,
                   },
                 },

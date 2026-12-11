@@ -101,6 +101,18 @@ export const Season = {
 export type Season = (typeof Season)[keyof typeof Season];
 export const SEASONS = values(Season);
 
+/** What it's like outside, for kind words. Several can be true (rain, cold). */
+export const Weather = {
+  Clear: 'clear',
+  Cloudy: 'cloudy',
+  Rain: 'rain',
+  Snow: 'snow',
+  Hot: 'hot',
+  Cold: 'cold',
+} as const;
+export type Weather = (typeof Weather)[keyof typeof Weather];
+export const WEATHERS = values(Weather);
+
 /** How the day is going. Several can be true at once (a light day, under way). */
 export const DayState = {
   NothingPlanned: 'nothingPlanned',

@@ -20,6 +20,7 @@ import { useMemo, useState } from 'react';
 import { useDevice, useNow } from './device';
 import { movedOnToday } from './movedOn';
 import { useClaim, usePageClaim } from './pageClaims';
+import { useWeather } from './weather';
 import { useCompletionsSince, useTasks } from './useTaskData';
 
 const LAST = 'sage.kindWords.last.';
@@ -56,6 +57,7 @@ export function useMoment(categoryId: string | null = null): Moment | null {
     [startOfDay],
   );
   const completions = useCompletionsSince(from);
+  const weather = useWeather(user.householdId);
 
   return useMemo(() => {
     if (!tasks || !completions) return null;
@@ -80,8 +82,9 @@ export function useMoment(categoryId: string | null = null): Moment | null {
       ),
       categoryId,
       name: user.displayName.split(/\s+/)[0] ?? '',
+      weather,
     });
-  }, [tasks, completions, startOfDay, today, now, user, categoryId]);
+  }, [tasks, completions, startOfDay, today, now, user, categoryId, weather]);
 }
 
 interface Last {

@@ -31,6 +31,7 @@ export async function seedUserDefaults(manager: EntityManager, user: User) {
       bucket: a.bucket,
       text: a.text,
       conditions: a.conditions ?? {},
+      icon: a.icon ?? null,
       defaultKey: a.key,
     })),
   );

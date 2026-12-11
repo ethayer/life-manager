@@ -28,6 +28,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AccountCard } from '../components/AccountCard';
 import { AffirmationsCard } from '../components/AffirmationsCard';
 import { PhrasesCard } from '../components/PhrasesCard';
+import { WeatherPlaceCard } from '../components/WeatherPlaceCard';
 import { AppearanceCard } from '../components/AppearanceCard';
 import { ArchiveCard } from '../components/ArchiveCard';
 import { EmailCard } from '../components/EmailCard';
@@ -70,6 +71,7 @@ function useSections(): Section[] {
       element: (
         <Stack spacing={2}>
           <AffirmationsCard />
+          <WeatherPlaceCard />
           <PhrasesCard />
         </Stack>
       ),

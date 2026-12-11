@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DAY_STATES, SEASONS, TIMES_OF_DAY } from '../vocabulary.js';
+import { DAY_STATES, SEASONS, TIMES_OF_DAY, WEATHERS } from '../vocabulary.js';
 
 /**
  * When a phrase may show. Any chosen value within a signal matches (Morning
@@ -13,6 +13,8 @@ export const affirmationConditionsSchema = z.object({
   dayStates: z.array(z.enum(DAY_STATES)).max(8).optional(),
   seasons: z.array(z.enum(SEASONS)).max(4).optional(),
   categoryIds: z.array(z.uuid()).max(50).optional(),
+  /** Outside right now, where the household lives. Unknown never matches. */
+  weather: z.array(z.enum(WEATHERS)).max(6).optional(),
   /** true: only with something overdue; false: only with nothing overdue. */
   overdue: z.boolean().optional(),
   /** true: only after moving things to Tomorrow or On Hold today. */

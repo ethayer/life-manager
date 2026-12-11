@@ -4,6 +4,7 @@ import type {
   DayState,
   Season,
   TimeOfDay,
+  Weather,
 } from '@sage/shared';
 
 /** Each kind of phrase, in the order the phrases page lists them. */
@@ -90,6 +91,24 @@ export const SEASONS: { value: Season; label: string }[] = [
   { value: 'winter', label: 'Winter' },
 ];
 
+export const WEATHER: { value: Weather; label: string }[] = [
+  { value: 'clear', label: 'Sunny or clear' },
+  { value: 'cloudy', label: 'Cloudy' },
+  { value: 'rain', label: 'Rain' },
+  { value: 'snow', label: 'Snow' },
+  { value: 'hot', label: 'Hot' },
+  { value: 'cold', label: 'Cold' },
+];
+
+const WHEN_WEATHER: Record<Weather, string> = {
+  clear: 'it’s sunny or clear',
+  cloudy: 'it’s cloudy',
+  rain: 'it’s raining',
+  snow: 'it’s snowing',
+  hot: 'it’s hot',
+  cold: 'it’s cold',
+};
+
 const sameSet = (a: number[], b: number[]) =>
   a.length === b.length && b.every((x) => a.includes(x));
 
@@ -174,6 +193,8 @@ export function describeWhen(
   if (names.length) parts.push(`in ${either(names as string[])}`);
 
   const whens: string[] = [];
+  if (c.weather?.length)
+    whens.push(either(c.weather.map((w) => WHEN_WEATHER[w])));
   if (c.dayStates?.length)
     whens.push(either(c.dayStates.map((d) => WHEN_DAY[d])));
   if (c.overdue === true) whens.push('something is overdue');
