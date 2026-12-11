@@ -64,7 +64,7 @@ function useSections(): Section[] {
     },
     {
       path: 'kind-words',
-      label: 'Words of affirmation',
+      label: 'Affirmations',
       hint: 'Where kind words show up, and your phrases',
       icon: LeafIcon,
       element: (

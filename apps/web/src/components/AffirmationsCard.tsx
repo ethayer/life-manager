@@ -51,7 +51,7 @@ export function AffirmationsCard() {
     <Card>
       <CardContent>
         <Typography variant="h3" component="h2">
-          Words of affirmation
+          Affirmations
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 1 }}>
           Kind words that follow the time of day and how your day is going.

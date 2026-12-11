@@ -30,7 +30,7 @@ type Editing =
   | { kind: 'edit'; phrase: AffirmationRow };
 
 /**
- * Settings > Words of affirmation: every phrase, by kind, with the rules
+ * Settings > Affirmations: every phrase, by kind, with the rules
  * that say when it shows. Tap one to change it.
  */
 export function PhrasesCard() {
