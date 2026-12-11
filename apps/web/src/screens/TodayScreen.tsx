@@ -1,5 +1,5 @@
-import { Box, Stack, Typography } from '@mui/material';
-import { LeafIcon } from '@phosphor-icons/react';
+import { Box, Fade, Stack, Typography } from '@mui/material';
+import { LeafIcon, SparkleIcon } from '@phosphor-icons/react';
 import type { DailyAffirmation } from '@sage/shared';
 import { useEffect, useState } from 'react';
 import { PasskeyNudge } from '../components/PasskeyNudge';
@@ -12,6 +12,8 @@ import { affirmationShadow, sage } from '../theme/tokens';
 import { PageTitle } from '../components/PageTitle';
 
 const FALLBACK = 'You don’t have to do everything today.';
+/** Takes the affirmation's place once today's list is empty and done. */
+const ALL_DONE = 'That’s everything for today. Well done.';
 
 function todayLabel(timeZone: string) {
   try {
@@ -34,6 +36,7 @@ export function TodayScreen() {
   const user = useUser();
   const { connection } = useDevice();
   const [affirmation, setAffirmation] = useState<string | null>(null);
+  const [allDone, setAllDone] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -102,18 +105,32 @@ export function TodayScreen() {
           boxShadow: affirmationShadow,
         }}
       >
-        <LeafIcon size={24} weight="duotone" color={sage.creamText} />
-        <Typography
-          sx={{
-            fontFamily: (t) => t.typography.h1.fontFamily,
-            fontSize: '1.125rem',
-          }}
-        >
-          {affirmation ?? ' '}
-        </Typography>
+        {/* A quiet finish: the line softly changes, no fanfare. */}
+        <Fade in key={allDone ? 'done' : 'day'} timeout={600}>
+          <Stack
+            direction="row"
+            spacing={1.5}
+            sx={{ alignItems: 'center' }}
+            role={allDone ? 'status' : undefined}
+          >
+            {allDone ? (
+              <SparkleIcon size={24} weight="duotone" color={sage.creamText} />
+            ) : (
+              <LeafIcon size={24} weight="duotone" color={sage.creamText} />
+            )}
+            <Typography
+              sx={{
+                fontFamily: (t) => t.typography.h1.fontFamily,
+                fontSize: '1.125rem',
+              }}
+            >
+              {allDone ? ALL_DONE : (affirmation ?? ' ')}
+            </Typography>
+          </Stack>
+        </Fade>
       </Box>
 
-      <TodayLists />
+      <TodayLists onAllDone={setAllDone} />
     </Stack>
   );
 }

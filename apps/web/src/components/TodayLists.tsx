@@ -8,12 +8,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import {
-  CaretDownIcon,
-  PlantIcon,
-  PlusIcon,
-  SparkleIcon,
-} from '@phosphor-icons/react';
+import { CaretDownIcon, PlantIcon, PlusIcon } from '@phosphor-icons/react';
 import {
   addDays,
   isActive,
@@ -26,7 +21,7 @@ import {
   type CategoryRow,
   type TaskRow as Task,
 } from '@sage/shared';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useDevice, useNow } from '../lib/device';
 import { useQuickAdd } from '../lib/quickAdd';
 import {
@@ -151,7 +146,12 @@ function EmptyDay({ onAdd }: { onAdd: () => void }) {
 }
 
 /** Still waiting, your day, and what's already done. */
-export function TodayLists() {
+export function TodayLists({
+  onAllDone,
+}: {
+  /** Told when every task today is done, so the page can say so. */
+  onAllDone?: (allDone: boolean) => void;
+} = {}) {
   const { user } = useDevice();
   const now = useNow();
   const actions = useTaskActions();
@@ -213,6 +213,9 @@ export function TodayLists() {
     return orderMyDay(list, placements ?? [], tomorrow);
   }, [tasks, now, today, tomorrow, placements, user.timezone]);
   const finished = (completions ?? []).filter((c) => byId.has(c.taskId));
+  const loaded = !!tasks && !!categoryRows && !!placements;
+  const allDone = loaded && finished.length > 0 && myDay.length === 0;
+  useEffect(() => onAllDone?.(allDone), [allDone, onAllDone]);
   const highLeft = myDay.filter((t) => t.priority === Priority.High).length;
   const restLeft = myDay.length - highLeft;
 
@@ -242,17 +245,8 @@ export function TodayLists() {
             <TodayAddRow today={today} />
           </>
         ) : finished.length > 0 ? (
-          <>
-            <Card sx={{ bgcolor: 'background.paper' }}>
-              <CardContent
-                sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}
-              >
-                <SparkleIcon size={24} weight="duotone" />
-                <Typography>That’s everything for today. Well done.</Typography>
-              </CardContent>
-            </Card>
-            <TodayAddRow today={today} />
-          </>
+          // The card at the top says it's all done; here, just room for more.
+          <TodayAddRow today={today} />
         ) : (
           <EmptyDay onAdd={() => quickAdd()} />
         )}
