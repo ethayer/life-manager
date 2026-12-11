@@ -23,21 +23,23 @@ export interface DefaultAffirmation {
   conditions?: AffirmationConditions;
 }
 
-const morning: AffirmationConditions = { timesOfDay: ['morning'] };
-
-/** A first set in each bucket, written to be kind and plain. */
+/**
+ * The starting phrases every household gets, written to be kind and plain.
+ * Agreed with Erik on 2026-12-11. A new key here reaches existing
+ * households on the server's next start; edited phrases are left alone.
+ */
 export const DEFAULT_AFFIRMATIONS: ReadonlyArray<DefaultAffirmation> = [
   {
     key: 'greeting.morning',
     bucket: 'greeting',
     text: 'Good morning',
-    conditions: morning,
+    conditions: { timesOfDay: ['morning'] },
   },
   {
     key: 'greeting.freshStart',
     bucket: 'greeting',
     text: 'A fresh start',
-    conditions: morning,
+    conditions: { timesOfDay: ['morning'] },
   },
   {
     key: 'greeting.afternoon',
@@ -58,6 +60,36 @@ export const DEFAULT_AFFIRMATIONS: ReadonlyArray<DefaultAffirmation> = [
     conditions: { timesOfDay: ['lateNight'] },
   },
   {
+    key: 'greeting.takeItSlowly',
+    bucket: 'greeting',
+    text: 'Morning. Take it slowly',
+    conditions: { timesOfDay: ['morning'] },
+  },
+  {
+    key: 'greeting.weekend',
+    bucket: 'greeting',
+    text: 'Welcome to the weekend',
+    conditions: { timesOfDay: ['morning'], days: [0, 6] },
+  },
+  {
+    key: 'greeting.quietWeek',
+    bucket: 'greeting',
+    text: 'A quiet start to the week',
+    conditions: { timesOfDay: ['morning'], days: [1] },
+  },
+  {
+    key: 'greeting.helloAgain',
+    bucket: 'greeting',
+    text: 'Hello again',
+    conditions: { timesOfDay: ['afternoon'] },
+  },
+  {
+    key: 'greeting.calmEvening',
+    bucket: 'greeting',
+    text: 'A calm evening',
+    conditions: { timesOfDay: ['evening'] },
+  },
+  {
     key: 'encouragement.smallStep',
     bucket: 'encouragement',
     text: 'One small step is still a step.',
@@ -71,6 +103,121 @@ export const DEFAULT_AFFIRMATIONS: ReadonlyArray<DefaultAffirmation> = [
     key: 'encouragement.easiestThing',
     bucket: 'encouragement',
     text: 'Start with the easiest thing. Momentum is kind.',
+  },
+  {
+    key: 'encouragement.oneThing',
+    bucket: 'encouragement',
+    text: 'One thing at a time is enough.',
+  },
+  {
+    key: 'encouragement.forward',
+    bucket: 'encouragement',
+    text: 'Small steps still move you forward.',
+  },
+  {
+    key: 'encouragement.progress',
+    bucket: 'encouragement',
+    text: 'Progress, not perfection.',
+  },
+  {
+    key: 'encouragement.beginEasiest',
+    bucket: 'encouragement',
+    text: 'Begin wherever feels easiest.',
+    conditions: { dayStates: ['notStarted'] },
+  },
+  {
+    key: 'encouragement.started',
+    bucket: 'encouragement',
+    text: 'You’ve already started. That’s the hardest part.',
+    conditions: { dayStates: ['underWay'] },
+  },
+  {
+    key: 'encouragement.halfway',
+    bucket: 'encouragement',
+    text: 'More than halfway. Keep a gentle pace.',
+    conditions: { dayStates: ['overHalfway'] },
+  },
+  {
+    key: 'encouragement.justLeft',
+    bucket: 'encouragement',
+    text: 'Just {left} left. No rush.',
+    conditions: { dayStates: ['lastFew'] },
+  },
+  {
+    key: 'encouragement.fullDay',
+    bucket: 'encouragement',
+    text: 'A full day. Pick one thing and begin there.',
+    conditions: { dayStates: ['full', 'notStarted'] },
+  },
+  {
+    key: 'encouragement.lightDay',
+    bucket: 'encouragement',
+    text: 'A light day. Room to breathe.',
+    conditions: { dayStates: ['light'] },
+  },
+  {
+    key: 'encouragement.showingUp',
+    bucket: 'encouragement',
+    text: '{days} in a row. Showing up counts.',
+    conditions: { showingUp: true },
+  },
+  {
+    key: 'encouragement.monday',
+    bucket: 'encouragement',
+    text: 'Mondays can start slowly.',
+    conditions: { timesOfDay: ['morning'], days: [1] },
+  },
+  {
+    key: 'encouragement.afternoonWork',
+    bucket: 'encouragement',
+    text: 'Afternoons are for steady, quiet work.',
+    conditions: { timesOfDay: ['afternoon'], dayStates: ['underWay'] },
+  },
+  {
+    key: 'reminder.stillWaiting',
+    bucket: 'reminder',
+    text: 'A few things are still waiting, whenever you’re ready.',
+    conditions: { overdue: true },
+  },
+  {
+    key: 'reminder.water',
+    bucket: 'reminder',
+    text: 'Drink some water and take a breath.',
+  },
+  {
+    key: 'reminder.fromEarlier',
+    bucket: 'reminder',
+    text: 'Something from earlier is still here. It can wait a little longer.',
+    conditions: { overdue: true },
+  },
+  {
+    key: 'reminder.shoulders',
+    bucket: 'reminder',
+    text: 'Stretch your shoulders and soften your jaw.',
+    conditions: { timesOfDay: ['afternoon'] },
+  },
+  {
+    key: 'reminder.stepOutside',
+    bucket: 'reminder',
+    text: 'Step outside for a minute if you can.',
+    conditions: { timesOfDay: ['afternoon'] },
+  },
+  {
+    key: 'reminder.eaten',
+    bucket: 'reminder',
+    text: 'Have you eaten something good today?',
+    conditions: { timesOfDay: ['afternoon'] },
+  },
+  {
+    key: 'reminder.restEyes',
+    bucket: 'reminder',
+    text: 'Look up from the screen and rest your eyes.',
+  },
+  {
+    key: 'reminder.shortWalk',
+    bucket: 'reminder',
+    text: 'A short walk can reset the day.',
+    conditions: { days: [0, 6] },
   },
   {
     key: 'rest.partOfTheWork',
@@ -89,6 +236,48 @@ export const DEFAULT_AFFIRMATIONS: ReadonlyArray<DefaultAffirmation> = [
     text: 'The list will still be here tomorrow.',
   },
   {
+    key: 'rest.openDay',
+    bucket: 'rest',
+    text: 'Nothing planned. Enjoy the open day.',
+    conditions: { dayStates: ['nothingPlanned'] },
+  },
+  {
+    key: 'rest.slowingDown',
+    bucket: 'rest',
+    text: 'Evenings are for slowing down.',
+    conditions: { timesOfDay: ['evening'] },
+  },
+  {
+    key: 'rest.sleep',
+    bucket: 'rest',
+    text: 'It’s late. Tomorrow will be kinder after sleep.',
+    conditions: { timesOfDay: ['lateNight'] },
+  },
+  {
+    key: 'rest.slowWeekend',
+    bucket: 'rest',
+    text: 'Weekends are allowed to be slow.',
+    conditions: { days: [0, 6] },
+  },
+  {
+    key: 'rest.winter',
+    bucket: 'rest',
+    text: 'Winter is a season for rest, too.',
+    conditions: { seasons: ['winter'] },
+  },
+  {
+    key: 'rest.didEnough',
+    bucket: 'rest',
+    text: 'You did enough today.',
+    conditions: { timesOfDay: ['evening'], dayStates: ['underWay'] },
+  },
+  {
+    key: 'rest.putItDown',
+    bucket: 'rest',
+    text: 'Put the list down for tonight.',
+    conditions: { timesOfDay: ['lateNight'] },
+  },
+  {
     key: 'celebration.enjoyTheQuiet',
     bucket: 'celebration',
     text: 'Everything’s done. Enjoy the quiet.',
@@ -99,13 +288,83 @@ export const DEFAULT_AFFIRMATIONS: ReadonlyArray<DefaultAffirmation> = [
     text: 'Look at what you finished today.',
   },
   {
-    key: 'reminder.stillWaiting',
-    bucket: 'reminder',
-    text: 'A few things are still waiting, whenever you’re ready.',
+    key: 'celebration.nicelyHandled',
+    bucket: 'celebration',
+    text: 'Done. Nicely handled.',
+  },
+  { key: 'celebration.oneDown', bucket: 'celebration', text: 'One down.' },
+  {
+    key: 'celebration.beforeNoon',
+    bucket: 'celebration',
+    text: 'All done before noon. Enjoy the rest of the day.',
+    conditions: { timesOfDay: ['morning'], dayStates: ['allDone'] },
   },
   {
-    key: 'reminder.water',
-    bucket: 'reminder',
-    text: 'Drink some water and take a breath.',
+    key: 'celebration.eveningYours',
+    bucket: 'celebration',
+    text: 'Everything’s done. The evening is yours.',
+    conditions: { timesOfDay: ['evening'], dayStates: ['allDone'] },
+  },
+  {
+    key: 'celebration.fullDayDone',
+    bucket: 'celebration',
+    text: 'A full day, all done. Rest well.',
+    conditions: { dayStates: ['full', 'allDone'] },
+  },
+  {
+    key: 'celebration.daysInARow',
+    bucket: 'celebration',
+    text: '{days} days in a row with something done.',
+    conditions: { showingUp: true },
+  },
+  {
+    key: 'celebration.smallKindness',
+    bucket: 'celebration',
+    text: 'Every check is a small kindness to yourself.',
+  },
+  {
+    key: 'lettingGo.fineChoice',
+    bucket: 'lettingGo',
+    text: 'Moving it to tomorrow is a fine choice.',
+  },
+  {
+    key: 'lettingGo.planning',
+    bucket: 'lettingGo',
+    text: 'Letting something wait is part of planning.',
+  },
+  {
+    key: 'lettingGo.makesRoom',
+    bucket: 'lettingGo',
+    text: 'Setting it aside makes room for what matters today.',
+  },
+  {
+    key: 'lettingGo.whenReady',
+    bucket: 'lettingGo',
+    text: 'It will be there when you’re ready.',
+  },
+  {
+    key: 'lettingGo.goodCall',
+    bucket: 'lettingGo',
+    text: 'Good call. Today has enough in it.',
+  },
+  {
+    key: 'welcomeBack.oneSmallThing',
+    bucket: 'welcomeBack',
+    text: 'Welcome back. Start with one small thing.',
+  },
+  {
+    key: 'welcomeBack.noCatchingUp',
+    bucket: 'welcomeBack',
+    text: 'Good to see you again. No catching up needed.',
+  },
+  {
+    key: 'welcomeBack.settleIn',
+    bucket: 'welcomeBack',
+    text: 'Welcome back. The list can wait while you settle in.',
+  },
+  {
+    key: 'welcomeBack.oneDay',
+    bucket: 'welcomeBack',
+    text: 'You’re back. Take it one day at a time.',
   },
 ];

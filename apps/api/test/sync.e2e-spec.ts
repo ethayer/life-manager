@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { DEFAULT_AFFIRMATIONS } from '@sage/shared';
 import { DataSource } from 'typeorm';
 
 process.env.DATABASE_PATH = ':memory:';
@@ -127,6 +128,30 @@ describe('Sync (e2e)', () => {
     const last = await pull(erik, next.body.cursor);
     expect(last.body.affirmations[0]).toMatchObject({ id });
     expect(last.body.affirmations[0].deletedAt).not.toBeNull();
+  });
+
+  it('starts with every starting phrase, and tops up ones never had', async () => {
+    const first = await pull(erik);
+    expect(first.body.affirmations).toHaveLength(DEFAULT_AFFIRMATIONS.length);
+    const db = app.get(DataSource);
+    await db.query(
+      `DELETE FROM "affirmations" WHERE "default_key" = 'welcomeBack.oneDay'`,
+    );
+    const archived = first.body.affirmations.find(
+      (p: { defaultKey: string }) => p.defaultKey === 'rest.winter',
+    );
+    await push(erik, [op('affirmation', 'delete', archived.id)]);
+    const { PhraseDefaultsService } =
+      await import('../src/affirmations/phrase-defaults.service.js');
+    // The removed one comes back; the archived one stays archived.
+    expect(await app.get(PhraseDefaultsService).topUp()).toBe(1);
+    expect(await app.get(PhraseDefaultsService).topUp()).toBe(0);
+    const after = await pull(erik, first.body.cursor);
+    expect(
+      after.body.affirmations.some(
+        (p: { defaultKey: string }) => p.defaultKey === 'welcomeBack.oneDay',
+      ),
+    ).toBe(true);
   });
 
   it('shares one set of phrases that only Managers change', async () => {

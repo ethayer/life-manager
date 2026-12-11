@@ -14,6 +14,7 @@ import {
   type AffirmationBucket,
   type AffirmationRow,
   canEditPhrases,
+  DEFAULT_AFFIRMATIONS,
   matches,
 } from '@sage/shared';
 import { Fragment, useMemo, useState } from 'react';
@@ -51,6 +52,11 @@ export function PhrasesCard() {
     .sort((a, b) => a.text.localeCompare(b.text));
 
   if (!phrases) return null;
+  // Starting phrases that were archived or removed, to offer back.
+  const liveKeys = new Set(live.map((p) => p.defaultKey));
+  const missing = DEFAULT_AFFIRMATIONS.filter(
+    (d) => !liveKeys.has(d.key),
+  ).length;
 
   return (
     <Card>
@@ -180,6 +186,19 @@ export function PhrasesCard() {
             );
           })}
         </Stack>
+        {editor && missing > 0 && (
+          <Button
+            size="small"
+            color="inherit"
+            onClick={() => void actions.bringBackDefaults(phrases)}
+            sx={{ mt: 3, ml: -1, color: 'text.secondary' }}
+          >
+            Bring back{' '}
+            {missing === 1
+              ? 'one starting phrase'
+              : `${missing} starting phrases`}
+          </Button>
+        )}
       </CardContent>
 
       {editing?.kind === 'new' && (

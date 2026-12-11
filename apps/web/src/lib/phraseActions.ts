@@ -1,4 +1,10 @@
-import type { AffirmationBucket, AffirmationConditions } from '@sage/shared';
+import {
+  type AffirmationBucket,
+  type AffirmationConditions,
+  type AffirmationRow,
+  DEFAULT_AFFIRMATIONS,
+  type SyncOp,
+} from '@sage/shared';
 import { useMemo } from 'react';
 import { useDevice } from './device';
 
@@ -34,6 +40,42 @@ export function usePhraseActions() {
             data: { ...draft, conditions: tidyConditions(draft.conditions) },
           },
         ]);
+      },
+      /**
+       * Brings back starting phrases that were archived or removed:
+       * archived ones are restored, removed ones added again.
+       */
+      bringBackDefaults(phrases: AffirmationRow[]) {
+        const byKey = new Map(
+          phrases.filter((p) => p.defaultKey).map((p) => [p.defaultKey, p]),
+        );
+        const ops: Omit<SyncOp, 'opId'>[] = [];
+        for (const d of DEFAULT_AFFIRMATIONS) {
+          const had = byKey.get(d.key);
+          if (had && !had.deletedAt) continue;
+          ops.push(
+            had
+              ? {
+                  entity: 'affirmation',
+                  kind: 'patch',
+                  id: had.id,
+                  data: { deletedAt: null },
+                }
+              : {
+                  entity: 'affirmation',
+                  kind: 'put',
+                  id: crypto.randomUUID(),
+                  data: {
+                    bucket: d.bucket,
+                    text: d.text,
+                    conditions: d.conditions ?? {},
+                    enabled: true,
+                    defaultKey: d.key,
+                  },
+                },
+          );
+        }
+        return engine.write(ops);
       },
       update(id: string, change: Partial<PhraseDraft>) {
         const data = change.conditions
