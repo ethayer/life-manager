@@ -1,6 +1,7 @@
 import { Box, Fade, Stack, Typography } from '@mui/material';
 import { LeafIcon } from '@phosphor-icons/react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useKindWords } from '../lib/kindWords';
 import { affirmationShadow, sage } from '../theme/tokens';
 
 /**
@@ -42,6 +43,7 @@ export function AffirmationCard({
   const look = LOOKS[n % LOOKS.length];
   return (
     <Box
+      data-affirmation-card
       sx={{
         // Shifted with left/width, not margins: Stack resets its children's
         // margins. The app shell makes the main area a size container.
@@ -87,6 +89,36 @@ export function AffirmationCard({
           </Typography>
         </Stack>
       </Fade>
+    </Box>
+  );
+}
+
+/**
+ * With Many places, a card at the end of every page but Today (which has
+ * its own between its lists). Its colour follows the cards above it.
+ */
+export function PageEndCard({ pathname }: { pathname: string }) {
+  const words = useKindWords('pageEnd', { seed: `end:${pathname}` });
+  const ref = useRef<HTMLDivElement>(null);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const main = ref.current?.parentElement;
+    if (!main) return;
+    // Cards above show up as their words load, so keep counting.
+    const count = () =>
+      setN(
+        main.querySelectorAll('[data-affirmation-card]').length -
+          (ref.current?.querySelector('[data-affirmation-card]') ? 1 : 0),
+      );
+    count();
+    const watch = new MutationObserver(count);
+    watch.observe(main, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [pathname, words]);
+  if (pathname === '/' || !words) return null;
+  return (
+    <Box ref={ref} sx={{ mt: 4 }}>
+      <AffirmationCard n={n}>{words}</AffirmationCard>
     </Box>
   );
 }

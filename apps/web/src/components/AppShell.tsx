@@ -11,6 +11,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { PageEndCard } from './AffirmationCard';
 import {
   GearSixIcon,
   MagnifyingGlassIcon,
@@ -328,6 +329,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         }}
       >
         {children}
+        <PageEndCard pathname={pathname} />
       </Box>
     </Box>
   );
