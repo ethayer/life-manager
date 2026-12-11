@@ -13,6 +13,7 @@ import {
   ARCHIVE_DAYS,
   archiveDaysLeft,
   type CategoryRow,
+  canEditPhrases,
   inArchive,
   type TaskRow,
 } from '@sage/shared';
@@ -20,6 +21,7 @@ import { Fragment, type ReactNode, useState } from 'react';
 import { categoryLook } from '../lib/categoryLook';
 import { useAffirmations } from '../lib/kindWords';
 import { usePhraseActions } from '../lib/phraseActions';
+import { useUser } from '../lib/session';
 import { useArchive, useTaskActions, useTasks } from '../lib/useTaskData';
 import { CategoryIcon } from './CategoryIcon';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -121,14 +123,16 @@ export function ArchiveCard() {
   const archive = useArchive();
   const live = useTasks();
   const actions = useTaskActions();
+  const user = useUser();
   const allPhrases = useAffirmations();
   const phraseActions = usePhraseActions();
   const [pending, setPending] = useState<Pending | null>(null);
 
   if (!archive || !allPhrases) return null;
   const { categories, tasks, allCategories } = archive;
+  // Only the people who look after phrases can bring them back.
   const phrases = allPhrases
-    .filter((p) => inArchive(p))
+    .filter((p) => canEditPhrases(user) && !user.viewedBy && inArchive(p))
     .sort((a, b) => b.deletedAt!.localeCompare(a.deletedAt!));
   const empty = !categories.length && !tasks.length && !phrases.length;
 

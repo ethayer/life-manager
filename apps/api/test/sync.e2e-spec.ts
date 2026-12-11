@@ -129,6 +129,51 @@ describe('Sync (e2e)', () => {
     expect(last.body.affirmations[0].deletedAt).not.toBeNull();
   });
 
+  it('shares one set of phrases that only Managers change', async () => {
+    const invite = await http()
+      .post('/api/invites')
+      .set('Cookie', erik)
+      .send({ kind: 'member', householdRole: 'member' })
+      .expect(201);
+    const joined = await http()
+      .post(`/api/invites/accept/${invite.body.token}`)
+      .send({
+        displayName: 'Sam',
+        email: 'sam@example.com',
+        password: 'a quiet evening',
+      })
+      .expect(201);
+    const sam = joined.headers['set-cookie'] as unknown as Cookie;
+    const mine = (await pull(erik)).body.affirmations as { id: string }[];
+    const theirs = (await pull(sam)).body.affirmations as {
+      id: string;
+      ownerUserId: string | null;
+    }[];
+    // No copies for Sam: the same household set, shared.
+    expect(theirs.map((p) => p.id).sort()).toEqual(
+      mine.map((p) => p.id).sort(),
+    );
+    expect(theirs.every((p) => p.ownerUserId === null)).toBe(true);
+
+    const tried = await push(sam, [
+      op('affirmation', 'patch', theirs[0].id, { enabled: false }),
+      op('affirmation', 'put', randomUUID(), {
+        bucket: 'rest',
+        text: 'Mine',
+        conditions: {},
+        enabled: true,
+      }),
+      op('affirmation', 'delete', theirs[0].id),
+    ]);
+    expect(tried.body.rejected).toHaveLength(3);
+    // Sam still chooses how often they show.
+    await http()
+      .patch('/api/auth/me')
+      .set('Cookie', sam)
+      .send({ affirmationLevel: 'many' })
+      .expect(200);
+  });
+
   it('keeps each person’s My day order and hands it back', async () => {
     const { categories, cursor } = (await pull(erik)).body;
     const a = newTask(categories[0].id);

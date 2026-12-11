@@ -4,7 +4,6 @@ import {
   ButtonBase,
   Card,
   CardContent,
-  Chip,
   Divider,
   Stack,
   Switch,
@@ -14,9 +13,8 @@ import { PlusIcon } from '@phosphor-icons/react';
 import {
   type AffirmationBucket,
   type AffirmationRow,
-  can,
+  canEditPhrases,
   matches,
-  Permission,
 } from '@sage/shared';
 import { Fragment, useMemo, useState } from 'react';
 import { useAffirmations, useMoment } from '../lib/kindWords';
@@ -41,8 +39,8 @@ export function PhrasesCard() {
   const moment = useMoment();
   const actions = usePhraseActions();
   const [editing, setEditing] = useState<Editing | null>(null);
-  const readOnly = !!user.viewedBy;
-  const manager = can(user, Permission.HouseholdSettings);
+  // One set for the household, looked after by its Managers and Admins.
+  const editor = !user.viewedBy && canEditPhrases(user);
 
   const names = useMemo(
     () => new Map((categories ?? []).map((c) => [c.id, c.name])),
@@ -51,9 +49,6 @@ export function PhrasesCard() {
   const live = (phrases ?? [])
     .filter((p) => !p.deletedAt)
     .sort((a, b) => a.text.localeCompare(b.text));
-  // Your own may always change; shared ones need a Manager.
-  const editable = (p: AffirmationRow) =>
-    !readOnly && (p.ownerUserId !== null || manager);
 
   if (!phrases) return null;
 
@@ -64,8 +59,9 @@ export function PhrasesCard() {
           Your phrases
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 1 }}>
-          Tap a phrase to change its words or when it shows. A dot marks the
-          ones that fit right now.
+          {editor
+            ? 'Everyone in your household shares these. Tap one to change its words or when it shows. A dot marks the ones that fit right now.'
+            : 'Your household’s Managers look after these. A dot marks the ones that fit right now.'}
         </Typography>
 
         <Stack spacing={3} sx={{ mt: 3 }}>
@@ -94,7 +90,7 @@ export function PhrasesCard() {
                         sx={{ alignItems: 'center', py: 0.5 }}
                       >
                         <ButtonBase
-                          disabled={!editable(p)}
+                          disabled={!editor}
                           onClick={() =>
                             setEditing({ kind: 'edit', phrase: p })
                           }
@@ -149,15 +145,12 @@ export function PhrasesCard() {
                                   names.get(id),
                                 )}
                               </Typography>
-                              {p.ownerUserId === null && (
-                                <Chip size="small" label="Shared" />
-                              )}
                             </Stack>
                           </Stack>
                         </ButtonBase>
                         <Switch
                           checked={p.enabled}
-                          disabled={!editable(p)}
+                          disabled={!editor}
                           onChange={(e) =>
                             void actions.update(p.id, {
                               enabled: e.target.checked,
@@ -173,7 +166,7 @@ export function PhrasesCard() {
                     </Fragment>
                   );
                 })}
-                {!readOnly && (
+                {editor && (
                   <Button
                     size="small"
                     startIcon={<PlusIcon size={16} weight="light" />}

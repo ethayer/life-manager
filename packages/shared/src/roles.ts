@@ -114,3 +114,14 @@ export function canViewAs(actor: Person, target: Person): boolean {
     target.serverRole !== ServerRole.Admin
   );
 }
+
+/**
+ * Who may write the household's kind phrases: Managers and Admins. Everyone
+ * chooses for themselves how many places they show up.
+ */
+export function canEditPhrases(user: RoleHolder): boolean {
+  return (
+    user.serverRole === ServerRole.Admin ||
+    can(user, Permission.HouseholdSettings)
+  );
+}

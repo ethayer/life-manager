@@ -8,8 +8,8 @@ import {
   categoryPutSchema,
   completionPutSchema,
   DAY_ORDER_HISTORY_DAYS,
+  canEditPhrases,
   dayOrderPutSchema,
-  Permission,
   type PullResult,
   type PushResult,
   subTaskPatchSchema,
@@ -296,8 +296,8 @@ export class SyncService {
   }
 
   /**
-   * A kind phrase. Your own are yours to change; the household's shared
-   * ones need household settings (a Manager).
+   * A kind phrase. The household shares one set, and only its Managers
+   * (and Admins) change it.
    */
   private async applyAffirmation(m: EntityManager, user: AuthUser, op: SyncOp) {
     const repo = m.getRepository(Affirmation);
@@ -305,12 +305,8 @@ export class SyncService {
       where: this.visible(user).map((w) => ({ ...w, id: op.id })),
       withDeleted: true,
     });
-    if (
-      existing &&
-      existing.ownerUserId === null &&
-      !user.permissions.includes(Permission.HouseholdSettings)
-    ) {
-      throw new Rejected('Only a Manager can change shared phrases.');
+    if (!canEditPhrases(user)) {
+      throw new Rejected('Only a Manager can change the phrases.');
     }
     if (op.kind === 'delete') {
       if (existing && !existing.deletedAt) {
@@ -335,7 +331,7 @@ export class SyncService {
             ...data,
             defaultKey: data.defaultKey ?? null,
             householdId: user.householdId,
-            ownerUserId: user.id,
+            ownerUserId: null,
           }),
         );
       }
@@ -619,6 +615,10 @@ export class SyncService {
         if (a.coldStoredAt)
           result.removed.push({ entity: 'affirmation', id: a.id });
         else result.affirmations.push(affirmationRow(a));
+      }
+      const found = new Set(rows.map((a) => a.id));
+      for (const id of phraseIds) {
+        if (!found.has(id)) result.removed.push({ entity: 'affirmation', id });
       }
     }
 
