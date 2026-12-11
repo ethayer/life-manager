@@ -9,13 +9,17 @@ import {
 } from '@mui/material';
 import { ArchiveIcon, ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
 import {
+  type AffirmationRow,
   ARCHIVE_DAYS,
   archiveDaysLeft,
   type CategoryRow,
+  inArchive,
   type TaskRow,
 } from '@sage/shared';
 import { Fragment, type ReactNode, useState } from 'react';
 import { categoryLook } from '../lib/categoryLook';
+import { useAffirmations } from '../lib/kindWords';
+import { usePhraseActions } from '../lib/phraseActions';
 import { useArchive, useTaskActions, useTasks } from '../lib/useTaskData';
 import { CategoryIcon } from './CategoryIcon';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -41,7 +45,9 @@ function removedIn(deletedAt: string) {
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 type Pending =
-  { kind: 'task'; row: TaskRow } | { kind: 'category'; row: CategoryRow };
+  | { kind: 'task'; row: TaskRow }
+  | { kind: 'category'; row: CategoryRow }
+  | { kind: 'phrase'; row: AffirmationRow };
 
 function ArchiveRow({
   icon,
@@ -115,11 +121,16 @@ export function ArchiveCard() {
   const archive = useArchive();
   const live = useTasks();
   const actions = useTaskActions();
+  const allPhrases = useAffirmations();
+  const phraseActions = usePhraseActions();
   const [pending, setPending] = useState<Pending | null>(null);
 
-  if (!archive) return null;
+  if (!archive || !allPhrases) return null;
   const { categories, tasks, allCategories } = archive;
-  const empty = !categories.length && !tasks.length;
+  const phrases = allPhrases
+    .filter((p) => inArchive(p))
+    .sort((a, b) => b.deletedAt!.localeCompare(a.deletedAt!));
+  const empty = !categories.length && !tasks.length && !phrases.length;
 
   const taskCount = (categoryId: string) =>
     (live ?? []).filter((t) => t.categoryId === categoryId).length;
@@ -197,6 +208,19 @@ export function ArchiveCard() {
                   );
                 }),
               )}
+              {section(
+                'Phrases',
+                phrases.map((p) => (
+                  <ArchiveRow
+                    key={p.id}
+                    icon="Leaf"
+                    title={p.text}
+                    detail={`${archivedWhen(p.deletedAt!)}, ${removedIn(p.deletedAt!)}`}
+                    onRestore={() => void phraseActions.restore(p.id)}
+                    onDelete={() => setPending({ kind: 'phrase', row: p })}
+                  />
+                )),
+              )}
             </>
           )}
         </Stack>
@@ -207,12 +231,17 @@ export function ArchiveCard() {
         title={
           pending?.kind === 'category'
             ? 'Delete this category?'
-            : 'Delete this task?'
+            : pending?.kind === 'phrase'
+              ? 'Delete this phrase?'
+              : 'Delete this task?'
         }
         confirm="Delete"
-        onConfirm={() =>
-          pending && void actions.deleteNow(pending.kind, pending.row.id)
-        }
+        onConfirm={() => {
+          if (!pending) return;
+          if (pending.kind === 'phrase')
+            void phraseActions.deleteNow(pending.row.id);
+          else void actions.deleteNow(pending.kind, pending.row.id);
+        }}
         onClose={() => setPending(null)}
       >
         {pending?.kind === 'category'
@@ -220,7 +249,7 @@ export function ArchiveCard() {
               pending.row.deletedAt!,
             )} days, and can’t be restored. Its tasks stay, without a category.`
           : pending
-            ? `“${pending.row.title}” will be removed now and can’t be restored.`
+            ? `“${pending.kind === 'phrase' ? pending.row.text : pending.row.title}” will be removed now and can’t be restored.`
             : ''}
       </ConfirmDialog>
     </Card>
