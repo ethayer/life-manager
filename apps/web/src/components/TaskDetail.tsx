@@ -29,7 +29,6 @@ import {
 import {
   ARCHIVE_DAYS,
   addDays,
-  DEFAULT_AFFIRMATIONS,
   describeRepeat,
   HoldChoice,
   isBackFromHold,
@@ -63,21 +62,46 @@ import { useTaskMatchPicker } from './TaskMatches';
 import { useToast } from './toast';
 import { ResizablePane } from './ResizablePane';
 import { RichTextField } from './richText/RichTextField';
+import { useKindWords } from '../lib/kindWords';
 
 /** Desktop: a white side panel. Phone: a page of white cards on sage. */
 type Layout = 'panel' | 'page';
 
-const ENCOURAGEMENTS = DEFAULT_AFFIRMATIONS.filter(
-  (a) => a.bucket === 'encouragement',
-).map((a) => a.text);
-
-/** The same kind words for the same task, so it doesn't flicker. */
-function encouragementFor(id: string) {
-  let n = 0;
-  for (const ch of id) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
+/**
+ * Kind words for this task, from your own phrases, the same each time you
+ * open it. Shown only with kind words in many places.
+ */
+function TaskKindWords({ task }: { task: TaskRow }) {
+  const text = useKindWords('taskDetail', {
+    seed: task.id,
+    categoryId: task.categoryId,
+  });
+  if (!text) return null;
   return (
-    ENCOURAGEMENTS[n % ENCOURAGEMENTS.length] ??
-    'One small step is still a step.'
+    <Stack
+      direction="row"
+      spacing={1.5}
+      sx={{
+        alignItems: 'center',
+        // On phones a full-bleed banner, out to the screen edges with its
+        // content on the cards' left edge; a rounded card from sm up.
+        // Stack resets margins, so shift with left/width instead.
+        position: 'relative',
+        left: { xs: -16, sm: 0 },
+        width: { xs: 'calc(100% + 32px)', sm: '100%' },
+        borderRadius: { xs: 0, sm: '20px' },
+        px: 2,
+        py: 2,
+        bgcolor: sage.blueTint,
+        color: sage.blueText,
+        boxShadow: affirmationShadow,
+      }}
+    >
+      <LeafIcon size={20} weight="light" />
+      <Typography sx={{ color: sage.ink, textWrap: 'pretty' }}>
+        {text}
+      </Typography>
+    </Stack>
   );
 }
 
@@ -945,30 +969,7 @@ function TaskForm({
         <Box sx={{ px: 0.5 }}>{titleRow}</Box>
         {matches.list}
         {heldNote}
-        <Stack
-          direction="row"
-          spacing={1.5}
-          sx={{
-            alignItems: 'center',
-            // On phones a full-bleed banner, out to the screen edges with its
-            // content on the cards' left edge; a rounded card from sm up.
-            // Stack resets margins, so shift with left/width instead.
-            position: 'relative',
-            left: { xs: -16, sm: 0 },
-            width: { xs: 'calc(100% + 32px)', sm: '100%' },
-            borderRadius: { xs: 0, sm: '20px' },
-            px: 2,
-            py: 2,
-            bgcolor: sage.blueTint,
-            color: sage.blueText,
-            boxShadow: affirmationShadow,
-          }}
-        >
-          <LeafIcon size={20} weight="light" />
-          <Typography sx={{ color: sage.ink, textWrap: 'pretty' }}>
-            {encouragementFor(task.id)}
-          </Typography>
-        </Stack>
+        <TaskKindWords task={task} />
         <Card
           component="section"
           aria-label="Task details"

@@ -16,6 +16,7 @@ import {
   CaretRightIcon,
   HardDrivesIcon,
   type Icon,
+  LeafIcon,
   PaletteIcon,
   ShieldCheckIcon,
   UserCircleIcon,
@@ -25,6 +26,7 @@ import { can } from '@sage/shared';
 import type { ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AccountCard } from '../components/AccountCard';
+import { AffirmationsCard } from '../components/AffirmationsCard';
 import { AppearanceCard } from '../components/AppearanceCard';
 import { ArchiveCard } from '../components/ArchiveCard';
 import { EmailCard } from '../components/EmailCard';
@@ -58,6 +60,13 @@ function useSections(): Section[] {
       hint: 'How checkboxes look',
       icon: PaletteIcon,
       element: <AppearanceCard />,
+    },
+    {
+      path: 'kind-words',
+      label: 'Words of affirmation',
+      hint: 'Where kind words show up',
+      icon: LeafIcon,
+      element: <AffirmationsCard />,
     },
     ...(viewing
       ? []

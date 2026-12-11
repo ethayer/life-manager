@@ -21,6 +21,7 @@ import {
   undoTaskPatch,
 } from '@sage/shared';
 import type { SyncEngine } from './sync';
+import { markMovedOn } from './movedOn';
 
 const uuid = () => crypto.randomUUID();
 
@@ -243,6 +244,7 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
           : /^\d{4}-/.test(until)
             ? holdUntilDate(until, timeZone)
             : holdUntil(until as HoldChoice, timeZone);
+      markMovedOn(today());
       return patch(task.id, {
         status: TaskStatus.OnHold,
         holdUntil: at?.toISOString() ?? null,

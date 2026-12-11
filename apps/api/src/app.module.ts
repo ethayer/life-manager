@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AffirmationsModule } from './affirmations/affirmations.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { config, hasWebBuild } from './config.js';
 import { dataSourceOptions } from './database/data-source.js';
@@ -35,7 +34,6 @@ const webApp = hasWebBuild()
     AuthModule,
     ServerModule,
     SetupModule,
-    AffirmationsModule,
     SyncModule,
     HouseholdsModule,
     InvitesModule,

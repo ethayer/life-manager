@@ -1,10 +1,6 @@
 import { z } from 'zod';
 import { DAY_STATES, SEASONS, TIMES_OF_DAY } from '../vocabulary.js';
 
-/** Today's kind line, or null if every affirmation is turned off. */
-export const dailyAffirmationSchema = z.object({ text: z.string().nullable() });
-export type DailyAffirmation = z.infer<typeof dailyAffirmationSchema>;
-
 /**
  * When a phrase may show. Any chosen value within a signal matches (Morning
  * or Evening); every signal that is set must match (Evening and Weekend).
