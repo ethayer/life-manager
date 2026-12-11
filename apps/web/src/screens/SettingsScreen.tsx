@@ -59,22 +59,21 @@ function useSections(): Section[] {
     {
       path: 'appearance',
       label: 'Appearance',
-      hint: 'How checkboxes look',
+      hint: 'How checkboxes look, and how often kind words show',
       icon: PaletteIcon,
-      element: <AppearanceCard />,
+      element: (
+        <Stack spacing={2}>
+          <AppearanceCard />
+          <AffirmationsCard />
+        </Stack>
+      ),
     },
     {
       path: 'kind-words',
       label: 'Affirmations',
-      hint: 'Where kind words show up, and your phrases',
+      hint: 'The household’s kind phrases',
       icon: LeafIcon,
-      element: (
-        <Stack spacing={2}>
-          <AffirmationsCard />
-          <WeatherPlaceCard />
-          <PhrasesCard />
-        </Stack>
-      ),
+      element: <PhrasesCard />,
     },
     ...(viewing
       ? []
@@ -100,9 +99,14 @@ function useSections(): Section[] {
           {
             path: 'household',
             label: 'Household',
-            hint: 'People and invitations',
+            hint: 'People, invitations and your town for weather',
             icon: UsersThreeIcon,
-            element: <PeopleCard />,
+            element: (
+              <Stack spacing={2}>
+                <PeopleCard />
+                <WeatherPlaceCard />
+              </Stack>
+            ),
           },
         ]),
   ];

@@ -38,7 +38,7 @@ function nowLine(view: WeatherView) {
 }
 
 /**
- * Settings > Affirmations: the town the household's weather comes from.
+ * Settings > Household: the town the household's weather comes from.
  * Managers choose it; everyone sees it.
  */
 export function WeatherPlaceCard() {
