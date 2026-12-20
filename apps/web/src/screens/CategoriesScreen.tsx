@@ -116,32 +116,19 @@ const rowSx = {
   py: 1.5,
 } as const;
 
-/**
- * The name with what's due today, and the description, both shown
- * before the category is opened.
- */
+/** The name and the description, both shown before the category is opened. */
 function CategoryHeading({
   name,
-  dueToday,
   description,
 }: {
   name: string;
-  dueToday: number;
   description: string | null;
 }) {
   return (
     <Stack spacing={0.25} sx={{ minWidth: 0, flex: 1 }}>
-      <Stack
-        direction="row"
-        sx={{ alignItems: 'baseline', columnGap: 1, flexWrap: 'wrap' }}
-      >
-        <Typography variant="h3" component="h2">
-          {name}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {dueToday ? `${dueToday} due today` : 'You’re all caught up!'}
-        </Typography>
-      </Stack>
+      <Typography variant="h3" component="h2">
+        {name}
+      </Typography>
       {description && (
         <Typography
           component="span"
@@ -210,7 +197,6 @@ const collide: CollisionDetection = (args) => {
  */
 function CategoryTile({
   category,
-  dueToday,
   editing,
   expanded,
   dropTarget,
@@ -219,7 +205,6 @@ function CategoryTile({
   onMore,
 }: {
   category: CategoryRow;
-  dueToday: number;
   editing: boolean;
   expanded: boolean;
   /** A task is being dragged over this closed category. */
@@ -301,7 +286,6 @@ function CategoryTile({
           <IconCircle icon={category.icon} />
           <CategoryHeading
             name={category.name}
-            dueToday={dueToday}
             description={category.description}
           />
         </ButtonBase>
@@ -707,7 +691,6 @@ export function CategoriesScreen() {
                     <CategoryTile
                       key={c.id}
                       category={c}
-                      dueToday={summaries.byCategory.get(c.id)?.dueToday ?? 0}
                       editing={editing}
                       expanded={isOpen(c.id)}
                       dropTarget={overClosed === c.id}
