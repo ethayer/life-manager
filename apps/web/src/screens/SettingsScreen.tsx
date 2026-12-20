@@ -19,6 +19,7 @@ import {
   LeafIcon,
   PaletteIcon,
   ShieldCheckIcon,
+  TagIcon,
   UserCircleIcon,
   UsersThreeIcon,
 } from '@phosphor-icons/react';
@@ -34,6 +35,7 @@ import { ArchiveCard } from '../components/ArchiveCard';
 import { EmailCard } from '../components/EmailCard';
 import { PeopleCard } from '../components/PeopleCard';
 import { SecurityCard } from '../components/SecurityCard';
+import { TagsCard } from '../components/TagsCard';
 import { useUser } from '../lib/session';
 import { PageTitle } from '../components/PageTitle';
 
@@ -67,6 +69,13 @@ function useSections(): Section[] {
           <AffirmationsCard />
         </Stack>
       ),
+    },
+    {
+      path: 'tags',
+      label: 'Tags',
+      hint: 'Rename or delete your tags',
+      icon: TagIcon,
+      element: <TagsCard />,
     },
     {
       path: 'kind-words',
