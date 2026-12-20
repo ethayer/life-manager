@@ -8,6 +8,7 @@ import { QuickAddProvider } from './components/QuickAddProvider';
 import { ToastProvider } from './components/toast';
 import { CategoriesScreen } from './screens/CategoriesScreen';
 import { CategoryScreen } from './screens/CategoryScreen';
+import { TagScreen } from './screens/TagScreen';
 import { useSession } from './lib/session';
 import { EmailSignInScreen } from './screens/EmailSignInScreen';
 import { JoinScreen } from './screens/JoinScreen';
@@ -79,6 +80,7 @@ export function App() {
                       path="/categories/:id"
                       element={<CategoryScreen />}
                     />
+                    <Route path="/tags/:id" element={<TagScreen />} />
                     <Route
                       path="/goals"
                       element={<PlaceholderScreen title="Goals" kindWords />}

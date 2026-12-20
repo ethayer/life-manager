@@ -335,8 +335,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   // On a category page, new tasks start in that category.
   const onCategory = /^\/categories\/([^/]+)/.exec(pathname)?.[1];
   const add = () => quickAdd(onCategory ? { categoryId: onCategory } : {});
+  // A tag's page sits under Categories, where its filters are.
+  const navPath = pathname.startsWith('/tags/') ? '/categories' : pathname;
   const current =
-    nav.find((n) => n.path !== '/' && pathname.startsWith(n.path))?.path ?? '/';
+    nav.find((n) => n.path !== '/' && navPath.startsWith(n.path))?.path ?? '/';
 
   // The wrapper is a size container so full-bleed banners can reach its edges
   // (50cqw) from inside the centred column.
