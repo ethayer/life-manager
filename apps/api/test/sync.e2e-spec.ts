@@ -313,6 +313,62 @@ describe('Sync (e2e)', () => {
     );
   });
 
+  it('tags tasks, keeps names unique, and lets go of deleted tags', async () => {
+    const start = await pull(erik);
+    const categoryId = start.body.categories[0].id;
+    const errand = randomUUID();
+    const quick = randomUUID();
+    const task = newTask(categoryId, { tagIds: [errand] });
+    await push(erik, [
+      op('tag', 'put', errand, { name: 'Errand' }),
+      op('tag', 'put', quick, { name: 'Quick' }),
+      op('task', 'put', task.id, task),
+    ]);
+    let res = await pull(erik);
+    expect(res.body.tags.map((t: { name: string }) => t.name).sort()).toEqual([
+      'Errand',
+      'Quick',
+    ]);
+    expect(res.body.tags[0]).not.toHaveProperty('color');
+    const row = () =>
+      res.body.tasks.find((t: { id: string }) => t.id === task.id);
+    expect(row().tagIds).toEqual([errand]);
+
+    // Same name, other case: refused.
+    const dupe = await push(erik, [
+      op('tag', 'put', randomUUID(), { name: 'errand' }),
+    ]);
+    expect(dupe.body.rejected).toHaveLength(1);
+
+    // Setting tagIds replaces them; unknown ids are skipped.
+    await push(erik, [
+      op('task', 'patch', task.id, { tagIds: [quick, randomUUID()] }),
+    ]);
+    res = await pull(erik);
+    expect(row().tagIds).toEqual([quick]);
+
+    // A put without tagIds (an older app) keeps the task's tags.
+    const { tagIds: _t, ...older } = task;
+    await push(erik, [op('task', 'put', task.id, older)]);
+    res = await pull(erik);
+    expect(row().tagIds).toEqual([quick]);
+
+    // Deleting a tag takes it off its tasks, and an incremental pull says so.
+    const before = res.body.cursor;
+    await push(erik, [
+      op('tag', 'patch', errand, { name: 'Errands' }),
+      op('tag', 'delete', quick),
+    ]);
+    const next = await pull(erik, before);
+    expect(next.body.removed).toContainEqual({ entity: 'tag', id: quick });
+    expect(next.body.tags).toEqual([
+      expect.objectContaining({ id: errand, name: 'Errands' }),
+    ]);
+    expect(
+      next.body.tasks.find((t: { id: string }) => t.id === task.id).tagIds,
+    ).toEqual([]);
+  });
+
   it('adds, renames and archives categories', async () => {
     const id = randomUUID();
     await push(erik, [
