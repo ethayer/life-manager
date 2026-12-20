@@ -9,6 +9,15 @@ export function components(s: Scheme): Components<Theme> {
     MuiCssBaseline: {
       styleOverrides: {
         body: { WebkitFontSmoothing: 'antialiased' },
+        // iOS zooms in on any field under 16px when it's focused, and the
+        // installed app then stays zoomed. On iOS only, fields are at least
+        // 16px; bigger ones (task titles) keep their size. 1em is the size
+        // the field inherits from its MUI wrapper.
+        '@supports (-webkit-touch-callout: none)': {
+          'input, textarea, select, [contenteditable="true"]': {
+            fontSize: 'max(16px, 1em) !important',
+          },
+        },
         '@media (prefers-reduced-motion: reduce)': {
           '*, *::before, *::after': {
             transitionDuration: '0.01ms !important',
