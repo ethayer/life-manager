@@ -34,7 +34,6 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AffirmationCard } from './AffirmationCard';
 import {
   ArchiveIcon,
   ArrowLeftIcon,
@@ -82,27 +81,9 @@ import { useTaskMatchPicker } from './TaskMatches';
 import { useToast } from './toast';
 import { ResizablePane } from './ResizablePane';
 import { RichTextField } from './richText/RichTextField';
-import { useKindPick } from '../lib/kindWords';
 
 /** Desktop: a white side panel. Phone: a page of white cards on sage. */
 type Layout = 'panel' | 'page';
-
-/**
- * Kind words for this task, from your own phrases, the same each time you
- * open it. Shown only with kind words in many places.
- */
-function TaskKindWords({ task }: { task: TaskRow }) {
-  const words = useKindPick('taskDetail', {
-    seed: task.id,
-    categoryId: task.categoryId,
-  });
-  if (!words) return null;
-  return (
-    <AffirmationCard n={0} bleed={16} iconName={words.icon}>
-      {words.text}
-    </AffirmationCard>
-  );
-}
 
 /** Small links inside field rows, in the deep sage text shade. */
 const linkSx = {
@@ -1074,7 +1055,6 @@ function TaskForm({
         <Box sx={{ px: 0.5 }}>{titleRow}</Box>
         {matches.list}
         {heldNote}
-        <TaskKindWords task={task} />
         <Card
           component="section"
           aria-label="Task details"

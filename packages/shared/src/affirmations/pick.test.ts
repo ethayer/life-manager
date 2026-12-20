@@ -129,11 +129,11 @@ describe('pickAffirmation', () => {
   });
 
   it('skips recent picks while others are left', () => {
-    const pick = pickAffirmation(phrases, moment(), 'taskDetail', {
+    const pick = pickAffirmation(phrases, moment(), 'categoryHeader', {
       recent: ['a'],
     });
     expect(pick?.id).toBe('b');
-    const only = pickAffirmation(phrases, moment(), 'taskDetail', {
+    const only = pickAffirmation(phrases, moment(), 'categoryHeader', {
       recent: ['a', 'b'],
     });
     expect(['a', 'b']).toContain(only?.id);
