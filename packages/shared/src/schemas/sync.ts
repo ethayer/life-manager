@@ -57,6 +57,23 @@ export const categoryPatchSchema = z
   })
   .partial();
 
+/** A free label across categories, such as errand or 5-minutes. */
+export const tagRowSchema = z.object({
+  id: z.uuid(),
+  ownerUserId: z.uuid().nullable(),
+  name: z.string(),
+  version: z.number().int(),
+});
+export type TagRow = z.infer<typeof tagRowSchema>;
+
+export const TAG_NAME_MAX = 60;
+const tagFields = { name: z.string().trim().min(1).max(TAG_NAME_MAX) };
+export const tagPutSchema = z.object({ id: z.uuid(), ...tagFields });
+export const tagPatchSchema = z.object(tagFields).partial();
+
+/** A task's tags, all of them: setting it replaces the ones it had. */
+const tagIdsSchema = z.array(z.uuid()).max(50);
+
 const taskFields = {
   categoryId: z.uuid(),
   title: z.string().trim().min(1).max(300),
@@ -80,17 +97,25 @@ export const taskRowSchema = z.object({
   id: z.uuid(),
   ownerUserId: z.uuid().nullable(),
   ...taskFields,
+  /** Missing from rows an older app saved before tags. */
+  tagIds: tagIdsSchema.optional(),
   version: z.number().int(),
   createdAt: instant,
   updatedAt: instant,
 });
 export type TaskRow = z.infer<typeof taskRowSchema>;
 
-export const taskPutSchema = z.object({ id: z.uuid(), ...taskFields });
+export const taskPutSchema = z.object({
+  id: z.uuid(),
+  ...taskFields,
+  /** Left out (older apps): the task keeps the tags it has. */
+  tagIds: tagIdsSchema.optional(),
+});
 export type TaskPut = z.infer<typeof taskPutSchema>;
 export const taskPatchSchema = z
   .object({
     ...taskFields,
+    tagIds: tagIdsSchema,
     /** Delete now: takes an archived one out of the Archive for good. */
     coldStoredAt: instant,
   })
@@ -193,6 +218,7 @@ export const SYNC_ENTITIES = [
   'completion',
   'dayOrder',
   'affirmation',
+  'tag',
 ] as const;
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];
 
@@ -227,6 +253,8 @@ export const pullResultSchema = z.object({
   subTasks: z.array(subTaskRowSchema),
   completions: z.array(completionRowSchema),
   affirmations: z.array(affirmationRowSchema),
+  /** An older server sends none. */
+  tags: z.array(tagRowSchema).optional(),
   /** When present, all of your recent My day placements: replace yours. */
   dayPlacements: z.array(dayPlacementRowSchema).optional(),
   removed: z.array(z.object({ entity: z.string(), id: z.uuid() })),

@@ -53,6 +53,7 @@ export function blankTask(): Omit<TaskRow, 'id' | 'createdAt' | 'updatedAt'> {
     completedAt: null,
     sortOrder: Date.now() % 1_000_000_000,
     deletedAt: null,
+    tagIds: [],
     version: 0,
   };
 }
@@ -75,6 +76,11 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
           data: { date, taskIds },
         },
       ]);
+    },
+
+    /** A task's tags become exactly these. */
+    setTags(id: string, tagIds: string[]) {
+      return patch(id, { tagIds });
     },
 
     /** Saves a task made in the form, with its steps, in one go. */

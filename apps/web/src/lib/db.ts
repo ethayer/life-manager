@@ -5,6 +5,7 @@ import type {
   DayPlacementRow,
   SubTaskRow,
   SyncOp,
+  TagRow,
   TaskRow,
 } from '@sage/shared';
 import Dexie, { type EntityTable } from 'dexie';
@@ -31,6 +32,7 @@ export class SageDb extends Dexie {
   completions!: EntityTable<CompletionRow, 'id'>;
   dayPlacements!: EntityTable<DayPlacementRow, 'id'>;
   affirmations!: EntityTable<AffirmationRow, 'id'>;
+  tags!: EntityTable<TagRow, 'id'>;
   outbox!: EntityTable<OutboxOp, 'seq'>;
   meta!: EntityTable<Meta, 'key'>;
 
@@ -50,6 +52,10 @@ export class SageDb extends Dexie {
     // Forgetting the cursor makes the next pull a full one, which fills it.
     this.version(3)
       .stores({ affirmations: 'id, bucket' })
+      .upgrade((tx) => tx.table('meta').delete('cursor'));
+    // Tags, and each task's tagIds: a full pull fills both.
+    this.version(4)
+      .stores({ tags: 'id' })
       .upgrade((tx) => tx.table('meta').delete('cursor'));
   }
 

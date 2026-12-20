@@ -4,10 +4,12 @@ import type {
   CompletionRow,
   DayPlacementRow,
   SubTaskRow,
+  TagRow,
   TaskRow,
 } from '@sage/shared';
 import type { Affirmation } from '../affirmations/affirmation.entity.js';
 import type { Category } from '../categories/category.entity.js';
+import type { Tag } from '../tags/tag.entity.js';
 import type { Completion } from '../tasks/entities/completion.entity.js';
 import type { DayPlacement } from '../tasks/entities/day-placement.entity.js';
 import type { SubTask } from '../tasks/entities/sub-task.entity.js';
@@ -27,7 +29,7 @@ export const categoryRow = (c: Category): CategoryRow => ({
   deletedAt: iso(c.deletedAt),
 });
 
-export const taskRow = (t: Task): TaskRow => ({
+export const taskRow = (t: Task, tagIds: string[] = []): TaskRow => ({
   id: t.id,
   ownerUserId: t.ownerUserId,
   categoryId: t.categoryId,
@@ -45,6 +47,7 @@ export const taskRow = (t: Task): TaskRow => ({
   completedAt: iso(t.completedAt),
   sortOrder: t.sortOrder,
   deletedAt: iso(t.deletedAt),
+  tagIds,
   version: t.version,
   createdAt: t.createdAt.toISOString(),
   updatedAt: t.updatedAt.toISOString(),
@@ -87,4 +90,11 @@ export const affirmationRow = (a: Affirmation): AffirmationRow => ({
   defaultKey: a.defaultKey ?? null,
   version: a.version,
   deletedAt: iso(a.deletedAt),
+});
+
+export const tagRow = (t: Tag): TagRow => ({
+  id: t.id,
+  ownerUserId: t.ownerUserId,
+  name: t.name,
+  version: t.version,
 });

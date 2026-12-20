@@ -15,6 +15,8 @@ import {
   subTaskPatchSchema,
   subTaskPutSchema,
   type SyncOp,
+  tagPatchSchema,
+  tagPutSchema,
   taskPatchSchema,
   taskPutSchema,
 } from '@sage/shared';
@@ -34,6 +36,8 @@ import { EventsService } from '../events/events.service.js';
 import { Completion } from '../tasks/entities/completion.entity.js';
 import { DayPlacement } from '../tasks/entities/day-placement.entity.js';
 import { SubTask } from '../tasks/entities/sub-task.entity.js';
+import { Tag } from '../tags/tag.entity.js';
+import { TaskTag } from '../tasks/entities/task-tag.entity.js';
 import { Task } from '../tasks/entities/task.entity.js';
 import { Change } from './change.entity.js';
 import { cleanRichText, type RichTextKind } from './rich-text.js';
@@ -43,6 +47,7 @@ import {
   completionRow,
   dayPlacementRow,
   subTaskRow,
+  tagRow,
   taskRow,
 } from './rows.js';
 
@@ -181,6 +186,8 @@ export class SyncService {
         return this.applyDayOrder(m, user, op);
       case 'affirmation':
         return this.applyAffirmation(m, user, op);
+      case 'tag':
+        return this.applyTag(m, user, op);
     }
   }
 
@@ -259,13 +266,14 @@ export class SyncService {
       throw new Rejected('That task isn’t here any more.');
     }
     if (op.kind === 'put') {
-      const data = withCleanText(
+      const { tagIds, ...data } = withCleanText(
         this.parse(taskPutSchema, { ...op.data, id: op.id }),
         'notes',
       );
       await this.checkCategory(m, user, data.categoryId);
       if (existing) {
         await repo.save(repo.merge(existing, withDates(data) as never));
+        if (tagIds) await this.setTaskTags(m, user, op.id, tagIds);
       } else {
         if (await repo.exists({ where: { id: op.id }, withDeleted: true })) {
           throw new Rejected('That task isn’t yours.');
@@ -277,15 +285,17 @@ export class SyncService {
             ownerUserId: user.id,
           } as Partial<Task>),
         );
+        if (tagIds) await this.setTaskTags(m, user, op.id, tagIds);
       }
       return;
     }
     if (!existing) throw new Rejected('That task isn’t here any more.');
     const patch = withCleanText(this.parse(taskPatchSchema, op.data), 'notes');
     if (patch.categoryId) await this.checkCategory(m, user, patch.categoryId);
-    const { deletedAt, coldStoredAt, ...rest } = withDates(patch);
+    const { deletedAt, coldStoredAt, tagIds, ...rest } = withDates(patch);
     if (coldStoredAt) return this.removeNow(m, Task, existing);
     await repo.save(repo.merge(existing, rest as never));
+    if (tagIds) await this.setTaskTags(m, user, existing.id, tagIds);
     if (deletedAt === null) {
       // Restored from the Archive.
       if (existing.deletedAt) await repo.restore(existing.id);
@@ -293,6 +303,85 @@ export class SyncService {
       existing.deletedAt = deletedAt as unknown as Date;
       await repo.save(existing);
     }
+  }
+
+  /** Tags this person may use: their own and the household's. */
+  private async visibleTags(m: EntityManager, user: AuthUser, ids?: string[]) {
+    return m.getRepository(Tag).find({
+      where: this.visible(user).map((w) => ({
+        ...w,
+        ...(ids ? { id: In(ids) } : {}),
+      })),
+    });
+  }
+
+  /** A task's tags become exactly these; ones out of reach are skipped. */
+  private async setTaskTags(
+    m: EntityManager,
+    user: AuthUser,
+    taskId: string,
+    tagIds: string[],
+  ) {
+    const ids = [...new Set(tagIds)];
+    const allowed = ids.length
+      ? new Set((await this.visibleTags(m, user, ids)).map((t) => t.id))
+      : new Set<string>();
+    const repo = m.getRepository(TaskTag);
+    await repo.delete({ taskId });
+    const keep = ids.filter((id) => allowed.has(id));
+    if (keep.length) await repo.insert(keep.map((tagId) => ({ taskId, tagId })));
+  }
+
+  /**
+   * A tag. Deleting one takes it off every task (no Archive: it's only a
+   * label), and those tasks are sent again so devices drop it too.
+   */
+  private async applyTag(m: EntityManager, user: AuthUser, op: SyncOp) {
+    const repo = m.getRepository(Tag);
+    const [existing] = await this.visibleTags(m, user, [op.id]);
+    if (op.kind === 'delete') {
+      if (!existing) return;
+      const links = await m.getRepository(TaskTag).findBy({ tagId: op.id });
+      await m.getRepository(TaskTag).delete({ tagId: op.id });
+      await repo.delete(op.id);
+      if (links.length) {
+        await m.getRepository(Change).insert(
+          links.map((l) => ({
+            householdId: user.householdId,
+            entity: 'task',
+            entityId: l.taskId,
+          })),
+        );
+      }
+      return;
+    }
+    const { name } =
+      op.kind === 'put'
+        ? this.parse(tagPutSchema, { ...op.data, id: op.id })
+        : this.parse(tagPatchSchema, op.data);
+    if (name !== undefined) {
+      const lower = name.toLocaleLowerCase();
+      const clash = (await this.visibleTags(m, user)).find(
+        (t) => t.id !== op.id && t.name.toLocaleLowerCase() === lower,
+      );
+      if (clash) throw new Rejected(`You already have a tag called “${clash.name}”.`);
+    }
+    if (existing) {
+      if (name !== undefined) await repo.save(repo.merge(existing, { name }));
+      return;
+    }
+    if (op.kind !== 'put') throw new Rejected('That tag isn’t here any more.');
+    if (await repo.exists({ where: { id: op.id }, withDeleted: true })) {
+      throw new Rejected('That tag isn’t yours.');
+    }
+    await repo.save(
+      repo.create({
+        id: op.id,
+        name,
+        householdId: user.householdId,
+        ownerUserId: user.id,
+      }),
+    );
   }
 
   /**
@@ -538,6 +627,7 @@ export class SyncService {
       subTasks: [],
       completions: [],
       affirmations: [],
+      tags: [],
       removed: [],
     };
 
@@ -563,9 +653,10 @@ export class SyncService {
         where: this.visible(user).map((w) => ({ ...w, id: In(taskIds) })),
         withDeleted: true,
       });
+      const tagIds = await this.tagIdsByTask(tasks.map((t) => t.id));
       for (const t of tasks) {
         if (t.coldStoredAt) result.removed.push({ entity: 'task', id: t.id });
-        else result.tasks.push(taskRow(t));
+        else result.tasks.push(taskRow(t, tagIds.get(t.id)));
       }
     }
 
@@ -622,10 +713,36 @@ export class SyncService {
       }
     }
 
+    const changedTags = ids('tag');
+    if (changedTags.length) {
+      const rows = await this.visibleTags(this.db.manager, user, changedTags);
+      result.tags = rows.map(tagRow);
+      const found = new Set(rows.map((t) => t.id));
+      for (const id of changedTags) {
+        if (!found.has(id)) result.removed.push({ entity: 'tag', id });
+      }
+    }
+
     if (ids('dayOrder').length) {
       result.dayPlacements = await this.dayPlacements(user);
     }
     return result;
+  }
+
+  /** Each task's tag ids, for the rows sent to devices. */
+  private async tagIdsByTask(taskIds: string[]) {
+    const out = new Map<string, string[]>();
+    for (let i = 0; i < taskIds.length; i += 500) {
+      const links = await this.db
+        .getRepository(TaskTag)
+        .findBy({ taskId: In(taskIds.slice(i, i + 500)) });
+      for (const l of links) {
+        const list = out.get(l.taskId) ?? [];
+        list.push(l.tagId);
+        out.set(l.taskId, list);
+      }
+    }
+    return out;
   }
 
   private async visibleTaskIds(
@@ -665,6 +782,8 @@ export class SyncService {
       withDeleted: true,
     });
     const taskIds = tasks.map((t) => t.id);
+    const tagIds = await this.tagIdsByTask(taskIds);
+    const tags = await this.visibleTags(this.db.manager, user);
     const chunks = <T>(list: T[], size = 500) =>
       Array.from({ length: Math.ceil(list.length / size) }, (_, i) =>
         list.slice(i * size, i * size + size),
@@ -686,10 +805,11 @@ export class SyncService {
       cursor,
       full: true,
       categories: categories.map(categoryRow),
-      tasks: tasks.map(taskRow),
+      tasks: tasks.map((t) => taskRow(t, tagIds.get(t.id))),
       subTasks: subTasks.map(subTaskRow),
       completions: completions.map(completionRow),
       affirmations: affirmations.map(affirmationRow),
+      tags: tags.map(tagRow),
       dayPlacements: await this.dayPlacements(user),
       removed: [],
     };
