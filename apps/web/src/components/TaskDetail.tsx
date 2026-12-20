@@ -16,10 +16,29 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  type Modifier,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { AffirmationCard } from './AffirmationCard';
 import {
   ArchiveIcon,
   ArrowLeftIcon,
+  DotsSixVerticalIcon,
   DotsThreeIcon,
   PauseIcon,
   PlusIcon,
@@ -406,6 +425,111 @@ interface StepOps {
   add: (title: string, sortOrder: number) => void;
   update: (id: string, data: { title?: string; done?: boolean }) => void;
   remove: (id: string) => void;
+  /** Saves the steps in this order of ids. */
+  reorder: (ids: string[]) => void;
+}
+
+/** Steps only move up and down. */
+const upAndDown: Modifier = ({ transform }) => ({ ...transform, x: 0 });
+
+/** One step, dragged by its handle into a new place. */
+function SortableStep({
+  step: s,
+  layout,
+  size,
+  ops,
+}: {
+  step: SubTaskRow;
+  layout: Layout;
+  size: number;
+  ops: StepOps;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: s.id });
+  return (
+    <Stack
+      component="li"
+      ref={setNodeRef}
+      direction="row"
+      spacing={0.5}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      sx={{
+        alignItems: 'center',
+        py: layout === 'page' ? 0.5 : 0,
+        position: 'relative',
+        zIndex: isDragging ? 1 : undefined,
+        bgcolor: isDragging ? 'background.paper' : undefined,
+        boxShadow: isDragging ? '0 8px 24px rgba(31, 42, 31, 0.16)' : undefined,
+        borderRadius: '8px',
+        '&:hover .step-tool, &:focus-within .step-tool': { opacity: 1 },
+      }}
+    >
+      <Box sx={{ ml: -1 }}>
+        <RoundCheck
+          size={size}
+          checked={s.done}
+          label={s.title}
+          onChange={(v) => ops.update(s.id, { done: v })}
+        />
+      </Box>
+      <InputBase
+        key={`${s.id}-${s.version}`}
+        defaultValue={s.title}
+        onBlur={(e) => {
+          const v = e.target.value.trim();
+          if (!v) ops.remove(s.id);
+          else if (v !== s.title) ops.update(s.id, { title: v });
+        }}
+        onKeyDown={(e) =>
+          e.key === 'Enter' && (e.target as HTMLInputElement).blur()
+        }
+        inputProps={{ 'aria-label': 'Step' }}
+        sx={{
+          flex: 1,
+          typography: layout === 'page' ? 'body1' : 'body2',
+          color: s.done ? 'text.secondary' : 'text.primary',
+        }}
+      />
+      <IconButton
+        className="step-tool"
+        size="small"
+        aria-label={`Remove ${s.title}`}
+        onClick={() => ops.remove(s.id)}
+        sx={{ opacity: { xs: 1, md: 0 }, color: 'text.secondary' }}
+      >
+        <XIcon size={16} />
+      </IconButton>
+      <Box
+        ref={setActivatorNodeRef}
+        className="step-tool"
+        {...attributes}
+        {...listeners}
+        aria-label={`Move ${s.title}`}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          px: 0.5,
+          alignSelf: 'stretch',
+          color: 'text.secondary',
+          cursor: isDragging ? 'grabbing' : 'grab',
+          touchAction: 'none',
+          opacity: { xs: 0.6, md: isDragging ? 1 : 0 },
+          transition: 'opacity 150ms',
+          borderRadius: '6px',
+          '&:focus-visible': { outline: 2, outlineColor: 'primary.main' },
+        }}
+      >
+        <DotsSixVerticalIcon size={16} weight="bold" />
+      </Box>
+    </Stack>
+  );
 }
 
 function Subtasks({
@@ -421,6 +545,36 @@ function Subtasks({
   const [title, setTitle] = useState('');
   const size = layout === 'page' ? 24 : 20;
   const done = steps.filter((s) => s.done).length;
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 3 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+  // Shown at once while the new order saves.
+  const [moving, setMoving] = useState<string[] | null>(null);
+  const byId = new Map(steps.map((s) => [s.id, s]));
+  const ids =
+    moving &&
+    moving.length === steps.length &&
+    moving.every((id) => byId.has(id))
+      ? moving
+      : steps.map((s) => s.id);
+  // Once the saved steps show the new order, follow them again.
+  const saved = steps.map((s) => s.id).join();
+  useEffect(() => {
+    if (moving && moving.join() === saved) setMoving(null);
+  }, [moving, saved]);
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const next = arrayMove(
+      ids,
+      ids.indexOf(String(active.id)),
+      ids.indexOf(String(over.id)),
+    );
+    setMoving(next);
+    ops.reorder(next);
+  };
   const add = () => {
     if (title.trim()) {
       ops.add(title.trim(), (steps.at(-1)?.sortOrder ?? 0) + 1);
@@ -448,55 +602,24 @@ function Subtasks({
                 : {},
           }}
         >
-          {steps.map((s) => (
-            <Stack
-              component="li"
-              key={s.id}
-              direction="row"
-              spacing={0.5}
-              sx={{
-                alignItems: 'center',
-                py: layout === 'page' ? 0.5 : 0,
-                '&:hover .remove, &:focus-within .remove': { opacity: 1 },
-              }}
-            >
-              <Box sx={{ ml: -1 }}>
-                <RoundCheck
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            modifiers={[upAndDown]}
+            onDragEnd={onDragEnd}
+          >
+            <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+              {ids.map((id) => (
+                <SortableStep
+                  key={id}
+                  step={byId.get(id)!}
+                  layout={layout}
                   size={size}
-                  checked={s.done}
-                  label={s.title}
-                  onChange={(v) => ops.update(s.id, { done: v })}
+                  ops={ops}
                 />
-              </Box>
-              <InputBase
-                key={`${s.id}-${s.version}`}
-                defaultValue={s.title}
-                onBlur={(e) => {
-                  const v = e.target.value.trim();
-                  if (!v) ops.remove(s.id);
-                  else if (v !== s.title) ops.update(s.id, { title: v });
-                }}
-                onKeyDown={(e) =>
-                  e.key === 'Enter' && (e.target as HTMLInputElement).blur()
-                }
-                inputProps={{ 'aria-label': 'Step' }}
-                sx={{
-                  flex: 1,
-                  typography: layout === 'page' ? 'body1' : 'body2',
-                  color: s.done ? 'text.secondary' : 'text.primary',
-                }}
-              />
-              <IconButton
-                className="remove"
-                size="small"
-                aria-label={`Remove ${s.title}`}
-                onClick={() => ops.remove(s.id)}
-                sx={{ opacity: { xs: 1, md: 0 }, color: 'text.secondary' }}
-              >
-                <XIcon size={16} />
-              </IconButton>
-            </Stack>
-          ))}
+              ))}
+            </SortableContext>
+          </DndContext>
         </Box>
       )}
       {adding ? (
@@ -996,6 +1119,7 @@ function EditTask({
           void actions.addStep(task.id, title, sortOrder),
         update: (id, data) => void actions.updateStep(id, data),
         remove: (id) => void actions.removeStep(id),
+        reorder: (ids) => void actions.reorderSteps(steps, ids),
       }}
     />
   );
@@ -1075,6 +1199,13 @@ function NewTask({
             list.map((st) => (st.id === id ? { ...st, ...data } : st)),
           ),
         remove: (id) => setSteps((list) => list.filter((st) => st.id !== id)),
+        reorder: (ids) =>
+          setSteps((list) =>
+            ids.map((id, i) => ({
+              ...list.find((st) => st.id === id)!,
+              sortOrder: i + 1,
+            })),
+          ),
       }}
       creating={{
         categorySuggested: !!guess,

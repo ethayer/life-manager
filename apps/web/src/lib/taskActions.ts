@@ -275,6 +275,22 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
       return engine.write([{ entity: 'subTask', kind: 'patch', id, data }]);
     },
 
+    /** Saves a task's steps in the order of `ids`, writing only the moved ones. */
+    reorderSteps(steps: SubTaskRow[], ids: string[]) {
+      const now = new Map(steps.map((st) => [st.id, st.sortOrder]));
+      return engine.write(
+        ids
+          .map((id, i) => ({ id, sortOrder: i + 1 }))
+          .filter(({ id, sortOrder }) => now.get(id) !== sortOrder)
+          .map(({ id, sortOrder }) => ({
+            entity: 'subTask' as const,
+            kind: 'patch' as const,
+            id,
+            data: { sortOrder },
+          })),
+      );
+    },
+
     removeStep(id: string) {
       return engine.write([{ entity: 'subTask', kind: 'delete', id }]);
     },

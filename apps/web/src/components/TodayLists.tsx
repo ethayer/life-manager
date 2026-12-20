@@ -168,7 +168,7 @@ export function TodayLists({
     [today, user.timezone],
   );
   const completions = useCompletionsSince(startOfDay);
-  const [showDone, setShowDone] = useState(true);
+  const [showDone, setShowDone] = useState(false);
   const [grouping, setGrouping] = useTodayGrouping();
 
   const categoryOrder = useMemo(
@@ -340,8 +340,8 @@ export function TodayLists({
           }}
         >
           {tomorrowTasks.length
-            ? `Tomorrow · ${tomorrowTasks.length} planned`
-            : 'Tomorrow · nothing planned yet'}
+            ? `Planned for tomorrow · ${tomorrowTasks.length}`
+            : 'Nothing planned for tomorrow yet'}
         </Button>
         <Collapse in={showTomorrow && tomorrowTasks.length > 0} unmountOnExit>
           {restLine && (
