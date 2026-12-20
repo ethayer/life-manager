@@ -52,12 +52,8 @@ export function TodayScreen() {
   const back = useWelcomeBack(dateInZone(user.timezone));
   const welcome = useKindPick('welcomeBack');
 
-  const firstName = user.displayName.split(/\s+/)[0];
-  // A greeting can name you itself ({name}); otherwise the name follows.
-  const named = !!greeting && !!firstName && greeting.includes(firstName);
-  const title = named
-    ? greeting
-    : `${greeting ?? plainGreeting(moment)}, ${firstName}`;
+  // A greeting shows exactly as written; {name} marks where the name goes.
+  const title = greeting ?? plainGreeting(moment);
   const shown = allDone ? finish : ((back ? welcome : null) ?? card);
   const line = shown?.text ?? (allDone ? ALL_DONE : FALLBACK);
 

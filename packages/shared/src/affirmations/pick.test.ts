@@ -103,6 +103,21 @@ describe('fillPhrase', () => {
     expect(fillPhrase('{left}', moment({ left: 1 }))).toBe('one thing');
     expect(fillPhrase('{days}', moment({ streak: 21 }))).toBe('21 days');
   });
+
+  it('names you only where the phrase says {name}', () => {
+    expect(fillPhrase('Good morning', moment())).toBe('Good morning');
+    expect(fillPhrase('Still up, {name}? Go gently', moment())).toBe(
+      'Still up, Erik? Go gently',
+    );
+  });
+
+  it('drops {name} cleanly when there is no name', () => {
+    const nameless = moment({ name: '' });
+    expect(fillPhrase('Good morning, {name}', nameless)).toBe('Good morning');
+    expect(fillPhrase('Still up, {name}? Go gently', nameless)).toBe(
+      'Still up? Go gently',
+    );
+  });
 });
 
 describe('pickAffirmation', () => {

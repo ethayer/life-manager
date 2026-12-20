@@ -29,66 +29,67 @@ export interface DefaultAffirmation {
  * The starting phrases every household gets, written to be kind and plain.
  * Agreed with Erik on 2026-12-11. A new key here reaches existing
  * households on the server's next start; edited phrases are left alone.
+ * Greetings show exactly as written: put {name} where the name should go.
  */
 export const DEFAULT_AFFIRMATIONS: ReadonlyArray<DefaultAffirmation> = [
   {
     key: 'greeting.morning',
     bucket: 'greeting',
-    text: 'Good morning',
+    text: 'Good morning, {name}',
     conditions: { timesOfDay: ['morning'] },
   },
   {
     key: 'greeting.freshStart',
     bucket: 'greeting',
-    text: 'A fresh start',
+    text: 'A fresh start, {name}',
     conditions: { timesOfDay: ['morning'] },
   },
   {
     key: 'greeting.afternoon',
     bucket: 'greeting',
-    text: 'Good afternoon',
+    text: 'Good afternoon, {name}',
     conditions: { timesOfDay: ['afternoon'] },
   },
   {
     key: 'greeting.evening',
     bucket: 'greeting',
-    text: 'Good evening',
+    text: 'Good evening, {name}',
     conditions: { timesOfDay: ['evening'] },
   },
   {
     key: 'greeting.lateNight',
     bucket: 'greeting',
-    text: 'Still up? Go gently',
+    text: 'Still up, {name}? Go gently',
     conditions: { timesOfDay: ['lateNight'] },
   },
   {
     key: 'greeting.takeItSlowly',
     bucket: 'greeting',
-    text: 'Morning. Take it slowly',
+    text: 'Morning, {name}. Take it slowly',
     conditions: { timesOfDay: ['morning'] },
   },
   {
     key: 'greeting.weekend',
     bucket: 'greeting',
-    text: 'Welcome to the weekend',
+    text: 'Welcome to the weekend, {name}',
     conditions: { timesOfDay: ['morning'], days: [0, 6] },
   },
   {
     key: 'greeting.quietWeek',
     bucket: 'greeting',
-    text: 'A quiet start to the week',
+    text: 'A quiet start to the week, {name}',
     conditions: { timesOfDay: ['morning'], days: [1] },
   },
   {
     key: 'greeting.helloAgain',
     bucket: 'greeting',
-    text: 'Hello again',
+    text: 'Hello again, {name}',
     conditions: { timesOfDay: ['afternoon'] },
   },
   {
     key: 'greeting.calmEvening',
     bucket: 'greeting',
-    text: 'A calm evening',
+    text: 'A calm evening, {name}',
     conditions: { timesOfDay: ['evening'] },
   },
   {
@@ -375,7 +376,7 @@ export const DEFAULT_AFFIRMATIONS: ReadonlyArray<DefaultAffirmation> = [
   {
     key: 'greeting.brightMorning',
     bucket: 'greeting',
-    text: 'A bright morning',
+    text: 'A bright morning, {name}',
     conditions: { timesOfDay: ['morning'], weather: ['clear'] },
     icon: 'Sun',
   },

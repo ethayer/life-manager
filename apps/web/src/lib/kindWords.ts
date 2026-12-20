@@ -177,17 +177,16 @@ export function useKindPick(
 
 /** The plain greeting, used when kind words are off or none fit. */
 export function plainGreeting(moment: Moment | null): string {
+  const name = moment?.name ? `, ${moment.name}` : '';
   switch (moment?.timeOfDay) {
     case TimeOfDay.Morning:
-      return 'Good morning';
+      return `Good morning${name}`;
     case TimeOfDay.Afternoon:
-      return 'Good afternoon';
+      return `Good afternoon${name}`;
     case TimeOfDay.Evening:
-      return 'Good evening';
-    case TimeOfDay.LateNight:
-      return 'Hello';
+      return `Good evening${name}`;
     default:
-      return 'Hello';
+      return `Hello${name}`;
   }
 }
 

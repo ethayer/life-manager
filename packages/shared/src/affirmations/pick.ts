@@ -70,9 +70,14 @@ const word = (n: number) => WORDS[n] ?? String(n);
 const count = (n: number, one: string, many: string) =>
   `${word(n)} ${n === 1 ? one : many}`;
 
-/** Fills {name}, {left} ("two things") and {days} ("five days"). */
+/**
+ * Fills {name}, {left} ("two things") and {days} ("five days"). Nothing is
+ * added around the text: a phrase names you only where it says {name}.
+ * With no name to hand, "{name}" and the comma or space before it drop out.
+ */
 export function fillPhrase(text: string, m: Moment): string {
-  return text
+  const named = m.name ? text : text.replace(/,?[ \t]*\{name\}/g, '');
+  return named
     .replaceAll('{name}', m.name)
     .replaceAll('{left}', count(m.left, 'thing', 'things'))
     .replaceAll('{days}', count(m.streak, 'day', 'days'));
