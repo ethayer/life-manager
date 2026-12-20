@@ -57,6 +57,7 @@ import {
   TaskStatus,
 } from '@sage/shared';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from './ConfirmDialog';
 import { LAST_CATEGORY, useCategoryGuesser } from '../lib/categoryGuess';
 import { categoryLook } from '../lib/categoryLook';
@@ -77,6 +78,9 @@ import { CategoryIcon } from './CategoryIcon';
 import { HoldMenu } from './HoldMenu';
 import { RepeatDialog } from './RepeatDialog';
 import { RoundCheck } from './RoundCheck';
+import { TagChip } from './TagChip';
+import { TagCloud } from './TagCloud';
+import { tagIdsOf, useTags } from '../lib/tags';
 import { useTaskMatchPicker } from './TaskMatches';
 import { useToast } from './toast';
 import { ResizablePane } from './ResizablePane';
@@ -667,6 +671,79 @@ function Notes({
 }
 
 /**
+ * The task's tags as chips: tap one to see every task with it, or its ×
+ * to take it off. "Add tags" opens the cloud of all your tags.
+ */
+function Tags({
+  task,
+  layout,
+  update,
+  creating,
+}: {
+  task: TaskRow;
+  layout: Layout;
+  update: (d: TaskPatch) => void;
+  /** A new task isn't saved yet, so its chips don't leave the form. */
+  creating?: boolean;
+}) {
+  const navigate = useNavigate();
+  const tags = useTags();
+  const [open, setOpen] = useState(false);
+  const ids = tagIdsOf(task);
+  const byId = new Map((tags ?? []).map((t) => [t.id, t]));
+  // A tag deleted elsewhere drops out here before the task syncs again.
+  const mine = ids.map((id) => byId.get(id)).filter((t) => !!t);
+  const set = (next: string[]) => update({ tagIds: next });
+  return (
+    <Stack spacing={1.25}>
+      <SectionHeading layout={layout}>Tags</SectionHeading>
+      {mine.length > 0 && (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          {mine.map((t) => (
+            <TagChip
+              key={t.id}
+              label={t.name}
+              onClick={creating ? undefined : () => navigate(`/tags/${t.id}`)}
+              onDelete={() => set(ids.filter((id) => id !== t.id))}
+              deleteLabel={`Take off ${t.name}`}
+            />
+          ))}
+        </Box>
+      )}
+      {open ? (
+        <>
+          <TagCloud
+            autoFocus
+            selected={ids}
+            onAdd={(id) => set([...ids.filter((x) => x !== id), id])}
+          />
+          <ButtonBase
+            onClick={() => setOpen(false)}
+            sx={{ ...linkSx, alignSelf: 'flex-start', py: 0.5, borderRadius: 1 }}
+          >
+            Done
+          </ButtonBase>
+        </>
+      ) : (
+        <ButtonBase
+          onClick={() => setOpen(true)}
+          sx={{
+            ...linkSx,
+            alignSelf: 'flex-start',
+            gap: 1,
+            py: 0.5,
+            borderRadius: 1,
+          }}
+        >
+          <PlusIcon size={18} weight="light" />
+          {mine.length ? 'Add more tags' : 'Add tags'}
+        </ButtonBase>
+      )}
+    </Stack>
+  );
+}
+
+/**
  * The task form. Editing saves each change as you make it; a new task
  * keeps its changes in a draft until Add task.
  */
@@ -1004,6 +1081,12 @@ function TaskForm({
           >
             {fields}
           </Box>
+          <Tags
+            task={task}
+            layout="panel"
+            update={update}
+            creating={!!creating}
+          />
           <Subtasks steps={steps} layout="panel" ops={stepOps} />
           <Notes task={task} layout="panel" update={update} />
         </Stack>
@@ -1065,6 +1148,14 @@ function TaskForm({
           }}
         >
           {fields}
+        </Card>
+        <Card sx={cardSx}>
+          <Tags
+            task={task}
+            layout="page"
+            update={update}
+            creating={!!creating}
+          />
         </Card>
         <Card sx={cardSx}>
           <Subtasks steps={steps} layout="page" ops={stepOps} />
