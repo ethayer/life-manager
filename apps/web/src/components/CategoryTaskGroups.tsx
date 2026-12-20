@@ -15,6 +15,7 @@ import { Box, Card, Divider, Stack, Typography } from '@mui/material';
 import { listView, type TaskRow as Task } from '@sage/shared';
 import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { useNow } from '../lib/device';
+import { tagIdsOf } from '../lib/tags';
 import {
   byOwnOrder,
   categoryOrder,
@@ -57,6 +58,7 @@ export function CategoryTaskGroups({
   flat,
   empty,
   spacing = 4,
+  withTags,
 }: {
   categoryId: string;
   /** Every task, from useTasks. */
@@ -66,6 +68,8 @@ export function CategoryTaskGroups({
   flat?: boolean;
   empty: ReactNode;
   spacing?: number;
+  /** Show only tasks that have every one of these tags. */
+  withTags?: string[];
 }) {
   const now = useNow();
   const actions = useTaskActions();
@@ -82,13 +86,17 @@ export function CategoryTaskGroups({
   const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
   const view = useMemo(() => {
     const v = listView(
-      tasks.filter((t) => t.categoryId === categoryId),
+      tasks.filter(
+        (t) =>
+          t.categoryId === categoryId &&
+          (withTags ?? []).every((id) => tagIdsOf(t).includes(id)),
+      ),
       today,
       now,
     );
     for (const g of GROUPS) v[g.key].sort(byOwnOrder);
     return v;
-  }, [tasks, categoryId, today, now]);
+  }, [tasks, categoryId, today, now, withTags]);
 
   const idsIn = (g: GroupKey) =>
     moving?.group === g ? moving.ids : view[g].map((t) => t.id);

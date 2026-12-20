@@ -6,12 +6,16 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowLeftIcon,
   PencilSimpleIcon,
   PlusIcon,
+  TagIcon,
 } from '@phosphor-icons/react';
+import { TaskStatus } from '@sage/shared';
+import { TagChip } from '../components/TagChip';
+import { tagIdsOf, useTags } from '../lib/tags';
 import { Link, useParams } from 'react-router-dom';
 import { CategoryIcon } from '../components/CategoryIcon';
 import {
@@ -40,6 +44,39 @@ export function CategoryScreen() {
   const quickAdd = useQuickAdd();
   const category = categories?.find((c) => c.id === id);
   const [editing, setEditing] = useState(false);
+  const allTags = useTags();
+  // The tag filter starts empty on each category.
+  const [filter, setFilter] = useState<{ for?: string; ids: string[] }>({
+    ids: [],
+  });
+  const picked = useMemo(
+    () => (filter.for === id ? filter.ids : []),
+    [filter, id],
+  );
+  const togglePicked = (tagId: string) =>
+    setFilter({
+      for: id,
+      ids: picked.includes(tagId)
+        ? picked.filter((x) => x !== tagId)
+        : [...picked, tagId],
+    });
+  // Tags on this category's open tasks, most used first.
+  const filterTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const t of tasks ?? []) {
+      if (t.categoryId !== id || t.deletedAt || t.status === TaskStatus.Done)
+        continue;
+      for (const tagId of tagIdsOf(t))
+        counts.set(tagId, (counts.get(tagId) ?? 0) + 1);
+    }
+    return (allTags ?? [])
+      .filter((t) => counts.has(t.id) || picked.includes(t.id))
+      .sort(
+        (a, b) =>
+          (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) ||
+          a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+      );
+  }, [tasks, allTags, id, picked]);
   // One kind line a page: the header's, or else the empty list's.
   const header = useKindPick('categoryHeader', { categoryId: id ?? null });
   const empty = useKindWords('emptyList', { categoryId: id ?? null });
@@ -130,14 +167,48 @@ export function CategoryScreen() {
         />
       )}
 
+      {filterTags.length > 0 && (
+        <Stack
+          direction="row"
+          role="group"
+          aria-label="Show tasks with these tags"
+          sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center', mt: -1 }}
+        >
+          <Box sx={{ display: 'flex', color: 'text.secondary', mr: 0.5 }}>
+            <TagIcon size={20} weight="light" />
+          </Box>
+          {filterTags.map((t) => (
+            <TagChip
+              key={t.id}
+              label={t.name}
+              on={picked.includes(t.id)}
+              aria-pressed={picked.includes(t.id)}
+              onClick={() => togglePicked(t.id)}
+            />
+          ))}
+          {picked.length > 0 && (
+            <Button
+              size="small"
+              onClick={() => setFilter({ ids: [] })}
+              sx={{ minHeight: 30 }}
+            >
+              Show all
+            </Button>
+          )}
+        </Stack>
+      )}
+
       <CategoryTaskGroups
         categoryId={category.id}
         tasks={tasks}
         today={today}
+        withTags={picked}
         empty={
           <NothingHere>
-            {emptyLine ??
-              'Nothing here yet. Add something when it comes to mind.'}
+            {picked.length
+              ? 'No tasks here have all of those tags.'
+              : (emptyLine ??
+                'Nothing here yet. Add something when it comes to mind.')}
           </NothingHere>
         }
       />
