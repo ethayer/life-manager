@@ -18,7 +18,7 @@ import {
   fillPhrase,
   matches,
 } from '@sage/shared';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { useMoment } from '../lib/kindWords';
 import type { PhraseDraft } from '../lib/phraseActions';
 import {
@@ -40,6 +40,13 @@ import { IconPicker } from './IconPicker';
 
 /** The icon every phrase starts with. */
 const LEAF = 'Leaf';
+
+/** Words a phrase can fill in, offered as chips under the text. */
+const PLACEHOLDERS = [
+  { token: '{name}', hint: 'first name' },
+  { token: '{left}', hint: 'what’s left today, like “two things”' },
+  { token: '{days}', hint: 'days in a row, like “five days”' },
+] as const;
 
 function ChipRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -106,6 +113,7 @@ export function PhraseDialog({
   const [kind, setKind] = useState<AffirmationBucket>(phrase?.bucket ?? bucket);
   const [c, setC] = useState<AffirmationConditions>(phrase?.conditions ?? {});
   const [icon, setIcon] = useState(phrase?.icon ?? LEAF);
+  const field = useRef<HTMLTextAreaElement>(null);
   const moment = useMoment();
   const categories = useCategories() ?? [];
   const categoryName = (id: string) =>
@@ -125,6 +133,24 @@ export function PhraseDialog({
       : '';
   const showsNow =
     !!moment && !!trimmed && matches({ text: trimmed, conditions: c }, moment);
+
+  /** Puts a placeholder where the cursor is, with a space either side if needed. */
+  const insert = (token: string) => {
+    const el = field.current;
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? text.length;
+    const before = text.slice(0, start);
+    const after = text.slice(end);
+    const pre = before && !/\s$/.test(before) ? ' ' : '';
+    const post = after && !/^[\s,.!?;:]/.test(after) ? ' ' : '';
+    const next = before + pre + token + post + after;
+    setText(next.slice(0, 300));
+    const at = (before + pre + token).length;
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(at, at);
+    });
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -151,17 +177,42 @@ export function PhraseDialog({
       <DialogTitle>{phrase ? 'Edit phrase' : 'New phrase'}</DialogTitle>
       <DialogContent>
         <Stack spacing={3} sx={{ pt: 1 }}>
-          <TextField
-            autoFocus={!phrase}
-            label="Phrase"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            multiline
-            minRows={2}
-            fullWidth
-            slotProps={{ htmlInput: { maxLength: 300 } }}
-            helperText="{name} is your first name, {left} what’s left today (“two things”), {days} days in a row."
-          />
+          <Stack spacing={1}>
+            <TextField
+              autoFocus={!phrase}
+              label="Phrase"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              multiline
+              minRows={2}
+              fullWidth
+              inputRef={field}
+              slotProps={{ htmlInput: { maxLength: 300 } }}
+              helperText={
+                kind === 'greeting'
+                  ? 'Shown on Today exactly as written. Add {name} where your name should go.'
+                  : undefined
+              }
+            />
+            <Stack spacing={1}>
+              <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+                {PLACEHOLDERS.map((p) => (
+                  <Chip
+                    key={p.token}
+                    label={p.token}
+                    size="small"
+                    variant="outlined"
+                    onClick={() => insert(p.token)}
+                    aria-label={`Add ${p.token}, ${p.hint}`}
+                  />
+                ))}
+              </Stack>
+              <Typography variant="body2" color="text.secondary">
+                {'{name}'} is the first name of whoever is reading, {'{left}'}{' '}
+                what’s left today (“two things”), {'{days}'} days in a row.
+              </Typography>
+            </Stack>
+          </Stack>
           <TextField
             select
             label="Kind"
