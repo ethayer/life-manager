@@ -62,6 +62,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { LAST_CATEGORY, useCategoryGuesser } from '../lib/categoryGuess';
 import { categoryLook } from '../lib/categoryLook';
 import { blankTask } from '../lib/taskActions';
+import { nativePickerNeedsLooseFocus } from '../lib/nativePicker';
 import { useDevice } from '../lib/device';
 import { dueLabel, holdLabel, timeLabel } from '../lib/dueLabel';
 import {
@@ -310,6 +311,7 @@ function DueField({
 
       <Popover
         open={!!dateAnchor}
+        disableEnforceFocus={nativePickerNeedsLooseFocus}
         anchorEl={dateAnchor}
         onClose={() => setDateAnchor(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
@@ -352,6 +354,7 @@ function DueField({
 
       <Popover
         open={!!timeAnchor}
+        disableEnforceFocus={nativePickerNeedsLooseFocus}
         anchorEl={timeAnchor}
         onClose={() => setTimeAnchor(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}

@@ -20,6 +20,7 @@ import {
 import { useState } from 'react';
 import { useDevice } from '../lib/device';
 import { holdLabel } from '../lib/dueLabel';
+import { nativePickerNeedsLooseFocus } from '../lib/nativePicker';
 import { useTaskActions } from '../lib/useTaskData';
 
 const CHOICES: Array<{ choice: HoldChoice; label: string }> = [
@@ -84,6 +85,7 @@ export function HoldMenu({
       </Menu>
       <Dialog
         open={picking}
+        disableEnforceFocus={nativePickerNeedsLooseFocus}
         onClose={() => {
           setPicking(false);
           onClose();

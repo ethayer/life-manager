@@ -37,6 +37,7 @@ import {
 } from '@sage/shared';
 import { type ReactNode, useState } from 'react';
 import { shortDate } from '../lib/dueLabel';
+import { nativePickerNeedsLooseFocus } from '../lib/nativePicker';
 import { sage } from '../theme/tokens';
 
 type Freq = Schedule['freq'];
@@ -548,6 +549,7 @@ export function RepeatDialog({
     <Dialog
       open={open}
       onClose={onClose}
+      disableEnforceFocus={nativePickerNeedsLooseFocus}
       fullWidth
       maxWidth="xs"
       aria-labelledby="repeat-title"
@@ -560,6 +562,7 @@ export function RepeatDialog({
       anchor="bottom"
       open={open}
       onClose={onClose}
+      disableEnforceFocus={nativePickerNeedsLooseFocus}
       aria-labelledby="repeat-title"
       // Above the full-screen task page it opens from.
       sx={{ zIndex: 'modal' }}
