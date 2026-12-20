@@ -21,7 +21,7 @@ import {
   SunHorizonIcon,
   type Icon,
 } from '@phosphor-icons/react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { categoryLook } from '../lib/categoryLook';
 import { useQuickAdd } from '../lib/quickAdd';
@@ -293,6 +293,33 @@ function Rail({ current, onAdd }: { current: string; onAdd: () => void }) {
   );
 }
 
+/** The phone's scrolling page; each new page starts at the top. */
+function PhoneScroller({
+  pathname,
+  children,
+}: {
+  pathname: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.scrollTo({ top: 0 });
+  }, [pathname]);
+  return (
+    <Box
+      ref={ref}
+      sx={{
+        flex: 1,
+        minHeight: 0,
+        overflowY: 'auto',
+        overscrollBehaviorY: 'contain',
+      }}
+    >
+      {children}
+    </Box>
+  );
+}
+
 /**
  * Phone (under 600px): bottom bar and a round add button.
  * Tablet: a white icon rail. Desktop (1200px and up): the full sidebar.
@@ -325,7 +352,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           mx: 'auto',
           px: { xs: 2, sm: 4 },
           pt: { xs: 3, sm: 5 },
-          pb: { xs: 16, sm: 6 },
+          // Phone: room to scroll the last row clear of the round add button.
+          pb: { xs: 11, sm: 6 },
         }}
       >
         {children}
@@ -353,11 +381,24 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
+  // Phone: the page scrolls inside its own box and the frame never moves.
+  // When the whole document scrolls, the installed iPhone app can leave its
+  // view offset from the page, so the bottom bar floats up and an opened
+  // task sits off screen until you scroll back to it.
   return (
-    <Box sx={{ minHeight: '100dvh' }}>
-      <ViewingBanner />
-      <OfflineBanner />
-      {content}
+    <Box
+      sx={{
+        position: 'fixed',
+        inset: 0,
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
+      <PhoneScroller pathname={pathname}>
+        <ViewingBanner />
+        <OfflineBanner />
+        {content}
+      </PhoneScroller>
       <TaskDetailHost />
       <Fab
         color="primary"
@@ -367,6 +408,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           position: 'fixed',
           right: 16,
           bottom: 'calc(80px + env(safe-area-inset-bottom))',
+          zIndex: 'appBar',
         }}
       >
         <PlusIcon size={24} />
@@ -378,12 +420,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         value={current}
         onChange={(_, path: string) => navigate(path)}
         sx={{
-          position: 'fixed',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          // Task rows lift their controls with zIndex 1, so the fixed bar
-          // needs its own layer to stay on top while the list scrolls under it.
+          flexShrink: 0,
           zIndex: 'appBar',
           height: 'calc(64px + env(safe-area-inset-bottom))',
           pb: 'env(safe-area-inset-bottom)',
