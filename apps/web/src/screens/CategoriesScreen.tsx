@@ -49,7 +49,7 @@ import {
   type TaskRow as Task,
 } from '@sage/shared';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { CategoryDialog } from '../components/CategoryDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -295,6 +295,14 @@ function CategoryTile({
           sx={{ flexShrink: 0, alignItems: 'center', position: 'relative' }}
         >
           <IconButton
+            component={Link}
+            to={`/categories/${category.id}`}
+            aria-label={`Open ${category.name} page`}
+            sx={trailingButtonSx}
+          >
+            <ArrowSquareOutIcon size={18} weight="light" />
+          </IconButton>
+          <IconButton
             aria-label={`More options for ${category.name}`}
             aria-haspopup="menu"
             onClick={(e) => onMore(e.currentTarget)}
@@ -426,11 +434,10 @@ function AddTaskField({
  * Edit closes them all and shows drag handles to reorder the categories,
  * and each one's options: Edit (the same editor as New) and Archive.
  * Categories start open; the ones you close stay closed on every device.
- * Each is its own card; its ⋯ menu opens the category's own page (with
- * On Hold) or its editor.
+ * Each is its own card; an arrow beside its ⋯ menu opens the category's
+ * own page (with On Hold) in one tap, and the ⋯ menu opens its editor.
  */
 export function CategoriesScreen() {
-  const navigate = useNavigate();
   const kindWords = useKindPick('indexPage', { seed: 'index:Categories' });
   const categories = useCategories();
   const tasks = useTasks();
@@ -801,17 +808,6 @@ export function CategoriesScreen() {
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         slotProps={{ list: { 'aria-label': 'Category actions' } }}
       >
-        <MenuItem
-          onClick={() => {
-            navigate(`/categories/${menu!.category.id}`);
-            setMenu(null);
-          }}
-        >
-          <ListItemIcon>
-            <ArrowSquareOutIcon size={18} weight="light" />
-          </ListItemIcon>
-          Open category
-        </MenuItem>
         <MenuItem
           onClick={() => {
             setDialog({ category: menu!.category });
