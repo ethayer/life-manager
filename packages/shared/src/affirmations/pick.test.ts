@@ -176,8 +176,8 @@ describe('pickAffirmation', () => {
 describe('placementShows', () => {
   it('follows the level', () => {
     expect(placementShows('todayCard', 'few')).toBe(true);
-    expect(placementShows('checkOffToast', 'few')).toBe(false);
-    expect(placementShows('checkOffToast', 'many')).toBe(true);
+    expect(placementShows('letGoToast', 'few')).toBe(false);
+    expect(placementShows('letGoToast', 'many')).toBe(true);
     expect(placementShows('todayCard', 'off')).toBe(false);
   });
 });

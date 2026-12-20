@@ -14,7 +14,6 @@ export const Placement = {
   TodayMiddle: 'todayMiddle',
   IndexPage: 'indexPage',
   PageEnd: 'pageEnd',
-  CheckOffToast: 'checkOffToast',
   LetGoToast: 'letGoToast',
   CategoryHeader: 'categoryHeader',
   GoalHeader: 'goalHeader',
@@ -38,7 +37,6 @@ export const PLACEMENTS: Record<Placement, PlacementInfo> = {
   todayMiddle: { set: 'many', buckets: [B.Encouragement, B.Rest] },
   indexPage: { set: 'many', buckets: [B.Encouragement, B.Reminder, B.Rest] },
   pageEnd: { set: 'many', buckets: [B.Encouragement, B.Rest] },
-  checkOffToast: { set: 'many', buckets: [B.Celebration, B.Encouragement] },
   letGoToast: { set: 'many', buckets: [B.LettingGo] },
   categoryHeader: { set: 'many', buckets: [B.Encouragement] },
   goalHeader: { set: 'many', buckets: [B.Encouragement] },
@@ -47,8 +45,6 @@ export const PLACEMENTS: Record<Placement, PlacementInfo> = {
   welcomeBack: { set: 'many', buckets: [B.WelcomeBack] },
 };
 
-/** Kind check-off toasts a day, at most. */
-export const CHECK_OFF_TOASTS_PER_DAY = 3;
 /** Kind let-go toasts a day, at most. */
 export const LET_GO_TOASTS_PER_DAY = 1;
 
