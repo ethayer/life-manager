@@ -868,10 +868,14 @@ function TaskForm({
 
   const titleRow = (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+      {/* The Stack resets child margins, so nudge with position. The 40px
+          check button sits on the title's first 35px line; Newsreader's
+          letters sit above that line's middle, so lift the check 4px to
+          meet them. Stays top-aligned when the title wraps. */}
       <Box
         sx={{
-          ml: -1,
-          mt: page ? 0.25 : 0,
+          position: 'relative',
+          top: '-4px',
           display: creating ? 'none' : 'block',
         }}
       >
