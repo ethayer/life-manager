@@ -12,6 +12,10 @@ import regularUrl from './phosphor/regular.json?url';
 import tagsUrl from './phosphor/tags.json?url';
 import thinUrl from './phosphor/thin.json?url';
 
+// Our own icons, drawn to match (see scripts/custom-icons), join Phosphor's
+// here. They have names Phosphor doesn't use.
+const customIcons = () => import('./customIcons.json').then((m) => m.default);
+
 const WEIGHT_URLS: Record<IconWeight, string> = {
   thin: thinUrl,
   light: lightUrl,
@@ -57,17 +61,25 @@ async function getJson<T>(url: string): Promise<T> {
 const bodies = Object.fromEntries(
   Object.entries(WEIGHT_URLS).map(([w, url]) => [
     w,
-    once<IconBodies>(
-      async () =>
-        new Map(Object.entries(await getJson<Record<string, string>>(url))),
-    ),
+    once<IconBodies>(async () => {
+      const [phosphor, custom] = await Promise.all([
+        getJson<Record<string, string>>(url),
+        customIcons(),
+      ]);
+      return new Map(
+        Object.entries({ ...phosphor, ...custom.bodies[w as IconWeight] }),
+      );
+    }),
   ]),
 ) as Record<IconWeight, Source<IconBodies>>;
 
-const tags = once<IconTags>(
-  async () =>
-    new Map((await getJson<{ icons: [string, string][] }>(tagsUrl)).icons),
-);
+const tags = once<IconTags>(async () => {
+  const [phosphor, custom] = await Promise.all([
+    getJson<{ icons: [string, string][] }>(tagsUrl),
+    customIcons(),
+  ]);
+  return new Map([...phosphor.icons, ...Object.entries(custom.tags)]);
+});
 
 /** Loads something on first use; null until it's here, with a retry. */
 function useLoaded<T>(source: Source<T>, enabled: boolean) {

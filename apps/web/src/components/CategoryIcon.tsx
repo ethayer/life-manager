@@ -6,8 +6,8 @@ import { useIconBodies } from '../lib/iconLibrary';
 import { useSession } from '../lib/session';
 
 /**
- * Any Phosphor icon by name, from the full set. Our own picks draw at
- * once; the rest wait for their weight to load, holding their space.
+ * Any icon by name, from the full set: Phosphor's and our own. The picks
+ * draw at once; the rest wait for their weight to load, holding their space.
  */
 function LibraryGlyph({
   name,
@@ -31,7 +31,7 @@ function LibraryGlyph({
         height={size}
         fill={color ?? 'currentColor'}
         aria-hidden
-        // Paths only, from the bundled Phosphor set.
+        // Paths only, from the bundled icon files.
         dangerouslySetInnerHTML={{ __html: body }}
       />
     );
