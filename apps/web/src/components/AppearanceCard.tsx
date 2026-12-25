@@ -33,7 +33,7 @@ const MAX = CHECKBOX_ROUNDNESS_MAX;
 function Preview({ radius, style }: { radius: string; style: CheckStyle }) {
   const rows = [
     { title: 'Water the plants', done: false },
-    { title: 'Morning walk', done: true },
+    { title: 'Take a morning walk', done: true },
   ];
   return (
     <Stack
