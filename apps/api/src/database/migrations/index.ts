@@ -20,6 +20,7 @@ import { HouseholdWeather1796910000000 } from './1796910000000-HouseholdWeather.
 import { NameInGreetings1796920000000 } from './1796920000000-NameInGreetings.js';
 import { TagsWithoutColor1796930000000 } from './1796930000000-TagsWithoutColor.js';
 import { GoalTaskOrder1796960000000 } from './1796960000000-GoalTaskOrder.js';
+import { TodayNote1796970000000 } from './1796970000000-TodayNote.js';
 import { GoalCountPer1796940000000 } from './1796940000000-GoalCountPer.js';
 import { StepDoneOn1796950000000 } from './1796950000000-StepDoneOn.js';
 import { PhraseIcons1796900000000 } from './1796900000000-PhraseIcons.js';
@@ -58,4 +59,5 @@ export const migrations: Function[] = [
   GoalCountPer1796940000000,
   StepDoneOn1796950000000,
   GoalTaskOrder1796960000000,
+  TodayNote1796970000000,
 ];

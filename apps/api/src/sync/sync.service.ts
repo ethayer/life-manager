@@ -21,6 +21,7 @@ import {
   tagPutSchema,
   taskPatchSchema,
   taskPutSchema,
+  todayNotePutSchema,
 } from '@sage/shared';
 import {
   type DataSource,
@@ -42,6 +43,7 @@ import { SubTask } from '../tasks/entities/sub-task.entity.js';
 import { Tag } from '../tags/tag.entity.js';
 import { TaskTag } from '../tasks/entities/task-tag.entity.js';
 import { Task } from '../tasks/entities/task.entity.js';
+import { User } from '../users/user.entity.js';
 import { Change } from './change.entity.js';
 import { cleanRichText, type RichTextKind } from './rich-text.js';
 import {
@@ -197,6 +199,8 @@ export class SyncService {
         return this.applyTag(m, user, op);
       case 'goal':
         return this.applyGoal(m, user, op);
+      case 'todayNote':
+        return this.applyTodayNote(m, user, op);
     }
   }
 
@@ -688,6 +692,24 @@ export class SyncService {
     );
   }
 
+  /** The lasting note on Today. Everyone has one, under their own id. */
+  private async applyTodayNote(m: EntityManager, user: AuthUser, op: SyncOp) {
+    if (op.kind !== 'put') throw new Rejected('The note is only replaced.');
+    if (op.id !== user.id) throw new Rejected('That note isn’t yours.');
+    const { text } = this.parse(todayNotePutSchema, op.data);
+    await m
+      .getRepository(User)
+      .update(user.id, { todayNote: text?.trim() ? text : null });
+  }
+
+  private async todayNote(user: AuthUser) {
+    const row = await this.db.getRepository(User).findOne({
+      select: { id: true, todayNote: true },
+      where: { id: user.id },
+    });
+    return row?.todayNote ?? null;
+  }
+
   /** This person's placements recent enough to shape My day. */
   private async dayPlacements(user: AuthUser) {
     // A day of slack either side of the person's own time zone.
@@ -850,6 +872,9 @@ export class SyncService {
     if (ids('dayOrder').length) {
       result.dayPlacements = await this.dayPlacements(user);
     }
+    if (ids('todayNote').includes(user.id)) {
+      result.todayNote = await this.todayNote(user);
+    }
     return result;
   }
 
@@ -944,6 +969,7 @@ export class SyncService {
       tags: tags.map(tagRow),
       goals: goals.map(goalRow),
       dayPlacements: await this.dayPlacements(user),
+      todayNote: await this.todayNote(user),
       removed: [],
     };
   }

@@ -226,6 +226,50 @@ describe('Sync (e2e)', () => {
     expect((await pull(erik)).body.dayPlacements).toHaveLength(2);
   });
 
+  it('keeps each person’s note on Today, for them alone', async () => {
+    const invite = await http()
+      .post('/api/invites')
+      .set('Cookie', erik)
+      .send({ kind: 'member', householdRole: 'member' })
+      .expect(201);
+    const joined = await http()
+      .post(`/api/invites/accept/${invite.body.token}`)
+      .send({
+        displayName: 'Robin',
+        email: 'robin@example.com',
+        password: 'a calm evening',
+      })
+      .expect(201);
+    const robin = joined.headers['set-cookie'] as unknown as Cookie;
+    const me = await http().get('/api/auth/me').set('Cookie', erik);
+    const id = me.body.id as string;
+
+    expect((await pull(erik)).body.todayNote).toBeNull();
+    // Something has to change first: a pull since 0 is always a full one.
+    await push(erik, [op('todayNote', 'put', id, { text: 'Hello' })]);
+    const first = (await pull(erik)).body;
+    const text = 'One thing at a time.\n<b>Breathe</b>';
+    const res = await push(erik, [op('todayNote', 'put', id, { text })]);
+    expect(res.body.rejected).toEqual([]);
+    expect((await pull(erik, first.cursor)).body.todayNote).toBe(text);
+    expect((await pull(erik)).body.todayNote).toBe(text);
+
+    // Robin never sees it, and can't write over it.
+    expect((await pull(robin, first.cursor)).body).not.toHaveProperty(
+      'todayNote',
+    );
+    expect((await pull(robin)).body.todayNote).toBeNull();
+    const tried = await push(robin, [
+      op('todayNote', 'put', id, { text: 'Mine now' }),
+      op('todayNote', 'delete', id),
+    ]);
+    expect(tried.body.rejected).toHaveLength(2);
+    expect((await pull(erik)).body.todayNote).toBe(text);
+
+    await push(erik, [op('todayNote', 'put', id, { text: ' ' })]);
+    expect((await pull(erik)).body.todayNote).toBeNull();
+  });
+
   it('takes changes made on a device and hands them to the next pull', async () => {
     const { categories } = (await pull(erik)).body;
     const task = newTask(categories[0].id);

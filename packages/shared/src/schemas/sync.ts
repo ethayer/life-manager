@@ -240,6 +240,14 @@ export const dayOrderPutSchema = z.object({
 });
 export type DayOrderPut = z.infer<typeof dayOrderPutSchema>;
 
+/** Your own lasting note at the top of Today, as plain text. */
+export const TODAY_NOTE_MAX = 5000;
+/** Its id is your user id: everyone has one. Null when emptied. */
+export const todayNotePutSchema = z.object({
+  text: z.string().max(TODAY_NOTE_MAX).nullable(),
+});
+export type TodayNotePut = z.infer<typeof todayNotePutSchema>;
+
 const affirmationFields = {
   bucket: z.enum(AFFIRMATION_BUCKETS),
   text: z.string().trim().min(1).max(300),
@@ -285,6 +293,7 @@ export const SYNC_ENTITIES = [
   'affirmation',
   'tag',
   'goal',
+  'todayNote',
 ] as const;
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];
 
@@ -325,6 +334,8 @@ export const pullResultSchema = z.object({
   goals: z.array(goalRowSchema).optional(),
   /** When present, all of your recent My day placements: replace yours. */
   dayPlacements: z.array(dayPlacementRowSchema).optional(),
+  /** When present, your note on Today as it is now; null when empty. */
+  todayNote: z.string().nullable().optional(),
   removed: z.array(z.object({ entity: z.string(), id: z.uuid() })),
 });
 export type PullResult = z.infer<typeof pullResultSchema>;

@@ -113,6 +113,10 @@ export class User extends BaseEntity {
   })
   todayGrouping: TodayGrouping;
 
+  /** Their lasting note at the top of Today, plain text. Synced, theirs only. */
+  @Column('text', { nullable: true })
+  todayNote: string | null;
+
   /** How many places kind words show up for this person. */
   @Column('simple-enum', {
     enum: AFFIRMATION_LEVELS,
