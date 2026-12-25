@@ -14,11 +14,13 @@ import {
   archiveDaysLeft,
   type CategoryRow,
   canEditPhrases,
+  type GoalRow,
   inArchive,
   type TaskRow,
 } from '@sage/shared';
 import { Fragment, type ReactNode, useState } from 'react';
 import { categoryLook } from '../lib/categoryLook';
+import { useArchivedGoals } from '../lib/goals';
 import { useAffirmations } from '../lib/kindWords';
 import { usePhraseActions } from '../lib/phraseActions';
 import { useUser } from '../lib/session';
@@ -49,6 +51,7 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 type Pending =
   | { kind: 'task'; row: TaskRow }
   | { kind: 'category'; row: CategoryRow }
+  | { kind: 'goal'; row: GoalRow }
   | { kind: 'phrase'; row: AffirmationRow };
 
 function ArchiveRow({
@@ -126,15 +129,17 @@ export function ArchiveCard() {
   const user = useUser();
   const allPhrases = useAffirmations();
   const phraseActions = usePhraseActions();
+  const goals = useArchivedGoals();
   const [pending, setPending] = useState<Pending | null>(null);
 
-  if (!archive || !allPhrases) return null;
+  if (!archive || !allPhrases || !goals) return null;
   const { categories, tasks, allCategories } = archive;
   // Only the people who look after phrases can bring them back.
   const phrases = allPhrases
     .filter((p) => canEditPhrases(user) && !user.viewedBy && inArchive(p))
     .sort((a, b) => b.deletedAt!.localeCompare(a.deletedAt!));
-  const empty = !categories.length && !tasks.length && !phrases.length;
+  const empty =
+    !categories.length && !goals.length && !tasks.length && !phrases.length;
 
   const taskCount = (categoryId: string) =>
     (live ?? []).filter((t) => t.categoryId === categoryId).length;
@@ -195,6 +200,26 @@ export function ArchiveCard() {
                 }),
               )}
               {section(
+                'Goals',
+                goals.map((g) => {
+                  const n = (live ?? []).filter(
+                    (t) => t.goalId === g.id,
+                  ).length;
+                  return (
+                    <ArchiveRow
+                      key={g.id}
+                      icon="Plant"
+                      title={g.title}
+                      detail={`${archivedWhen(g.deletedAt!)}, ${removedIn(g.deletedAt!)}${
+                        n ? ` · ${plural(n, 'task')}` : ''
+                      }`}
+                      onRestore={() => void actions.restoreGoal(g.id)}
+                      onDelete={() => setPending({ kind: 'goal', row: g })}
+                    />
+                  );
+                }),
+              )}
+              {section(
                 'Tasks',
                 tasks.map((t) => {
                   const cat = allCategories.get(t.categoryId);
@@ -235,9 +260,11 @@ export function ArchiveCard() {
         title={
           pending?.kind === 'category'
             ? 'Delete this category?'
-            : pending?.kind === 'phrase'
-              ? 'Delete this phrase?'
-              : 'Delete this task?'
+            : pending?.kind === 'goal'
+              ? 'Delete this goal?'
+              : pending?.kind === 'phrase'
+                ? 'Delete this phrase?'
+                : 'Delete this task?'
         }
         confirm="Delete"
         onConfirm={() => {
@@ -252,9 +279,11 @@ export function ArchiveCard() {
           ? `“${pending.row.name}” will be removed now instead of in ${archiveDaysLeft(
               pending.row.deletedAt!,
             )} days, and can’t be restored. Its tasks stay, without a category.`
-          : pending
-            ? `“${pending.kind === 'phrase' ? pending.row.text : pending.row.title}” will be removed now and can’t be restored.`
-            : ''}
+          : pending?.kind === 'goal'
+            ? `“${pending.row.title}” will be removed now and can’t be restored. Its tasks stay on your lists, without the goal.`
+            : pending
+              ? `“${pending.kind === 'phrase' ? pending.row.text : pending.row.title}” will be removed now and can’t be restored.`
+              : ''}
       </ConfirmDialog>
     </Card>
   );
