@@ -8,7 +8,7 @@ import {
   parseSchedule,
   upcoming,
 } from './repeat.js';
-import { todayView } from './views.js';
+import { editPatch, todayView } from './views.js';
 
 const schedule = (rule: string, dueDate: string | null) => ({
   repeatMode: 'schedule' as const,
@@ -264,5 +264,39 @@ describe('Today', () => {
     );
     expect(view.stillWaiting.map((t) => t.id)).toEqual(['late']);
     expect(view.today.map((t) => t.id)).toEqual(['high', 'back', 'today']);
+  });
+
+  it('lets go of a task back from a hold once it gets a later date', () => {
+    const now = new Date('2026-12-07T17:00:00Z');
+    const back = {
+      ...base,
+      id: 'back',
+      dueDate: '2026-12-05',
+      status: 'onHold' as const,
+      holdUntil: '2026-12-07T16:00:00Z',
+    };
+    const moved = {
+      ...back,
+      ...editPatch(back, { dueDate: '2027-03-01' }, now),
+    };
+    expect(todayView([moved], '2026-12-07', now).today).toEqual([]);
+
+    const someday = { ...back, ...editPatch(back, { dueDate: null }, now) };
+    expect(todayView([someday], '2026-12-07', now).today).toEqual([]);
+  });
+
+  it('keeps a hold through other edits, and while it still runs', () => {
+    const now = new Date('2026-12-07T17:00:00Z');
+    const held = {
+      ...base,
+      id: 'held',
+      dueDate: '2026-12-07',
+      status: 'onHold' as const,
+      holdUntil: '2026-12-10T16:00:00Z',
+    };
+    const later = { dueDate: '2026-12-20' };
+    expect(editPatch(held, later, now)).toEqual(later);
+    const back = { ...held, holdUntil: '2026-12-07T16:00:00Z' };
+    expect(editPatch(back, {}, now)).toEqual({});
   });
 });

@@ -1,5 +1,6 @@
 import {
   dateInZone,
+  editPatch,
   GoalStatus,
   type GoalRow,
   holdUntil,
@@ -128,7 +129,12 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
       ]);
     },
 
-    update: patch,
+    /** Saves an edit. A new date also ends a hold that has run out. */
+    async update(id: string, data: TaskPatch) {
+      const task =
+        data.dueDate === undefined ? undefined : await engine.db.tasks.get(id);
+      return patch(id, task ? editPatch(task, data) : data);
+    },
 
     /**
      * A quick task, just a title, at the end of a category: with no date

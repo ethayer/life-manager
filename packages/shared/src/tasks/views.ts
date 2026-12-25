@@ -31,6 +31,18 @@ export function isBackFromHold(t: TaskLike, now = new Date()): boolean {
   );
 }
 
+/**
+ * What to save when a task is edited. Picking a date for a task that's back
+ * from a hold settles it: the hold clears, so the new date alone decides
+ * where the task shows.
+ */
+export function editPatch<
+  P extends Partial<Pick<TaskLike, 'dueDate' | 'status' | 'holdUntil'>>,
+>(t: TaskLike, data: P, now = new Date()): P {
+  if (data.dueDate === undefined || !isBackFromHold(t, now)) return data;
+  return { status: TaskStatus.Open, holdUntil: null, ...data };
+}
+
 export const isActive = (t: TaskLike, now = new Date()) =>
   !t.deletedAt && t.status !== TaskStatus.Done && !isHeld(t, now);
 
