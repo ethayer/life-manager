@@ -1,18 +1,27 @@
-import { Card, InputBase, Stack, Typography } from '@mui/material';
-import { FlowerLotusIcon } from '@phosphor-icons/react';
+import { Box, Button, Card, Collapse, InputBase } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import { CaretDownIcon, FlowerLotusIcon } from '@phosphor-icons/react';
 import { TODAY_NOTE_MAX } from '@sage/shared';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useUser } from '../lib/session';
+import { useTodayNoteOpen } from '../lib/todayNoteFold';
 import { useTaskActions, useTodayNote } from '../lib/useTaskData';
 import { sage } from '../theme/tokens';
 
 /** A pause in typing this long saves the note. */
 const SAVE_AFTER_MS = 800;
 
+const FOLD_MS = 420;
+const FOLD_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+/** One pace for every part of the fold, so box and line read as one thing. */
+const moves = (...props: string[]) =>
+  props.map((p) => `${p} ${FOLD_MS}ms ${FOLD_EASE}`).join(', ');
+
 /**
  * "Keep in Mind": your own words at the top of Today, the same day after
  * day until you change them. It saves as you type; while you're writing,
- * changes from your other devices wait until you're done.
+ * changes from your other devices wait until you're done. Its name folds it
+ * to a quiet line and back.
  */
 export function TodayNote() {
   const user = useUser();
@@ -26,7 +35,9 @@ export function TodayNote() {
 
 function NoteCard({ stored, readOnly }: { stored: string; readOnly: boolean }) {
   const { setTodayNote } = useTaskActions();
+  const [open, toggle] = useTodayNoteOpen();
   const labelId = useId();
+  const bodyId = useId();
   const [draft, setDraft] = useState(stored);
   const [seen, setSeen] = useState(stored);
   const [editing, setEditing] = useState(false);
@@ -63,51 +74,100 @@ function NoteCard({ stored, readOnly }: { stored: string; readOnly: boolean }) {
       component="section"
       aria-labelledby={labelId}
       sx={{
-        px: 2.5,
-        py: 2,
+        // Open, a yellow card; folded, the card melts away and leaves a line
+        // like Completed Today. Everything moves together.
+        px: open ? 1 : 0,
+        pt: open ? 0.5 : 0,
         // The same yellow in every theme, so the words on it stay dark too.
-        bgcolor: sage.sun,
-        color: sage.ink,
-        transition: 'box-shadow 200ms',
-        '&:focus-within': (t) => ({
+        bgcolor: open ? sage.sun : alpha(sage.sun, 0),
+        color: open ? sage.ink : 'text.secondary',
+        ...(!open && { boxShadow: 'none' }),
+        transition: moves('padding', 'background-color', 'box-shadow', 'color'),
+        '&:has(textarea:focus)': (t) => ({
           boxShadow: `0 0 0 2px ${t.palette.primary.main}`,
         }),
       }}
     >
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
-        <FlowerLotusIcon size={18} weight="duotone" aria-hidden />
-        <Typography id={labelId} variant="body2" component="h2">
-          Keep in Mind
-        </Typography>
-      </Stack>
-      <InputBase
-        multiline
-        fullWidth
-        value={draft}
-        readOnly={readOnly}
-        placeholder="Something to see here every day…"
-        onFocus={() => setEditing(true)}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          unsaved.current = e.target.value;
-          window.clearTimeout(timer.current);
-          timer.current = window.setTimeout(save, SAVE_AFTER_MS);
-        }}
-        onBlur={() => {
-          // Nothing left to save: show what's stored, which another device
-          // may have changed meanwhile.
-          if (unsaved.current === null) setDraft(stored);
-          else setSeen(stored);
-          save();
-          setEditing(false);
-        }}
-        inputProps={{ 'aria-labelledby': labelId, maxLength: TODAY_NOTE_MAX }}
-        sx={{
-          p: 0,
-          color: 'inherit',
-          '& textarea::placeholder': { opacity: 0.7 },
-        }}
-      />
+      <Box component="h2" sx={{ m: 0, display: 'flex' }}>
+        <Button
+          color="inherit"
+          onClick={toggle}
+          aria-expanded={open}
+          aria-controls={bodyId}
+          endIcon={
+            <CaretDownIcon
+              size={16}
+              style={{
+                transform: open ? 'rotate(180deg)' : undefined,
+                transition: moves('transform'),
+              }}
+            />
+          }
+          sx={{ ml: -1 }}
+        >
+          <Box
+            component="span"
+            aria-hidden
+            sx={{
+              display: 'inline-flex',
+              overflow: 'hidden',
+              width: open ? 26 : 0,
+              opacity: open ? 1 : 0,
+              transition: moves('width', 'opacity'),
+            }}
+          >
+            <FlowerLotusIcon
+              size={18}
+              weight="duotone"
+              style={{ flexShrink: 0 }}
+            />
+          </Box>
+          <span id={labelId}>Keep in Mind</span>
+        </Button>
+      </Box>
+      <Collapse in={open} timeout={FOLD_MS} easing={FOLD_EASE} id={bodyId}>
+        <Box
+          sx={{
+            px: 1.5,
+            pb: 2,
+            color: sage.ink,
+            opacity: open ? 1 : 0,
+            transition: moves('opacity'),
+          }}
+        >
+          <InputBase
+            multiline
+            fullWidth
+            value={draft}
+            readOnly={readOnly}
+            placeholder="Something to see here every day…"
+            onFocus={() => setEditing(true)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              unsaved.current = e.target.value;
+              window.clearTimeout(timer.current);
+              timer.current = window.setTimeout(save, SAVE_AFTER_MS);
+            }}
+            onBlur={() => {
+              // Nothing left to save: show what's stored, which another device
+              // may have changed meanwhile.
+              if (unsaved.current === null) setDraft(stored);
+              else setSeen(stored);
+              save();
+              setEditing(false);
+            }}
+            inputProps={{
+              'aria-labelledby': labelId,
+              maxLength: TODAY_NOTE_MAX,
+            }}
+            sx={{
+              p: 0,
+              color: 'inherit',
+              '& textarea::placeholder': { opacity: 0.7 },
+            }}
+          />
+        </Box>
+      </Collapse>
     </Card>
   );
 }
