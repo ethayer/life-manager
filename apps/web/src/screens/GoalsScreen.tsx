@@ -9,13 +9,27 @@ import {
 } from '@mui/material';
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { goalGroup, goalProgress, type GoalRow } from '@sage/shared';
-import { type ReactNode, useMemo, useState } from 'react';
+import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  DragOverlay,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AffirmationCard } from '../components/AffirmationCard';
 import { GoalDialog } from '../components/GoalDialog';
 import { GoalRing, progressWords } from '../components/GoalRing';
 import { PageTitle } from '../components/PageTitle';
 import { QuietAddButton } from '../components/QuietAddButton';
+import { useTaskDragSensors } from '../components/SortableTaskRow';
 import { useDevice, useNow } from '../lib/device';
 import { dueLabel } from '../lib/dueLabel';
 import { useGoalCompletions, useGoals } from '../lib/goals';
@@ -122,7 +136,7 @@ export function GoalsScreen() {
 
       {active.length > 0 && (
         <Stack component="section" aria-label="Working toward" spacing={1.5}>
-          {active.map((g) => goalCard(g))}
+          <GoalSortList goals={active} card={goalCard} />
         </Stack>
       )}
 
@@ -188,6 +202,114 @@ function QuietFold({
           {goals.map((g) => card(g, true))}
         </Stack>
       </Collapse>
+    </Box>
+  );
+}
+
+/**
+ * The goals you're working toward, in your own order: drag one (press
+ * and hold on a phone) to a new place, and every device keeps it.
+ */
+function GoalSortList({
+  goals,
+  card,
+}: {
+  goals: GoalRow[];
+  card: (g: GoalRow) => ReactNode;
+}) {
+  const actions = useTaskActions();
+  const sensors = useTaskDragSensors();
+  const [moving, setMoving] = useState<string[] | null>(null);
+  const [active, setActive] = useState<string | null>(null);
+  const justDragged = useRef(false);
+  const byId = useMemo(() => new Map(goals.map((g) => [g.id, g])), [goals]);
+  const ids = moving ?? goals.map((g) => g.id);
+
+  const finish = () => {
+    setActive(null);
+    setTimeout(() => (justDragged.current = false), 0);
+  };
+  const onDragEnd = ({ active: a, over }: DragEndEvent) => {
+    finish();
+    if (!over || a.id === over.id) return;
+    const next = arrayMove(
+      ids,
+      ids.indexOf(String(a.id)),
+      ids.indexOf(String(over.id)),
+    );
+    setMoving(next);
+    void actions
+      .reorderGoals(next, new Map(goals.map((g) => [g.id, g.sortOrder])))
+      .finally(() => setMoving(null));
+  };
+  const dragged = active ? byId.get(active) : undefined;
+
+  return (
+    <Box
+      onClickCapture={(e) => {
+        if (!justDragged.current) return;
+        e.stopPropagation();
+        e.preventDefault();
+      }}
+    >
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={({ active: a }) => {
+          justDragged.current = true;
+          setActive(String(a.id));
+        }}
+        onDragEnd={onDragEnd}
+        onDragCancel={finish}
+      >
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+          <Stack spacing={1.5}>
+            {ids.map((id) => {
+              const g = byId.get(id);
+              return g ? (
+                <SortableGoal key={id} id={id}>
+                  {card(g)}
+                </SortableGoal>
+              ) : null;
+            })}
+          </Stack>
+        </SortableContext>
+        <DragOverlay>
+          {dragged && (
+            <Box
+              sx={{
+                borderRadius: '20px',
+                boxShadow: '0 12px 32px rgba(31, 42, 31, 0.18)',
+                cursor: 'grabbing',
+              }}
+            >
+              {card(dragged)}
+            </Box>
+          )}
+        </DragOverlay>
+      </DndContext>
+    </Box>
+  );
+}
+
+function SortableGoal({ id, children }: { id: string; children: ReactNode }) {
+  const { listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id });
+  // The keyboard stays with the card's own button, so Enter still opens it.
+  const { onKeyDown: _k, ...pointerListeners } = listeners ?? {};
+  return (
+    <Box
+      ref={setNodeRef}
+      {...pointerListeners}
+      sx={{
+        opacity: isDragging ? 0.35 : 1,
+        WebkitTouchCallout: 'none',
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+      }}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+    >
+      {children}
     </Box>
   );
 }
