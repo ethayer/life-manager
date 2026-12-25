@@ -103,25 +103,15 @@ function NoteCard({ stored, readOnly }: { stored: string; readOnly: boolean }) {
               }}
             />
           }
-          sx={{ ml: -1 }}
+          startIcon={<FlowerLotusIcon size={18} weight="duotone" />}
+          // The whole line toggles, with the chevron at its right end.
+          sx={{
+            flex: 1,
+            mx: -1,
+            '& .MuiButton-startIcon': { ml: 0 },
+            '& .MuiButton-endIcon': { ml: 'auto', mr: 0 },
+          }}
         >
-          <Box
-            component="span"
-            aria-hidden
-            sx={{
-              display: 'inline-flex',
-              overflow: 'hidden',
-              width: open ? 26 : 0,
-              opacity: open ? 1 : 0,
-              transition: moves('width', 'opacity'),
-            }}
-          >
-            <FlowerLotusIcon
-              size={18}
-              weight="duotone"
-              style={{ flexShrink: 0 }}
-            />
-          </Box>
           <span id={labelId}>Keep in Mind</span>
         </Button>
       </Box>
