@@ -66,7 +66,7 @@ function NoteCard({ stored, readOnly }: { stored: string; readOnly: boolean }) {
         px: 2.5,
         py: 2,
         // The same yellow in every theme, so the words on it stay dark too.
-        bgcolor: sage.cream,
+        bgcolor: sage.sun,
         color: sage.ink,
         transition: 'box-shadow 200ms',
         '&:focus-within': (t) => ({

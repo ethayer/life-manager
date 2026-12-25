@@ -11,6 +11,8 @@ export const sage = {
   cream: '#D7B781',
   creamTint: '#F3EAD7',
   creamText: '#7A6849',
+  /** Clear, sunny yellow for the Keep in Mind note; takes dark text. */
+  sun: '#F7DC6F',
   blue: '#91AFB0',
   blueTint: '#E7EEF0',
   blueText: '#5C6F70',
