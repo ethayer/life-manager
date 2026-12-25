@@ -58,6 +58,17 @@ const goatBold =
   'M80,68,36,94a12,12,0,0,0-4,16l3,6a12,12,0,0,0,12,5L84,118V220h36V176h52v44h36V128a24,24,0,0,0-24-24H144L122,68Z';
 const goatHornBold = 'M80,68C80,30,116,12,160,32C138,38,126,50,122,68';
 
+const goatNeck = 'M112,224c0-28,28-32,32-68';
+const goatHead =
+  'M144,156c-16,8-32,8-48,8c0,28-12,44-36,52V176H44a16,16,0,0,1-15-22L58,90a32,32,0,0,1,30-20h32c52,0,96,40,96,92v62';
+const goatHeadBold =
+  'M144,156c-14,8-28,8-44,8c0,30-14,46-44,54V176H42a16,16,0,0,1-15-22L56,90a32,32,0,0,1,30-20h34c52,0,96,40,96,92v58';
+const goatHeadBody = (head) => `${goatNeck}${head.replace('M144,156', '')}Z`;
+const goatHeadHorn =
+  'M88,70C94,34,134,14,174,26c22,7,36,24,38,48C192,52,160,50,134,70';
+const goatHeadHornBold =
+  'M86,70C92,32,134,8,178,24c22,8,36,26,38,52C194,56,166,54,138,72';
+
 export const icons = {
   HorseHead: {
     tags: 'animals equestrian riding pony mare stallion mane stable farm pets nature',
@@ -89,6 +100,18 @@ export const icons = {
         [147, 124],
       ],
       eyeSize: 13,
+    },
+  },
+  GoatHead: {
+    tags: 'animals livestock farm horns beard billy kid milk dairy cheese nature',
+    lines: [goatNeck, goatHead, goatHeadHorn],
+    // The fill weight leaves the horn open, so it stays apart from the head.
+    body: [goatHeadBody(goatHead)],
+    tint: [goatHeadBody(goatHead), goatHeadHorn],
+    eyes: [[100, 112]],
+    bold: {
+      lines: [goatNeck, goatHeadBold, goatHeadHornBold],
+      eyes: [[104, 112]],
     },
   },
   GoatStanding: {
