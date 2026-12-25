@@ -83,7 +83,7 @@ function NoteCard({ stored, readOnly }: { stored: string; readOnly: boolean }) {
         color: open ? sage.ink : 'text.secondary',
         ...(!open && { boxShadow: 'none' }),
         transition: moves('padding', 'background-color', 'box-shadow', 'color'),
-        '&:has(textarea:focus)': (t) => ({
+        '&:has(textarea:focus, button:focus-visible)': (t) => ({
           boxShadow: `0 0 0 2px ${t.palette.primary.main}`,
         }),
       }}
@@ -104,12 +104,24 @@ function NoteCard({ stored, readOnly }: { stored: string; readOnly: boolean }) {
             />
           }
           startIcon={<FlowerLotusIcon size={18} weight="duotone" />}
-          // The whole line toggles, with the chevron at its right end.
+          disableRipple
+          // The whole line toggles, with the chevron at its right end. No
+          // shape behind it on hover, which the card would clip: the
+          // chevron comes forward instead.
           sx={{
             flex: 1,
             mx: -1,
+            '&:hover': { bgcolor: 'transparent' },
             '& .MuiButton-startIcon': { ml: 0 },
-            '& .MuiButton-endIcon': { ml: 'auto', mr: 0 },
+            '& .MuiButton-endIcon': {
+              ml: 'auto',
+              mr: 0,
+              transition: 'opacity 150ms',
+            },
+            // Touch screens have no hover, so there it stays in full.
+            '@media (hover: hover)': {
+              '&:not(:hover) .MuiButton-endIcon': { opacity: 0.6 },
+            },
           }}
         >
           <span id={labelId}>Keep in Mind</span>
