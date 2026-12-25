@@ -68,14 +68,17 @@ function tidy(path) {
   let pts;
   const add = (p) => {
     const last = pts.at(-1);
-    if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.05) pts.push(p);
+    if (Math.hypot(p[0] - last[0], p[1] - last[1]) <= 0.05) return false;
+    pts.push(p);
+    return true;
   };
   for (const [verb, ...c] of path.toCmds()) {
     if (verb === kit.MOVE_VERB) outlines.push((pts = [c]));
-    else if (verb === kit.LINE_VERB) add(c);
-    else if (verb !== kit.CLOSE_VERB) {
+    else if (verb === kit.LINE_VERB) {
+      if (add(c)) pts.at(-1).straight = true;
+    } else if (verb !== kit.CLOSE_VERB) {
       const from = pts.at(-1);
-      const steps = verb === kit.QUAD_VERB ? 4 : 16;
+      const steps = verb === kit.QUAD_VERB ? 8 : 16;
       for (let i = 1; i <= steps; i++)
         add([0, 1].map((k) => curveAt(verb, from[k], c, k, i / steps)));
     }
@@ -83,12 +86,16 @@ function tidy(path) {
   return outlines
     .map((ring) => {
       const [a, z] = [ring[0], ring.at(-1)];
+      // Closing draws a line, unless the outline already ends where it began.
       if (Math.hypot(a[0] - z[0], a[1] - z[1]) < 0.05) ring.pop();
+      a.straight = ring.at(-1) === z || z.straight;
       const n = ring.length;
       if (n < 3) return '';
       const at = (i) => ring[(i + n) % n];
-      const len = (i) =>
-        Math.hypot(at(i + 1)[0] - at(i)[0], at(i + 1)[1] - at(i)[1]);
+      // Whether a straight line of any length runs up to a point.
+      const line = (i) =>
+        at(i).straight &&
+        Math.hypot(at(i)[0] - at(i - 1)[0], at(i)[1] - at(i - 1)[1]) > 1;
       const turn = (i) => {
         const [p, q, r] = [at(i - 1), at(i), at(i + 1)];
         const d =
@@ -99,12 +106,12 @@ function tidy(path) {
       // Curves run between corners and the ends of straight lines.
       const stops = [];
       for (let i = 0; i < n; i++)
-        if (turn(i) > 0.35 || len(i) > 6 || len(i - 1) > 6) stops.push(i);
+        if (turn(i) > 0.35 || line(i) || line(i + 1)) stops.push(i);
       if (!stops.length) stops.push(0);
       let d = `M${pair(at(stops[0]))}`;
       stops.forEach((from, k) => {
         const to = k + 1 < stops.length ? stops[k + 1] : stops[0] + n;
-        if (to - from === 1) {
+        if (to - from === 1 && at(to).straight) {
           d += `L${pair(at(to))}`;
           return;
         }
