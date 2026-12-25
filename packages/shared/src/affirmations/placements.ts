@@ -17,7 +17,6 @@ export const Placement = {
   LetGoToast: 'letGoToast',
   CategoryHeader: 'categoryHeader',
   GoalHeader: 'goalHeader',
-  TomorrowPreview: 'tomorrowPreview',
   TidyUp: 'tidyUp',
   WelcomeBack: 'welcomeBack',
 } as const;
@@ -40,7 +39,6 @@ export const PLACEMENTS: Record<Placement, PlacementInfo> = {
   letGoToast: { set: 'many', buckets: [B.LettingGo] },
   categoryHeader: { set: 'many', buckets: [B.Encouragement] },
   goalHeader: { set: 'many', buckets: [B.Encouragement] },
-  tomorrowPreview: { set: 'many', buckets: [B.Rest] },
   tidyUp: { set: 'many', buckets: [B.Rest] },
   welcomeBack: { set: 'many', buckets: [B.WelcomeBack] },
 };

@@ -36,8 +36,7 @@ import { useTodayGrouping } from '../lib/todayGrouping';
 import { CategoryIcon } from './CategoryIcon';
 import { AffirmationCard } from './AffirmationCard';
 import { DayProgress } from './DayProgress';
-import { KindLine } from './KindLine';
-import { useKindPick, useKindWords, useMoment } from '../lib/kindWords';
+import { useKindPick } from '../lib/kindWords';
 import { MyDayList } from './MyDayList';
 import { GroupHeading, TaskGroup } from './TaskGroup';
 import { TaskRow } from './TaskRow';
@@ -215,12 +214,7 @@ export function TodayLists({
     );
     return orderMyDay(list, placements ?? [], tomorrow);
   }, [tasks, now, today, tomorrow, placements, user.timezone]);
-  // A word of rest over tomorrow's list, in the evening.
-  const tomorrowWords = useKindWords('tomorrowPreview');
-  const timeOfDay = useMoment()?.timeOfDay;
   const middleWords = useKindPick('todayMiddle');
-  const restLine =
-    timeOfDay === 'evening' || timeOfDay === 'lateNight' ? tomorrowWords : null;
   const finished = (completions ?? []).filter((c) => byId.has(c.taskId));
   const loaded = !!tasks && !!categoryRows && !!placements;
   const allDone = loaded && finished.length > 0 && myDay.length === 0;
@@ -342,11 +336,6 @@ export function TodayLists({
           Planned Tomorrow · {tomorrowTasks.length}
         </Button>
         <Collapse in={showTomorrow && tomorrowTasks.length > 0} unmountOnExit>
-          {restLine && (
-            <Box sx={{ mb: 1.5 }}>
-              <KindLine>{restLine}</KindLine>
-            </Box>
-          )}
           <TaskGroup
             tasks={tomorrowTasks}
             categories={categories}
