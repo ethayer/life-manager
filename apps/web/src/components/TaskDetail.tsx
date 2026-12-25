@@ -266,9 +266,23 @@ function DueField({
 }) {
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null);
   const [timeAnchor, setTimeAnchor] = useState<HTMLElement | null>(null);
+  // A date being typed. The box reports a whole date after every part, so
+  // "01" in December reads as last January; it waits here until finished.
+  const [typed, setTyped] = useState<string | null>(null);
+  const typing = useRef(false);
+  const closeDate = () => {
+    typing.current = false;
+    setTyped(null);
+    setDateAnchor(null);
+  };
   const setDate = (dueDate: string | null) => {
     update(dueDate ? { dueDate } : { dueDate: null, dueTime: null });
-    setDateAnchor(null);
+    closeDate();
+  };
+  const finishTyping = () => {
+    // A half-typed year (0020) is no date yet: leave the task's as it was.
+    if (typed && typed >= '1900' && typed !== task.dueDate) setDate(typed);
+    else closeDate();
   };
   return (
     <>
@@ -300,7 +314,9 @@ function DueField({
         open={!!dateAnchor}
         disableEnforceFocus={nativePickerNeedsLooseFocus}
         anchorEl={dateAnchor}
-        onClose={() => setDateAnchor(null)}
+        onClose={(_, reason) =>
+          reason === 'escapeKeyDown' ? closeDate() : finishTyping()
+        }
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
@@ -332,8 +348,22 @@ function DueField({
             type="date"
             size="small"
             label="Pick a date"
-            value={task.dueDate ?? ''}
-            onChange={(e) => e.target.value && setDate(e.target.value)}
+            value={typed ?? task.dueDate ?? ''}
+            onPointerDown={() => (typing.current = false)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && typing.current) {
+                e.preventDefault();
+                finishTyping();
+              } else if (
+                /^([0-9]|Backspace|Delete|ArrowUp|ArrowDown)$/.test(e.key)
+              )
+                typing.current = true;
+            }}
+            onChange={(e) => {
+              // Typed: wait for Enter or closing. Picked: save straight away.
+              if (typing.current) setTyped(e.target.value);
+              else if (e.target.value) setDate(e.target.value);
+            }}
             slotProps={{ inputLabel: { shrink: true } }}
           />
         </Stack>
