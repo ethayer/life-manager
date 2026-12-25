@@ -86,6 +86,37 @@ export function todayView<T extends TaskLike>(
   };
 }
 
+/** When an upcoming task is due, as a sortable key; null when it isn't upcoming. */
+export function upcomingWhen(
+  t: TaskLike,
+  today: IsoDate,
+  now = new Date(),
+): string | null {
+  if (!isActive(t, now) || isBackFromHold(t, now)) return null;
+  if (!t.dueDate || t.dueDate <= today) return null;
+  return `${t.dueDate} ${t.dueTime ?? '99'}`;
+}
+
+/**
+ * The same list with its upcoming tasks soonest first. They trade only
+ * the places they already hold, so every other task stays where it was
+ * put. Upcoming tasks due at the same time keep their given order.
+ */
+export function upcomingByDate<T extends TaskLike>(
+  tasks: T[],
+  today: IsoDate,
+  now = new Date(),
+): T[] {
+  const soonest = tasks
+    .map((task) => ({ task, when: upcomingWhen(task, today, now) }))
+    .filter((x): x is { task: T; when: string } => x.when !== null)
+    .sort((a, b) => a.when.localeCompare(b.when));
+  let next = 0;
+  return tasks.map((t) =>
+    upcomingWhen(t, today, now) === null ? t : soonest[next++].task,
+  );
+}
+
 export interface CategoryView<T extends TaskLike> {
   today: T[];
   upcoming: T[];

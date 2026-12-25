@@ -47,6 +47,7 @@ import {
   type CategoryRow,
   isActive,
   type TaskRow as Task,
+  upcomingByDate,
 } from '@sage/shared';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -430,7 +431,8 @@ function AddTaskField({
 
 /**
  * All categories in one list, each opening in place to show its tasks.
- * Tasks drag to a new place, or onto another category to move there.
+ * Tasks drag to a new place, or onto another category to move there;
+ * upcoming ones always run by due date.
  * Edit closes them all and shows drag handles to reorder the categories,
  * and each one's options: Edit (the same editor as New) and Archive.
  * Categories start open; the ones you close stay closed on every device.
@@ -480,7 +482,7 @@ export function CategoriesScreen() {
     [tasks],
   );
 
-  /** Each category's open tasks, in their own order. */
+  /** Each category's open tasks: their own order, upcoming by due date. */
   const byCategory = useMemo(() => {
     const open = new Map<string, Task[]>();
     for (const t of tasks ?? []) {
@@ -494,10 +496,10 @@ export function CategoriesScreen() {
     for (const [id, l] of open)
       ids.set(
         id,
-        l.sort(byOwnOrder).map((t) => t.id),
+        upcomingByDate(l.sort(byOwnOrder), today, now).map((t) => t.id),
       );
     return { ids };
-  }, [tasks, now]);
+  }, [tasks, today, now]);
 
   const idsIn = (categoryId: string) =>
     moving?.[categoryId] ?? byCategory.ids.get(categoryId) ?? [];
@@ -604,15 +606,25 @@ export function CategoriesScreen() {
       const to = ids.indexOf(String(over.id));
       if (to >= 0 && from !== to) ids = arrayMove(ids, from, to);
     }
+    // Where it settles: an upcoming task goes back to its place by date.
+    const shown = upcomingByDate(
+      ids.map((t) => taskById.get(t)).filter((t): t is Task => !!t),
+      today,
+      now,
+    ).map((t) => t.id);
     const settled = Object.fromEntries(
       Object.entries(moving).map(([k, v]) => [
         k,
-        k === target ? ids : v.filter((t) => t !== id),
+        k === target ? shown : v.filter((t) => t !== id),
       ]),
     );
     setMoving(settled);
     // Held tasks stay in the category's order too, out of sight here.
-    const whole = placeInOrder(categoryOrder(tasks, target), ids, id);
+    const whole = placeInOrder(
+      categoryOrder(tasks, target, today, now),
+      ids,
+      id,
+    );
     void actions
       .moveTasks(target, whole, currentPlaces(taskById, whole))
       .finally(() => setMoving(null));
@@ -620,7 +632,7 @@ export function CategoriesScreen() {
 
   /** A quick task at the end of the category, with no date. */
   const addTask = (categoryId: string, title: string) => {
-    const order = categoryOrder(tasks, categoryId).map(
+    const order = categoryOrder(tasks, categoryId, today, now).map(
       (id) => taskById.get(id)?.sortOrder ?? 0,
     );
     void actions.addTask(

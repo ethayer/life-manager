@@ -12,7 +12,12 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { Box, Card, Divider, Stack, Typography } from '@mui/material';
-import { listView, type TaskRow as Task } from '@sage/shared';
+import {
+  listView,
+  type TaskRow as Task,
+  upcomingByDate,
+  upcomingWhen,
+} from '@sage/shared';
 import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { useNow } from '../lib/device';
 import { tagIdsOf } from '../lib/tags';
@@ -35,21 +40,29 @@ const GROUPS: { key: GroupKey; title: string; showDate: boolean }[] = [
   { key: 'onHold', title: 'On Hold', showDate: false },
 ];
 
-const groupOf = (d: unknown) => (d as { group?: GroupKey } | undefined)?.group;
+type DragData = { group: GroupKey; when: string | null };
+const dataOf = (d: unknown) => d as Partial<DragData> | undefined;
+const groupOf = (d: unknown) => dataOf(d)?.group;
 
-/** A task only trades places with others in its own group. */
+/**
+ * A task only trades places with others in its own group, and an
+ * upcoming one only with those due at the same time.
+ */
 const sameGroup: CollisionDetection = (args) =>
   closestCenter({
     ...args,
     droppableContainers: args.droppableContainers.filter(
-      (c) => groupOf(c.data.current) === groupOf(args.active.data.current),
+      (c) =>
+        groupOf(c.data.current) === groupOf(args.active.data.current) &&
+        dataOf(c.data.current)?.when === dataOf(args.active.data.current)?.when,
     ),
   });
 
 /**
  * A category's tasks: Today, Upcoming, Someday, and On Hold at the
- * bottom. Each group follows the category's own order, the same one the
- * Categories list shows, and tasks drag into a new place in their group.
+ * bottom. Upcoming runs by due date. The other groups follow the
+ * category's own order, the same one the Categories list shows, and tasks
+ * drag into a new place in their group.
  */
 export function CategoryTaskGroups({
   categoryId,
@@ -95,6 +108,7 @@ export function CategoryTaskGroups({
       now,
     );
     for (const g of GROUPS) v[g.key].sort(byOwnOrder);
+    v.upcoming = upcomingByDate(v.upcoming, today, now);
     return v;
   }, [tasks, categoryId, today, now, withTags]);
 
@@ -122,7 +136,7 @@ export function CategoryTaskGroups({
     );
     setMoving({ group, ids });
     const whole = placeInOrder(
-      categoryOrder(tasks, categoryId),
+      categoryOrder(tasks, categoryId, today, now),
       ids,
       String(a.id),
     );
@@ -179,7 +193,12 @@ export function CategoryTaskGroups({
                         {i > 0 && <Divider sx={{ ml: 7 }} />}
                         <SortableTaskRow
                           task={t}
-                          data={{ group: g.key }}
+                          data={
+                            {
+                              group: g.key,
+                              when: upcomingWhen(t, today, now),
+                            } satisfies DragData
+                          }
                           today={today}
                           steps={steps.get(id)}
                           showDate={g.showDate}
