@@ -262,88 +262,95 @@ export function TodayLists({
         </AffirmationCard>
       )}
 
-      {finished.length > 0 && (
-        <Stack spacing={1}>
-          <Button
-            onClick={() => setShowDone((v) => !v)}
-            aria-expanded={showDone}
-            endIcon={
-              <CaretDownIcon
-                size={16}
-                style={{
-                  transform: showDone ? 'rotate(180deg)' : undefined,
-                  transition: 'transform 150ms',
-                }}
-              />
-            }
-            sx={{ alignSelf: 'flex-start', color: 'text.secondary', ml: -1 }}
-          >
-            Completed Today · {finished.length}
-          </Button>
-          <Collapse in={showDone}>
-            <Card
-              sx={{
-                bgcolor: 'transparent',
-                boxShadow: 'none',
-                border: 1,
-                borderColor: 'divider',
-              }}
+      {/* What's done and what's next sit together, as two quiet lines. */}
+      <Stack spacing={0.5}>
+        {finished.length > 0 && (
+          <Box>
+            <Button
+              onClick={() => setShowDone((v) => !v)}
+              aria-expanded={showDone}
+              endIcon={
+                <CaretDownIcon
+                  size={16}
+                  style={{
+                    transform: showDone ? 'rotate(180deg)' : undefined,
+                    transition: 'transform 150ms',
+                  }}
+                />
+              }
+              sx={{ alignSelf: 'flex-start', color: 'text.secondary', ml: -1 }}
             >
-              {finished.map((c, i) => {
-                const t = byId.get(c.taskId)!;
-                return (
-                  <Fragment key={c.id}>
-                    {i > 0 && <Divider sx={{ ml: 7 }} />}
-                    <TaskRow
-                      task={t}
-                      category={categories.get(t.categoryId)}
-                      today={today}
-                      done
-                      onToggle={() => void actions.undo(c)}
-                      onOpen={() => open(t.id)}
-                    />
-                  </Fragment>
-                );
-              })}
-            </Card>
-          </Collapse>
-        </Stack>
-      )}
-
-      <Stack spacing={1}>
-        <Button
-          onClick={() => setShowTomorrow((v) => !v)}
-          disabled={tomorrowTasks.length === 0}
-          aria-expanded={showTomorrow}
-          endIcon={
-            tomorrowTasks.length > 0 && (
-              <CaretDownIcon
-                size={16}
-                style={{
-                  transform: showTomorrow ? 'rotate(180deg)' : undefined,
-                  transition: 'transform 150ms',
+              Completed Today · {finished.length}
+            </Button>
+            <Collapse in={showDone}>
+              <Card
+                sx={{
+                  mt: 1,
+                  mb: 2,
+                  bgcolor: 'transparent',
+                  boxShadow: 'none',
+                  border: 1,
+                  borderColor: 'divider',
                 }}
+              >
+                {finished.map((c, i) => {
+                  const t = byId.get(c.taskId)!;
+                  return (
+                    <Fragment key={c.id}>
+                      {i > 0 && <Divider sx={{ ml: 7 }} />}
+                      <TaskRow
+                        task={t}
+                        category={categories.get(t.categoryId)}
+                        today={today}
+                        done
+                        onToggle={() => void actions.undo(c)}
+                        onOpen={() => open(t.id)}
+                      />
+                    </Fragment>
+                  );
+                })}
+              </Card>
+            </Collapse>
+          </Box>
+        )}
+
+        <Box>
+          <Button
+            onClick={() => setShowTomorrow((v) => !v)}
+            disabled={tomorrowTasks.length === 0}
+            aria-expanded={showTomorrow}
+            endIcon={
+              tomorrowTasks.length > 0 && (
+                <CaretDownIcon
+                  size={16}
+                  style={{
+                    transform: showTomorrow ? 'rotate(180deg)' : undefined,
+                    transition: 'transform 150ms',
+                  }}
+                />
+              )
+            }
+            sx={{
+              alignSelf: 'flex-start',
+              color: 'text.secondary',
+              ml: -1,
+              '&.Mui-disabled': { color: 'text.secondary' },
+            }}
+          >
+            Planned For Tomorrow · {tomorrowTasks.length}
+          </Button>
+          <Collapse in={showTomorrow && tomorrowTasks.length > 0} unmountOnExit>
+            <Box sx={{ mt: 1 }}>
+              <TaskGroup
+                tasks={tomorrowTasks}
+                categories={categories}
+                today={today}
+                showDate={false}
+                flat
               />
-            )
-          }
-          sx={{
-            alignSelf: 'flex-start',
-            color: 'text.secondary',
-            ml: -1,
-            '&.Mui-disabled': { color: 'text.secondary' },
-          }}
-        >
-          Planned For Tomorrow · {tomorrowTasks.length}
-        </Button>
-        <Collapse in={showTomorrow && tomorrowTasks.length > 0} unmountOnExit>
-          <TaskGroup
-            tasks={tomorrowTasks}
-            categories={categories}
-            today={today}
-            showDate={false}
-            flat
-          />
-        </Collapse>
+            </Box>
+          </Collapse>
+        </Box>
       </Stack>
     </Stack>
   );
