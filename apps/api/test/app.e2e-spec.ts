@@ -231,6 +231,21 @@ describe('API (e2e)', () => {
     expect(after.body.todayGrouping).toBe('category');
   });
 
+  it('remembers when the note on Today is folded', async () => {
+    const cookie = await setUp();
+    const me = () =>
+      http().get('/api/auth/me').set('Cookie', cookie).expect(200);
+    expect((await me()).body.todayNoteClosed).toBe(false);
+    for (const todayNoteClosed of [true, false]) {
+      await http()
+        .patch('/api/auth/me')
+        .set('Cookie', cookie)
+        .send({ todayNoteClosed })
+        .expect(200);
+      expect((await me()).body.todayNoteClosed).toBe(todayNoteClosed);
+    }
+  });
+
   it('saves how many places kind words show up', async () => {
     const cookie = await setUp();
     const before = await http()

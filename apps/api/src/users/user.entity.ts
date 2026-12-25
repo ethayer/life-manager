@@ -117,6 +117,10 @@ export class User extends BaseEntity {
   @Column('text', { nullable: true })
   todayNote: string | null;
 
+  /** That note is folded to a quiet line, as they last left it. */
+  @Column('boolean', { default: false })
+  todayNoteClosed: boolean;
+
   /** How many places kind words show up for this person. */
   @Column('simple-enum', {
     enum: AFFIRMATION_LEVELS,

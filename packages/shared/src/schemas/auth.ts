@@ -81,6 +81,8 @@ export const sessionUserSchema = z.object({
   iconWeight: z.enum(ICON_WEIGHTS),
   /** How the Today list is grouped, as last picked. */
   todayGrouping: z.enum(TODAY_GROUPINGS),
+  /** The Keep in Mind note on Today is folded to its quiet line. */
+  todayNoteClosed: z.boolean(),
   /** How many places kind words show up: many, a few, or off. */
   affirmationLevel: z.enum(AFFIRMATION_LEVELS),
   permissions: z.array(z.string()),
@@ -103,6 +105,7 @@ export const preferencesUpdateSchema = z
     closedCategoryIds: z.array(z.uuid()).max(1000),
     iconWeight: z.enum(ICON_WEIGHTS),
     todayGrouping: z.enum(TODAY_GROUPINGS),
+    todayNoteClosed: z.boolean(),
     affirmationLevel: z.enum(AFFIRMATION_LEVELS),
   })
   .partial();
