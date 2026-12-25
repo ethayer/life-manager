@@ -82,12 +82,14 @@ export function TaskSteps({ task }: { task: Task }) {
   const hidden = steps.length - shown.length;
 
   const toggle = (id: string, done: boolean) => {
-    void actions.updateStep(id, { done });
+    const saved = actions.updateStep(id, { done });
     clearTimeout(finishing.current);
     const allDone = steps.every((s) => (s.id === id ? done : s.done));
     if (done && allDone) {
+      // Finish only once the last tick is saved, so the check-off sees it
+      // and unticks it with the rest for the next time round.
       finishing.current = setTimeout(
-        () => void actions.complete(task),
+        () => void saved.then(() => actions.complete(task)),
         FINISH_DELAY_MS,
       );
     }
