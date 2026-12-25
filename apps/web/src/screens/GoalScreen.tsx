@@ -31,8 +31,10 @@ import {
 } from '@phosphor-icons/react';
 import {
   ARCHIVE_DAYS,
+  byGoalOrder,
   COUNT_PER_LABELS,
   GoalStatus,
+  GoalTaskView,
   type GoalRow,
   goalProgress,
   type HoldChoice,
@@ -40,6 +42,7 @@ import {
   isHeld,
   type IsoDate,
   listView,
+  Priority,
   readyToAchieve,
   type TaskRow as Task,
   TaskStatus,
@@ -50,7 +53,9 @@ import { AffirmationCard } from '../components/AffirmationCard';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { NothingHere } from '../components/CategoryTaskGroups';
 import { GoalDialog } from '../components/GoalDialog';
+import { GoalOrderList } from '../components/GoalOrderList';
 import { GoalRing, progressWords } from '../components/GoalRing';
+import { PillSwitch } from '../components/PillSwitch';
 import { HoldMenu } from '../components/HoldMenu';
 import { InlineDate } from '../components/InlineDate';
 import { PageTitle } from '../components/PageTitle';
@@ -71,11 +76,23 @@ import {
 } from '../lib/useTaskData';
 import { sage } from '../theme/tokens';
 
-const GROUPS = [
+const DUE_GROUPS = [
   { key: 'today', title: 'Today' },
   { key: 'upcoming', title: 'Upcoming' },
   { key: 'someday', title: 'Someday' },
-  { key: 'onHold', title: 'On Hold' },
+] as const;
+
+const PRIORITY_GROUPS = [
+  { key: Priority.High, title: 'High' },
+  { key: Priority.Medium, title: 'Medium' },
+  { key: Priority.Low, title: 'Low' },
+] as const;
+
+const VIEWS = [
+  { value: GoalTaskView.MyOrder, label: 'My order' },
+  { value: GoalTaskView.Due, label: 'Due' },
+  { value: GoalTaskView.Priority, label: 'Priority' },
+  { value: GoalTaskView.Category, label: 'Category' },
 ] as const;
 
 /** "Not yet" on the achieved question, remembered per goal until it changes. */
@@ -122,7 +139,15 @@ export function GoalScreen() {
     () => (tasks ?? []).filter((t) => t.goalId === id),
     [tasks, id],
   );
-  const view = useMemo(() => listView(mine, today, now), [mine, today, now]);
+  const dueView = useMemo(() => listView(mine, today, now), [mine, today, now]);
+  // Still to do and not resting: every view but On Hold and Done.
+  const todo = useMemo(
+    () =>
+      mine.filter(
+        (t) => !t.deletedAt && t.status !== TaskStatus.Done && !isHeld(t, now),
+      ),
+    [mine, now],
+  );
   const finished = mine.filter((t) => t.status === TaskStatus.Done);
   const categoryById = useMemo(
     () => new Map((categories ?? []).map((c) => [c.id, c])),
@@ -150,6 +175,7 @@ export function GoalScreen() {
   );
   const timesById = new Map(progress.repeats.map((r) => [r.task.id, r]));
   const held = isGoalHeld(goal, now);
+  const view = goal.taskView ?? GoalTaskView.MyOrder;
   const achieved = goal.status === GoalStatus.Achieved;
   // Tasks still to do (and not resting) are the ones a hold could take along.
   const holdable = mine.filter(
@@ -175,40 +201,51 @@ export function GoalScreen() {
     else void actions.bringBackGoal(goal);
   };
 
-  const row = (t: Task, done = false) => {
+  const rowProps = (t: Task, done = false) => {
     const times = timesById.get(t.id);
-    return (
-      <TaskRow
-        task={t}
-        category={categoryById.get(t.categoryId)}
-        today={today}
-        steps={steps.get(t.id)}
-        showDate={false}
-        showCategory={t.categoryId !== goal.categoryId}
-        showGoal={false}
-        done={done}
-        onToggle={() => void (done ? actions.uncheck(t) : actions.complete(t))}
-        onOpen={() => open(t.id)}
-        below={
-          times && (
-            <Typography variant="caption" color="text.secondary">
-              {timesWords(times.times)} {COUNT_PER_LABELS[times.per]}
-            </Typography>
-          )
-        }
-        trailing={
-          !done && (
-            <InlineDate
-              value={t.dueDate}
-              today={today}
-              title={t.title}
-              onChange={(dueDate) => void actions.update(t.id, { dueDate })}
-            />
-          )
-        }
-      />
-    );
+    return {
+      category: categoryById.get(t.categoryId),
+      today,
+      steps: steps.get(t.id),
+      showDate: false,
+      // The category view's headings already say it.
+      showCategory: view !== 'category' && t.categoryId !== goal.categoryId,
+      showGoal: false,
+      done,
+      onToggle: () => void (done ? actions.uncheck(t) : actions.complete(t)),
+      onOpen: () => open(t.id),
+      below: times && (
+        <Typography variant="caption" color="text.secondary">
+          {timesWords(times.times)} {COUNT_PER_LABELS[times.per]}
+        </Typography>
+      ),
+      trailing: !done && (
+        <InlineDate
+          value={t.dueDate}
+          today={today}
+          title={t.title}
+          onChange={(dueDate) => void actions.update(t.id, { dueDate })}
+        />
+      ),
+    };
   };
+  const row = (t: Task, done = false) => (
+    <TaskRow task={t} {...rowProps(t, done)} />
+  );
+  const card = (key: string, title: string | null, list: Task[]) =>
+    list.length > 0 && (
+      <Stack key={key} spacing={1.5}>
+        {title && <GroupHeading title={title} count={list.length} />}
+        <Card>
+          {list.map((t, i) => (
+            <Box key={t.id}>
+              {i > 0 && <Divider sx={{ ml: 7 }} />}
+              {row(t)}
+            </Box>
+          ))}
+        </Card>
+      </Stack>
+    );
 
   return (
     <Stack spacing={4}>
@@ -325,23 +362,54 @@ export function GoalScreen() {
         </NothingHere>
       )}
 
-      {GROUPS.map(({ key, title }) => {
-        const list = view[key];
-        if (!list.length) return null;
-        return (
-          <Stack key={key} spacing={1.5}>
-            <GroupHeading title={title} count={list.length} />
-            <Card>
-              {list.map((t, i) => (
-                <Box key={t.id}>
-                  {i > 0 && <Divider sx={{ ml: 7 }} />}
-                  {row(t)}
-                </Box>
-              ))}
-            </Card>
-          </Stack>
-        );
-      })}
+      {mine.length > 0 && (
+        <PillSwitch
+          value={view}
+          options={VIEWS}
+          onChange={(v) => void actions.setGoalView(goal.id, v)}
+          label="Show this goal's tasks by"
+        />
+      )}
+
+      {view === GoalTaskView.MyOrder && todo.length > 0 && (
+        <GoalOrderList
+          tasks={[...todo].sort(byGoalOrder)}
+          rowProps={(t) => rowProps(t)}
+          onReorder={(ids) =>
+            actions.reorderGoalTasks(
+              ids,
+              new Map(todo.map((t) => [t.id, t.goalSortOrder ?? null])),
+            )
+          }
+        />
+      )}
+      {view === GoalTaskView.Due &&
+        DUE_GROUPS.map(({ key, title }) => card(key, title, dueView[key]))}
+      {view === GoalTaskView.Priority &&
+        PRIORITY_GROUPS.map(({ key, title }) =>
+          card(
+            key,
+            title,
+            todo.filter((t) => t.priority === key).sort(byGoalOrder),
+          ),
+        )}
+      {view === GoalTaskView.Category &&
+        categories
+          .filter((c) => todo.some((t) => t.categoryId === c.id))
+          .map((c) =>
+            card(
+              c.id,
+              c.name,
+              todo.filter((t) => t.categoryId === c.id).sort(byGoalOrder),
+            ),
+          )}
+      {view === GoalTaskView.Category &&
+        card(
+          'none',
+          'No category',
+          todo.filter((t) => !categoryById.has(t.categoryId)),
+        )}
+      {card('onHold', 'On Hold', dueView.onHold)}
 
       <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
         <Button

@@ -40,6 +40,9 @@ export function SortableTaskRow({
   onToggle,
   onOpen,
   below,
+  trailing,
+  showGoal,
+  done,
 }: {
   task: Task;
   /** Shown under the title, such as the task's steps on Today. */
@@ -54,6 +57,10 @@ export function SortableTaskRow({
   showDate?: boolean;
   onToggle: () => void;
   onOpen: () => void;
+  /** A control at the row's end, such as a goal page's date. */
+  trailing?: ReactNode;
+  showGoal?: boolean;
+  done?: boolean;
 }) {
   const { listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: task.id, data });
@@ -82,6 +89,9 @@ export function SortableTaskRow({
         onToggle={onToggle}
         onOpen={onOpen}
         below={below}
+        trailing={trailing}
+        showGoal={showGoal}
+        done={done}
       />
     </Box>
   );

@@ -3,6 +3,7 @@ import {
   editPatch,
   GoalStatus,
   type GoalRow,
+  type GoalTaskView,
   holdUntil,
   holdUntilDate,
   type HoldChoice,
@@ -642,6 +643,28 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
     /** Attach a task to a goal, or (null) take it off. */
     setGoal(taskId: string, goalId: string | null) {
       return patch(taskId, { goalId });
+    },
+
+    /** How a goal's page lays out its tasks. */
+    setGoalView(goalId: string, taskView: GoalTaskView) {
+      return engine.write([goalPatch(goalId, { taskView })]);
+    },
+
+    /** Saves a goal's own task order, writing only the tasks that moved. */
+    reorderGoalTasks(ids: string[], current: Map<string, number | null>) {
+      const ops = ids.flatMap((id, i) =>
+        current.get(id) === i
+          ? []
+          : [
+              {
+                entity: 'task' as const,
+                kind: 'patch' as const,
+                id,
+                data: { goalSortOrder: i },
+              },
+            ],
+      );
+      return ops.length ? engine.write(ops) : Promise.resolve();
     },
 
     /** Saves a new order: each goal's place in the list. */

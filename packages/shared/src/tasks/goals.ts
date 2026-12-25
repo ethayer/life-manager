@@ -129,3 +129,25 @@ export function liveGoalOf<G extends GoalLike>(
   const g = task.goalId ? goals.get(task.goalId) : undefined;
   return g && !g.deletedAt ? g : undefined;
 }
+
+/**
+ * A goal's own order: tasks dragged into place first, in that order, then
+ * the rest soonest due first (undated last), so a new goal starts sensible.
+ */
+export function byGoalOrder(
+  a: GoalTaskLike & { goalSortOrder?: number | null },
+  b: GoalTaskLike & { goalSortOrder?: number | null },
+) {
+  const pa = a.goalSortOrder ?? null;
+  const pb = b.goalSortOrder ?? null;
+  if (pa !== null || pb !== null) {
+    if (pa === null) return 1;
+    if (pb === null) return -1;
+    if (pa !== pb) return pa - pb;
+  }
+  return (
+    (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') ||
+    a.sortOrder - b.sortOrder ||
+    a.title.localeCompare(b.title)
+  );
+}

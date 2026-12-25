@@ -7,6 +7,7 @@ import {
   TaskStatus,
 } from '../vocabulary.js';
 import {
+  byGoalOrder,
   countPeriodStart,
   goalGroup,
   goalProgress,
@@ -146,5 +147,24 @@ describe('goals', () => {
     expect(liveGoalOf({ goalId: 'g' }, goals)?.id).toBe('g');
     expect(liveGoalOf({ goalId: 'gone' }, goals)).toBeUndefined();
     expect(liveGoalOf({ goalId: null }, goals)).toBeUndefined();
+  });
+});
+
+describe('byGoalOrder', () => {
+  it('puts dragged tasks first, then the rest by due date', () => {
+    const list = [
+      task('undated'),
+      task('late', { dueDate: '2027-02-01' }),
+      { ...task('second'), goalSortOrder: 1 },
+      task('soon', { dueDate: '2026-12-28' }),
+      { ...task('first'), goalSortOrder: 0 },
+    ].sort(byGoalOrder);
+    expect(list.map((t) => t.id)).toEqual([
+      'first',
+      'second',
+      'soon',
+      'late',
+      'undated',
+    ]);
   });
 });
