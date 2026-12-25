@@ -1,4 +1,13 @@
-import { Box, ButtonBase, Card, Stack, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  ButtonBase,
+  Card,
+  Collapse,
+  Stack,
+  Typography,
+} from '@mui/material';
+import { CaretDownIcon } from '@phosphor-icons/react';
 import { goalGroup, goalProgress, type GoalRow } from '@sage/shared';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -10,7 +19,7 @@ import { QuietAddButton } from '../components/QuietAddButton';
 import { GroupHeading } from '../components/TaskGroup';
 import { useDevice, useNow } from '../lib/device';
 import { dueLabel } from '../lib/dueLabel';
-import { GOAL_GROUPS, useGoalCompletions, useGoals } from '../lib/goals';
+import { useGoalCompletions, useGoals } from '../lib/goals';
 import { useKindPick } from '../lib/kindWords';
 import { useTaskActions, useTasks } from '../lib/useTaskData';
 
@@ -26,7 +35,8 @@ const rowSx = {
 
 /**
  * Every goal with its ring and the next thing due: the ones you're
- * working toward, then On Hold, then a quiet Achieved group.
+ * working toward, then a quiet Achieved group, and held goals folded
+ * away under one quiet On Hold line at the bottom.
  */
 export function GoalsScreen() {
   const goals = useGoals();
@@ -38,6 +48,7 @@ export function GoalsScreen() {
   const today = actions.today();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
+  const [showHeld, setShowHeld] = useState(false);
   const kindWords = useKindPick('indexPage', { seed: 'index:Goals' });
 
   const grouped = useMemo(() => {
@@ -50,6 +61,50 @@ export function GoalsScreen() {
   }, [goals, now]);
 
   if (!goals || !tasks || !completions) return null;
+
+  const goalCard = (g: GoalRow, quiet = false) => {
+    const p = goalProgress(g.id, tasks, completions, today, user.timezone, now);
+    return (
+      <Card key={g.id} sx={{ ...cardSx, opacity: quiet ? 0.75 : 1 }}>
+        <ButtonBase
+          onClick={() => navigate(`/goals/${g.id}`)}
+          sx={{ ...rowSx, p: 2, borderRadius: '20px' }}
+        >
+          <GoalRing done={p.done} total={p.total} />
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>
+              {g.title}
+            </Typography>
+            {g.why && (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {g.why}
+              </Typography>
+            )}
+            <Typography variant="caption" color="text.secondary">
+              {progressWords(p.done, p.total)}
+              {!quiet && p.nextDue && (
+                <>
+                  {' · Next: '}
+                  {p.nextDue.title}, {dueLabel(p.nextDue.dueDate!, today)}
+                </>
+              )}
+            </Typography>
+          </Box>
+        </ButtonBase>
+      </Card>
+    );
+  };
+  const active = grouped.get('active') ?? [];
+  const achieved = grouped.get('achieved') ?? [];
+  const held = grouped.get('onHold') ?? [];
 
   return (
     <Stack spacing={3}>
@@ -67,73 +122,51 @@ export function GoalsScreen() {
         </Typography>
       )}
 
-      {GOAL_GROUPS.map(({ key, title }) => {
-        const list = grouped.get(key);
-        if (!list?.length) return null;
-        const quiet = key === 'achieved';
-        return (
-          <Stack key={key} component="section" aria-label={title} spacing={1.5}>
-            {/* Only worth a heading once there's more than one kind. */}
-            {grouped.size > 1 && (
-              <GroupHeading title={title} count={list.length} />
-            )}
-            {list.map((g) => {
-              const p = goalProgress(
-                g.id,
-                tasks,
-                completions,
-                today,
-                user.timezone,
-                now,
-              );
-              return (
-                <Card key={g.id} sx={{ ...cardSx, opacity: quiet ? 0.75 : 1 }}>
-                  <ButtonBase
-                    onClick={() => navigate(`/goals/${g.id}`)}
-                    sx={{ ...rowSx, p: 2, borderRadius: '20px' }}
-                  >
-                    <GoalRing done={p.done} total={p.total} />
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography
-                        sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}
-                      >
-                        {g.title}
-                      </Typography>
-                      {g.why && (
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          sx={{
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {g.why}
-                        </Typography>
-                      )}
-                      <Typography variant="caption" color="text.secondary">
-                        {progressWords(p.done, p.total)}
-                        {!quiet && p.nextDue && (
-                          <>
-                            {' · Next: '}
-                            {p.nextDue.title},{' '}
-                            {dueLabel(p.nextDue.dueDate!, today)}
-                          </>
-                        )}
-                      </Typography>
-                    </Box>
-                  </ButtonBase>
-                </Card>
-              );
-            })}
-          </Stack>
-        );
-      })}
+      {active.length > 0 && (
+        <Stack component="section" aria-label="Working toward" spacing={1.5}>
+          {active.map((g) => goalCard(g))}
+        </Stack>
+      )}
+
+      {achieved.length > 0 && (
+        <Stack component="section" aria-label="Achieved" spacing={1.5}>
+          {active.length > 0 && (
+            <GroupHeading title="Achieved" count={achieved.length} />
+          )}
+          {achieved.map((g) => goalCard(g, true))}
+        </Stack>
+      )}
 
       <QuietAddButton onClick={() => setAdding(true)}>
         Add a goal…
       </QuietAddButton>
+
+      {/* Resting goals stay out of the way, as one quiet line like Today's. */}
+      {held.length > 0 && (
+        <Box component="section" aria-label="On Hold">
+          <Button
+            onClick={() => setShowHeld((v) => !v)}
+            aria-expanded={showHeld}
+            endIcon={
+              <CaretDownIcon
+                size={16}
+                style={{
+                  transform: showHeld ? 'rotate(180deg)' : undefined,
+                  transition: 'transform 150ms',
+                }}
+              />
+            }
+            sx={{ color: 'text.secondary', ml: -1 }}
+          >
+            On Hold · {held.length}
+          </Button>
+          <Collapse in={showHeld}>
+            <Stack spacing={1.5} sx={{ mt: 1 }}>
+              {held.map((g) => goalCard(g, true))}
+            </Stack>
+          </Collapse>
+        </Box>
+      )}
 
       {adding && (
         <GoalDialog

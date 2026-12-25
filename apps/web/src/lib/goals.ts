@@ -1,9 +1,4 @@
-import {
-  type CompletionRow,
-  goalGroup,
-  type GoalRow,
-  inArchive,
-} from '@sage/shared';
+import { type CompletionRow, type GoalRow, inArchive } from '@sage/shared';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { createContext, useContext } from 'react';
 import { useDevice } from './device';
@@ -52,10 +47,3 @@ export function useGoalOf(task: { goalId?: string | null }) {
   const goals = useContext(GoalsContext);
   return task.goalId ? goals.get(task.goalId) : undefined;
 }
-
-/** Where a goal sits on the Goals page, in order. */
-export const GOAL_GROUPS = [
-  { key: 'active', title: 'Working toward' },
-  { key: 'onHold', title: 'On Hold' },
-  { key: 'achieved', title: 'Achieved' },
-] as const satisfies { key: ReturnType<typeof goalGroup>; title: string }[];
