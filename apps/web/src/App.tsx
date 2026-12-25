@@ -90,10 +90,6 @@ export function App() {
                       <Route path="/tags/:id" element={<TagScreen />} />
                       <Route path="/goals" element={<GoalsScreen />} />
                       <Route path="/goals/:id" element={<GoalScreen />} />
-                      <Route
-                        path="/search"
-                        element={<PlaceholderScreen title="Search" kindWords />}
-                      />
                       <Route path="/settings/*" element={<SettingsScreen />} />
                       <Route
                         path="*"

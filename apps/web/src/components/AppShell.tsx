@@ -14,7 +14,6 @@ import {
 import { PageEndCard } from './AffirmationCard';
 import {
   GearSixIcon,
-  MagnifyingGlassIcon,
   PlantIcon,
   PlusIcon,
   SquaresFourIcon,
@@ -35,19 +34,12 @@ interface NavItem {
   label: string;
   path: string;
   icon: Icon;
-  railOnly?: boolean;
 }
 
 const nav: NavItem[] = [
   { label: 'Today', path: '/', icon: SunHorizonIcon },
   { label: 'Categories', path: '/categories', icon: SquaresFourIcon },
   { label: 'Goals', path: '/goals', icon: PlantIcon },
-  {
-    label: 'Search',
-    path: '/search',
-    icon: MagnifyingGlassIcon,
-    railOnly: true,
-  },
   { label: 'Settings', path: '/settings', icon: GearSixIcon },
 ];
 
@@ -429,21 +421,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           bgcolor: 'background.paper',
         }}
       >
-        {nav
-          .filter((n) => !n.railOnly)
-          .map(({ label, path, icon: NavIcon }) => (
-            <BottomNavigationAction
-              key={path}
-              label={label}
-              value={path}
-              icon={
-                <NavIcon
-                  size={24}
-                  weight={current === path ? 'duotone' : 'light'}
-                />
-              }
-            />
-          ))}
+        {nav.map(({ label, path, icon: NavIcon }) => (
+          <BottomNavigationAction
+            key={path}
+            label={label}
+            value={path}
+            icon={
+              <NavIcon
+                size={24}
+                weight={current === path ? 'duotone' : 'light'}
+              />
+            }
+          />
+        ))}
       </BottomNavigation>
     </Box>
   );
