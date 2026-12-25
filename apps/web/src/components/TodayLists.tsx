@@ -333,7 +333,7 @@ export function TodayLists({
             '&.Mui-disabled': { color: 'text.secondary' },
           }}
         >
-          Planned Tomorrow · {tomorrowTasks.length}
+          Planned For Tomorrow · {tomorrowTasks.length}
         </Button>
         <Collapse in={showTomorrow && tomorrowTasks.length > 0} unmountOnExit>
           <TaskGroup
