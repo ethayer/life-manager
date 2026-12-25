@@ -4,6 +4,7 @@ import { TODAY_NOTE_MAX } from '@sage/shared';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useUser } from '../lib/session';
 import { useTaskActions, useTodayNote } from '../lib/useTaskData';
+import { sage } from '../theme/tokens';
 
 /** A pause in typing this long saves the note. */
 const SAVE_AFTER_MS = 800;
@@ -64,17 +65,16 @@ function NoteCard({ stored, readOnly }: { stored: string; readOnly: boolean }) {
       sx={{
         px: 2.5,
         py: 2,
+        // The same yellow in every theme, so the words on it stay dark too.
+        bgcolor: sage.cream,
+        color: sage.ink,
         transition: 'box-shadow 200ms',
         '&:focus-within': (t) => ({
           boxShadow: `0 0 0 2px ${t.palette.primary.main}`,
         }),
       }}
     >
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ alignItems: 'center', color: 'text.secondary', mb: 0.5 }}
-      >
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
         <FlowerLotusIcon size={18} weight="duotone" aria-hidden />
         <Typography id={labelId} variant="body2" component="h2">
           Keep in Mind
@@ -102,7 +102,11 @@ function NoteCard({ stored, readOnly }: { stored: string; readOnly: boolean }) {
           setEditing(false);
         }}
         inputProps={{ 'aria-labelledby': labelId, maxLength: TODAY_NOTE_MAX }}
-        sx={{ p: 0 }}
+        sx={{
+          p: 0,
+          color: 'inherit',
+          '& textarea::placeholder': { opacity: 0.7 },
+        }}
       />
     </Card>
   );
