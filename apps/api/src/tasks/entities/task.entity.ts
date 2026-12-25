@@ -66,6 +66,10 @@ export class Task extends OwnedEntity {
   @Column('simple-enum', { enum: GOAL_COUNT_PERS, default: GoalCountPer.Week })
   goalCountPer: GoalCountPer;
 
+  /** Its place in its goal's own order; null until dragged there. */
+  @Column('integer', { nullable: true })
+  goalSortOrder: number | null;
+
   @Column('varchar', { length: 300 })
   title: string;
 

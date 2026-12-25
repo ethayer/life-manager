@@ -600,6 +600,19 @@ describe('Sync (e2e)', () => {
       categoryId: categories[1].id,
     });
     expect((await pull(erik)).body.goals).toHaveLength(1);
+    expect(next.goals[0].taskView).toBe('order');
+    expect(next.tasks[0].goalSortOrder).toBeNull();
+
+    // Each goal keeps its own view and its own order of tasks.
+    const sorted = await push(erik, [
+      op('goal', 'patch', goal.id, { taskView: 'priority' }),
+      op('task', 'patch', walk.id, { goalSortOrder: 3 }),
+      op('goal', 'patch', goal.id, { taskView: 'sideways' }),
+    ]);
+    expect(sorted.body.rejected).toHaveLength(1);
+    const after = (await pull(erik)).body;
+    expect(after.goals[0].taskView).toBe('priority');
+    expect(after.tasks[0].goalSortOrder).toBe(3);
 
     // Another person's goal is out of reach.
     const stranger = await push(erik, [

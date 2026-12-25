@@ -4,6 +4,7 @@ import {
   AFFIRMATION_BUCKETS,
   GOAL_COUNT_PERS,
   GOAL_STATUSES,
+  GOAL_TASK_VIEWS,
   PRIORITIES,
   REPEAT_MODES,
   REPEAT_UNITS,
@@ -90,6 +91,8 @@ export const goalRowSchema = z.object({
   status: z.enum(GOAL_STATUSES),
   holdUntil: instant.nullable(),
   sortOrder: z.number().int(),
+  /** Missing from rows an older app saved. */
+  taskView: z.enum(GOAL_TASK_VIEWS).optional(),
   version: z.number().int(),
   deletedAt: instant.nullable(),
 });
@@ -106,6 +109,8 @@ const goalFields = {
   status: z.enum(GOAL_STATUSES),
   holdUntil: instant.nullable(),
   sortOrder: z.number().int(),
+  /** Left out by older apps: the goal keeps the view it has. */
+  taskView: z.enum(GOAL_TASK_VIEWS).optional(),
 };
 export const goalPutSchema = z.object({ id: z.uuid(), ...goalFields });
 export const goalPatchSchema = z
@@ -127,6 +132,8 @@ const taskFields = {
   goalId: z.uuid().nullable().optional(),
   /** For a repeating task on a goal: how its goal counts it. Default week. */
   goalCountPer: z.enum(GOAL_COUNT_PERS).optional(),
+  /** Its place in its goal's own order; null until dragged there. */
+  goalSortOrder: z.number().int().nullable().optional(),
   title: z.string().trim().min(1).max(300),
   /** Rich text (HTML); the server sanitizes it. */
   notes: z.string().max(20_000).nullable(),

@@ -41,6 +41,7 @@ export const goalRow = (g: Goal): GoalRow => ({
   status: g.status,
   holdUntil: iso(g.holdUntil),
   sortOrder: g.sortOrder,
+  taskView: g.taskView,
   version: g.version,
   deletedAt: iso(g.deletedAt),
 });
@@ -51,6 +52,7 @@ export const taskRow = (t: Task, tagIds: string[] = []): TaskRow => ({
   categoryId: t.categoryId,
   goalId: t.goalId ?? null,
   goalCountPer: t.goalCountPer,
+  goalSortOrder: t.goalSortOrder ?? null,
   title: t.title,
   notes: typeof t.notes === 'string' ? t.notes : null,
   priority: t.priority,

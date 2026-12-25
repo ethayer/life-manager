@@ -1,4 +1,9 @@
-import { GOAL_STATUSES, GoalStatus } from '@sage/shared';
+import {
+  GOAL_STATUSES,
+  GOAL_TASK_VIEWS,
+  GoalStatus,
+  GoalTaskView,
+} from '@sage/shared';
 import {
   Column,
   Entity,
@@ -42,4 +47,11 @@ export class Goal extends OwnedEntity {
 
   @Column('integer', { default: 0 })
   sortOrder: number;
+
+  /** How its page lays out its tasks: your order, due date, priority, category. */
+  @Column('simple-enum', {
+    enum: GOAL_TASK_VIEWS,
+    default: GoalTaskView.MyOrder,
+  })
+  taskView: GoalTaskView;
 }

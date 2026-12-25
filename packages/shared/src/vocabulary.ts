@@ -61,6 +61,18 @@ export const GoalCountPer = {
 export type GoalCountPer = (typeof GoalCountPer)[keyof typeof GoalCountPer];
 export const GOAL_COUNT_PERS = values(GoalCountPer);
 
+/** How a goal's page lays out its tasks, chosen per goal. */
+export const GoalTaskView = {
+  /** Your own order, dragged into place. */
+  MyOrder: 'order',
+  /** Today, Upcoming, Someday. */
+  Due: 'due',
+  Priority: 'priority',
+  Category: 'category',
+} as const;
+export type GoalTaskView = (typeof GoalTaskView)[keyof typeof GoalTaskView];
+export const GOAL_TASK_VIEWS = values(GoalTaskView);
+
 /** Adult or child: changes wording in the app, not permissions. */
 export const UserKind = {
   Adult: 'adult',
