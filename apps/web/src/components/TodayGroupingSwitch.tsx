@@ -2,7 +2,7 @@ import { TodayGrouping } from '@sage/shared';
 import { PillSwitch } from './PillSwitch';
 
 const OPTIONS = [
-  { value: TodayGrouping.MyDay, label: 'My day' },
+  { value: TodayGrouping.MyDay, label: 'My Day' },
   { value: TodayGrouping.Priority, label: 'Priority' },
   { value: TodayGrouping.Category, label: 'Category' },
 ] as const;
