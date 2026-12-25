@@ -185,15 +185,24 @@ export function CategoryScreen() {
               onClick={() => togglePicked(t.id)}
             />
           ))}
-          {picked.length > 0 && (
-            <Button
-              size="small"
-              onClick={() => setFilter({ ids: [] })}
-              sx={{ minHeight: 30 }}
-            >
-              Show all
-            </Button>
-          )}
+          {/* Always there, hidden until something's picked, so the row
+              never changes size or wraps differently on a tap. */}
+          <Button
+            size="small"
+            onClick={() => setFilter({ ids: [] })}
+            disabled={!picked.length}
+            aria-hidden={!picked.length}
+            tabIndex={picked.length ? 0 : -1}
+            sx={{
+              height: 30,
+              minHeight: 30,
+              py: 0,
+              px: 1.25,
+              visibility: picked.length ? 'visible' : 'hidden',
+            }}
+          >
+            Show all
+          </Button>
         </Stack>
       )}
 
