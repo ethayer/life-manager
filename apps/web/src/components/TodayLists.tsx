@@ -215,7 +215,11 @@ export function TodayLists({
     return orderMyDay(list, placements ?? [], tomorrow);
   }, [tasks, now, today, tomorrow, placements, user.timezone]);
   const middleWords = useKindPick('todayMiddle');
-  const finished = (completions ?? []).filter((c) => byId.has(c.taskId));
+  // Past midnight the last query's check-offs linger for a moment; leave
+  // yesterday's out so the new day never starts by counting them down.
+  const finished = (completions ?? []).filter(
+    (c) => c.completedAt >= startOfDay && byId.has(c.taskId),
+  );
   const loaded = !!tasks && !!categoryRows && !!placements;
   const allDone = loaded && finished.length > 0 && myDay.length === 0;
   useEffect(() => onAllDone?.(allDone), [allDone, onAllDone]);
@@ -227,7 +231,13 @@ export function TodayLists({
   return (
     <Stack spacing={4}>
       {finished.length + myDay.length > 0 && (
-        <DayProgress done={finished.length} high={highLeft} rest={restLeft} />
+        // Keyed by day: a new day starts fresh instead of gliding back to 0.
+        <DayProgress
+          key={today}
+          done={finished.length}
+          high={highLeft}
+          rest={restLeft}
+        />
       )}
 
       <Stack spacing={2}>
