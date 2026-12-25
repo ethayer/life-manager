@@ -1,5 +1,4 @@
 import { Box, ButtonBase, Card, Stack, Typography } from '@mui/material';
-import { PlusIcon } from '@phosphor-icons/react';
 import { goalGroup, goalProgress, type GoalRow } from '@sage/shared';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -7,8 +6,8 @@ import { AffirmationCard } from '../components/AffirmationCard';
 import { GoalDialog } from '../components/GoalDialog';
 import { GoalRing, progressWords } from '../components/GoalRing';
 import { PageTitle } from '../components/PageTitle';
+import { QuietAddButton } from '../components/QuietAddButton';
 import { GroupHeading } from '../components/TaskGroup';
-import { categoryLook } from '../lib/categoryLook';
 import { useDevice, useNow } from '../lib/device';
 import { dueLabel } from '../lib/dueLabel';
 import { GOAL_GROUPS, useGoalCompletions, useGoals } from '../lib/goals';
@@ -132,27 +131,9 @@ export function GoalsScreen() {
         );
       })}
 
-      <Card sx={cardSx}>
-        <ButtonBase
-          onClick={() => setAdding(true)}
-          sx={{ ...rowSx, p: 2, borderRadius: '20px' }}
-        >
-          <Box
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: '50%',
-              bgcolor: categoryLook.tint,
-              display: 'grid',
-              placeItems: 'center',
-              color: categoryLook.text,
-            }}
-          >
-            <PlusIcon size={20} />
-          </Box>
-          <Typography>New goal</Typography>
-        </ButtonBase>
-      </Card>
+      <QuietAddButton onClick={() => setAdding(true)}>
+        Add a goal…
+      </QuietAddButton>
 
       {adding && (
         <GoalDialog

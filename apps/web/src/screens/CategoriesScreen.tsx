@@ -79,6 +79,7 @@ import {
 } from '../lib/useTaskData';
 import { sage } from '../theme/tokens';
 import { PageTitle } from '../components/PageTitle';
+import { QuietAddButton } from '../components/QuietAddButton';
 import { AffirmationCard } from '../components/AffirmationCard';
 import { useKindPick } from '../lib/kindWords';
 
@@ -105,17 +106,6 @@ export function IconCircle({
     </Box>
   );
 }
-
-const rowSx = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'flex-start',
-  gap: 2,
-  width: '100%',
-  textAlign: 'left',
-  px: 2.5,
-  py: 1.5,
-} as const;
 
 /** The name and the description, both shown before the category is opened. */
 function CategoryHeading({
@@ -790,27 +780,9 @@ export function CategoriesScreen() {
       </Stack>
 
       {/* At the bottom, after the categories you have. */}
-      <Card sx={{ borderRadius: '20px' }}>
-        <ButtonBase
-          onClick={() => setDialog({})}
-          sx={{ ...rowSx, p: 2, borderRadius: '20px' }}
-        >
-          <Box
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: '50%',
-              bgcolor: categoryLook.tint,
-              display: 'grid',
-              placeItems: 'center',
-              color: categoryLook.text,
-            }}
-          >
-            <PlusIcon size={20} />
-          </Box>
-          <Typography>New category</Typography>
-        </ButtonBase>
-      </Card>
+      <QuietAddButton onClick={() => setDialog({})}>
+        Add a category…
+      </QuietAddButton>
 
       <Menu
         anchorEl={menu?.anchor}
