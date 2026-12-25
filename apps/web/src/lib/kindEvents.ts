@@ -5,13 +5,19 @@ export type KindEventType = 'checked' | 'letGo';
 export interface KindEvent {
   type: KindEventType;
   task: TaskRow;
+  /** Takes a check-off back. */
+  undo?: () => Promise<void>;
 }
 
 const NAME = 'sage:kind';
 
-export function emitKind(type: KindEventType, task: TaskRow) {
+export function emitKind(
+  type: KindEventType,
+  task: TaskRow,
+  undo?: () => Promise<void>,
+) {
   window.dispatchEvent(
-    new CustomEvent<KindEvent>(NAME, { detail: { type, task } }),
+    new CustomEvent<KindEvent>(NAME, { detail: { type, task, undo } }),
   );
 }
 

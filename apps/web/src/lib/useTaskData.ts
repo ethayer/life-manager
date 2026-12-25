@@ -22,7 +22,7 @@ export function useTaskActions() {
       ...actions,
       complete: (...args: Parameters<typeof actions.complete>) => {
         const done = actions.complete(...args);
-        void Promise.resolve(done).then(() => emitKind('checked', args[0]));
+        void done.then((undo) => emitKind('checked', args[0], undo));
         return done;
       },
       hold: (...args: Parameters<typeof actions.hold>) => {

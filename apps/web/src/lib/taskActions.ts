@@ -164,9 +164,10 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
 
     /**
      * Check it off. A repeating task moves to its next date and its
-     * sub-tasks clear; a one-off is done.
+     * sub-tasks clear; a one-off is done. Returns how to undo it, which
+     * does nothing the second time, or once it was undone elsewhere.
      */
-    async complete(task: TaskRow) {
+    async complete(task: TaskRow): Promise<() => Promise<void>> {
       const now = new Date().toISOString();
       const id = uuid();
       const completion = {
@@ -221,6 +222,14 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
           },
         ]);
       }
+
+      let undone = false;
+      return async () => {
+        if (undone) return;
+        undone = true;
+        const saved = await engine.db.completions.get(id);
+        if (saved) await actions.undo(saved);
+      };
     },
 
     /**

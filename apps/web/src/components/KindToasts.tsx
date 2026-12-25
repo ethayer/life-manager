@@ -21,9 +21,9 @@ import { useToast } from './toast';
 const SETTLE_MS = 400;
 
 /**
- * A plain "Task completed" toast after each check-off, and small kind words
- * after setting something aside (with kind words in many places, once a
- * day at most).
+ * A plain "Task completed" toast after each check-off, with Undo for a slip,
+ * and small kind words after setting something aside (with kind words in
+ * many places, once a day at most).
  */
 export function KindToasts() {
   const toast = useToast();
@@ -36,11 +36,12 @@ export function KindToasts() {
 
   useEffect(
     () =>
-      onKind(({ type, task }) => {
+      onKind(({ type, task, undo }) => {
         if (type === 'checked') {
           toast({
             icon: <CheckCircleIcon size={20} weight="duotone" />,
             message: 'Task completed',
+            action: undo && { label: 'Undo', onClick: () => void undo() },
           });
           return;
         }
