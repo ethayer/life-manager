@@ -82,6 +82,8 @@ import { TagChip } from './TagChip';
 import { TagCloud } from './TagCloud';
 import { tagIdsOf, useTags } from '../lib/tags';
 import { useTaskMatchPicker } from './TaskMatches';
+import { CountPerField, GoalField } from './TaskGoalFields';
+import { useGoalOf } from '../lib/goals';
 import { useToast } from './toast';
 import { ResizablePane } from './ResizablePane';
 import { RichTextField } from './richText/RichTextField';
@@ -789,6 +791,7 @@ function TaskForm({
   const done = task.status === TaskStatus.Done;
   const held = task.status === TaskStatus.OnHold && !isBackFromHold(task);
   const repeat = describeRepeat(task);
+  const liveGoal = useGoalOf(task);
   const page = layout === 'page';
 
   const saveTitle = () => {
@@ -835,6 +838,14 @@ function TaskForm({
           {repeat ?? 'Add a repeat'}
         </ButtonBase>
       </FieldRow>
+      <FieldRow label="Goal">
+        <GoalField task={task} update={update} />
+      </FieldRow>
+      {repeat && liveGoal && (
+        <FieldRow label="Count per">
+          <CountPerField task={task} update={update} />
+        </FieldRow>
+      )}
     </>
   );
 
