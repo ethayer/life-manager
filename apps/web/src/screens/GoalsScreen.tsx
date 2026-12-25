@@ -9,14 +9,13 @@ import {
 } from '@mui/material';
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { goalGroup, goalProgress, type GoalRow } from '@sage/shared';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AffirmationCard } from '../components/AffirmationCard';
 import { GoalDialog } from '../components/GoalDialog';
 import { GoalRing, progressWords } from '../components/GoalRing';
 import { PageTitle } from '../components/PageTitle';
 import { QuietAddButton } from '../components/QuietAddButton';
-import { GroupHeading } from '../components/TaskGroup';
 import { useDevice, useNow } from '../lib/device';
 import { dueLabel } from '../lib/dueLabel';
 import { useGoalCompletions, useGoals } from '../lib/goals';
@@ -35,8 +34,8 @@ const rowSx = {
 
 /**
  * Every goal with its ring and the next thing due: the ones you're
- * working toward, then a quiet Achieved group, and held goals folded
- * away under one quiet On Hold line at the bottom.
+ * working toward, with achieved and held goals folded away under quiet
+ * Achieved and On Hold lines at the bottom.
  */
 export function GoalsScreen() {
   const goals = useGoals();
@@ -48,7 +47,6 @@ export function GoalsScreen() {
   const today = actions.today();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
-  const [showHeld, setShowHeld] = useState(false);
   const kindWords = useKindPick('indexPage', { seed: 'index:Goals' });
 
   const grouped = useMemo(() => {
@@ -128,44 +126,17 @@ export function GoalsScreen() {
         </Stack>
       )}
 
-      {achieved.length > 0 && (
-        <Stack component="section" aria-label="Achieved" spacing={1.5}>
-          {active.length > 0 && (
-            <GroupHeading title="Achieved" count={achieved.length} />
-          )}
-          {achieved.map((g) => goalCard(g, true))}
-        </Stack>
-      )}
-
       <QuietAddButton onClick={() => setAdding(true)}>
         Add a goal…
       </QuietAddButton>
 
-      {/* Resting goals stay out of the way, as one quiet line like Today's. */}
-      {held.length > 0 && (
-        <Box component="section" aria-label="On Hold">
-          <Button
-            onClick={() => setShowHeld((v) => !v)}
-            aria-expanded={showHeld}
-            endIcon={
-              <CaretDownIcon
-                size={16}
-                style={{
-                  transform: showHeld ? 'rotate(180deg)' : undefined,
-                  transition: 'transform 150ms',
-                }}
-              />
-            }
-            sx={{ color: 'text.secondary', ml: -1 }}
-          >
-            On Hold · {held.length}
-          </Button>
-          <Collapse in={showHeld}>
-            <Stack spacing={1.5} sx={{ mt: 1 }}>
-              {held.map((g) => goalCard(g, true))}
-            </Stack>
-          </Collapse>
-        </Box>
+      {/* Achieved and resting goals stay out of the way, as quiet lines
+          like Today's Completed Today and Planned For Tomorrow. */}
+      {(achieved.length > 0 || held.length > 0) && (
+        <Stack spacing={0.5}>
+          <QuietFold label="Achieved" goals={achieved} card={goalCard} />
+          <QuietFold label="On Hold" goals={held} card={goalCard} />
+        </Stack>
       )}
 
       {adding && (
@@ -179,5 +150,44 @@ export function GoalsScreen() {
         />
       )}
     </Stack>
+  );
+}
+
+/** A closed-by-default line, "Achieved · 2", that opens to its goals. */
+function QuietFold({
+  label,
+  goals,
+  card,
+}: {
+  label: string;
+  goals: GoalRow[];
+  card: (g: GoalRow, quiet: boolean) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!goals.length) return null;
+  return (
+    <Box component="section" aria-label={label}>
+      <Button
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        endIcon={
+          <CaretDownIcon
+            size={16}
+            style={{
+              transform: open ? 'rotate(180deg)' : undefined,
+              transition: 'transform 150ms',
+            }}
+          />
+        }
+        sx={{ color: 'text.secondary', ml: -1 }}
+      >
+        {label} · {goals.length}
+      </Button>
+      <Collapse in={open}>
+        <Stack spacing={1.5} sx={{ mt: 1, mb: 1.5 }}>
+          {goals.map((g) => card(g, true))}
+        </Stack>
+      </Collapse>
+    </Box>
   );
 }
