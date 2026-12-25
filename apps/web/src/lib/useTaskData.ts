@@ -10,6 +10,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useDevice } from './device';
+import { TODAY_NOTE } from './db';
 import { emitKind } from './kindEvents';
 import { taskActions } from './taskActions';
 
@@ -137,6 +138,15 @@ export function useCompletionsSince(
 export function useDayPlacements(): DayPlacementRow[] | undefined {
   const { db } = useDevice();
   return useLiveQuery(() => db.dayPlacements.toArray(), [db]);
+}
+
+/** Your lasting note on Today: '' when empty, undefined while loading. */
+export function useTodayNote(): string | undefined {
+  const { db } = useDevice();
+  return useLiveQuery(
+    async () => (await db.getMeta<string | null>(TODAY_NOTE, null)) ?? '',
+    [db],
+  );
 }
 
 /** The ?task= value for the New task form. */

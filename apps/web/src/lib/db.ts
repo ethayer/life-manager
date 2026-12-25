@@ -16,6 +16,9 @@ export interface OutboxOp extends SyncOp {
   seq?: number;
 }
 
+/** The meta row holding your lasting note on Today. */
+export const TODAY_NOTE = 'todayNote';
+
 interface Meta {
   key: string;
   value: unknown;
@@ -62,6 +65,10 @@ export class SageDb extends Dexie {
     // Goals, and each task's goal: a full pull fills both.
     this.version(5)
       .stores({ goals: 'id', tasks: 'id, categoryId, dueDate, status, goalId' })
+      .upgrade((tx) => tx.table('meta').delete('cursor'));
+    // The note on Today, kept in meta: a full pull brings it.
+    this.version(6)
+      .stores({})
       .upgrade((tx) => tx.table('meta').delete('cursor'));
   }
 

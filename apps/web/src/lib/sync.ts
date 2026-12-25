@@ -10,9 +10,10 @@ import type {
   SyncEntity,
   SyncOp,
   TaskRow,
+  TodayNotePut,
 } from '@sage/shared';
 import { api, ApiError, READ_ONLY_EVENT } from './api';
-import type { OutboxOp, SageDb } from './db';
+import { type OutboxOp, type SageDb, TODAY_NOTE } from './db';
 
 const PUSH_BATCH = 200;
 const CURSOR = 'cursor';
@@ -112,6 +113,10 @@ async function applyLocal(db: SageDb, op: SyncOp, userId: string) {
           listSize: taskIds.length,
         })),
       );
+      return;
+    }
+    case 'todayNote': {
+      await db.setMeta(TODAY_NOTE, (data as TodayNotePut).text);
       return;
     }
     case 'tag': {
@@ -249,6 +254,7 @@ export class SyncEngine {
         this.db.tags,
         this.db.goals,
         this.db.outbox,
+        this.db.meta,
       ],
       async () => {
         for (const op of full) {
@@ -376,6 +382,8 @@ export class SyncEngine {
           await db.dayPlacements.clear();
           await db.dayPlacements.bulkPut(res.dayPlacements);
         }
+        if (res.todayNote !== undefined)
+          await db.setMeta(TODAY_NOTE, res.todayNote);
         for (const r of res.removed) {
           if (r.entity === 'task') await dropTask(db, r.id);
           else if (r.entity === 'tag') await dropTag(db, r.id);

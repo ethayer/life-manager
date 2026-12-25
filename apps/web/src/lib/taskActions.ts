@@ -106,6 +106,18 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
       ]);
     },
 
+    /** Your lasting note on Today; emptying it clears it. */
+    setTodayNote(text: string) {
+      return engine.write([
+        {
+          entity: 'todayNote',
+          kind: 'put',
+          id: engine.userId,
+          data: { text: text.trim() ? text : null },
+        },
+      ]);
+    },
+
     /** Saves a task made in the form, with its steps, in one go. */
     createTask(task: TaskRow, steps: SubTaskRow[]) {
       const {

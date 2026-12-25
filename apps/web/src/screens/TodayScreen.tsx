@@ -3,6 +3,7 @@ import { LeafIcon, SparkleIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { PasskeyNudge } from '../components/PasskeyNudge';
 import { TodayLists } from '../components/TodayLists';
+import { TodayNote } from '../components/TodayNote';
 import {
   plainGreeting,
   useKindPick,
@@ -85,6 +86,8 @@ export function TodayScreen() {
           )}
         </Stack>
       </Box>
+
+      <TodayNote />
 
       <PasskeyNudge />
 
