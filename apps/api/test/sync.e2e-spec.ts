@@ -550,4 +550,115 @@ describe('Sync (e2e)', () => {
     );
     expect(row.cold_stored_at).not.toBeNull();
   });
+  const newGoal = (categoryId: string, extra: object = {}) => ({
+    id: randomUUID(),
+    categoryId,
+    title: 'Run a 5K',
+    why: 'To feel strong again',
+    notes: '<p>Start slow</p><script>x()</script>',
+    status: 'active',
+    holdUntil: null,
+    sortOrder: 0,
+    ...extra,
+  });
+
+  it('syncs goals and the tasks on them', async () => {
+    const { categories, cursor } = (await pull(erik)).body;
+    const goal = newGoal(categories[0].id);
+    const walk = newTask(categories[1].id, {
+      goalId: goal.id,
+      repeatMode: 'interval',
+      repeatEvery: 2,
+      repeatUnit: 'day',
+      goalCountPer: 'month',
+    });
+    const pushed = await push(erik, [
+      op('goal', 'put', goal.id, goal),
+      op('task', 'put', walk.id, walk),
+      op('goal', 'patch', goal.id, {
+        status: 'onHold',
+        holdUntil: '2027-01-04T14:00:00.000Z',
+      }),
+      // A goal that isn't there can't be joined.
+      op('task', 'patch', walk.id, { goalId: randomUUID() }),
+    ]);
+    expect(pushed.body.rejected).toHaveLength(1);
+
+    const next = (await pull(erik, cursor)).body;
+    expect(next.goals).toHaveLength(1);
+    expect(next.goals[0]).toMatchObject({
+      title: 'Run a 5K',
+      why: 'To feel strong again',
+      notes: '<p>Start slow</p>',
+      status: 'onHold',
+      holdUntil: '2027-01-04T14:00:00.000Z',
+      deletedAt: null,
+    });
+    expect(next.tasks[0]).toMatchObject({
+      goalId: goal.id,
+      goalCountPer: 'month',
+      categoryId: categories[1].id,
+    });
+    expect((await pull(erik)).body.goals).toHaveLength(1);
+
+    // Another person's goal is out of reach.
+    const stranger = await push(erik, [
+      op('goal', 'put', goal.id, { ...goal, categoryId: randomUUID() }),
+    ]);
+    expect(stranger.body.rejected).toHaveLength(1);
+  });
+
+  it('keeps tasks linked to an archived goal, and lets go on Delete now', async () => {
+    const { categories } = (await pull(erik)).body;
+    const goal = newGoal(categories[0].id);
+    const task = newTask(categories[0].id, { goalId: goal.id });
+    await push(erik, [
+      op('goal', 'put', goal.id, goal),
+      op('task', 'put', task.id, task),
+      op('goal', 'delete', goal.id),
+    ]);
+    let full = (await pull(erik)).body;
+    expect(full.goals[0].deletedAt).not.toBeNull();
+    expect(full.tasks[0].goalId).toBe(goal.id);
+
+    await push(erik, [op('goal', 'patch', goal.id, { deletedAt: null })]);
+    full = (await pull(erik)).body;
+    expect(full.goals[0].deletedAt).toBeNull();
+    expect(full.tasks[0].goalId).toBe(goal.id);
+
+    const { cursor } = full;
+    await push(erik, [
+      op('goal', 'delete', goal.id),
+      op('goal', 'patch', goal.id, { coldStoredAt: new Date().toISOString() }),
+    ]);
+    const next = (await pull(erik, cursor)).body;
+    expect(next.removed).toContainEqual({ entity: 'goal', id: goal.id });
+    expect(next.tasks[0]).toMatchObject({ id: task.id, goalId: null });
+    expect((await pull(erik)).body.goals).toEqual([]);
+  });
+
+  it('sends a year of check-offs for tasks on a goal', async () => {
+    const { categories } = (await pull(erik)).body;
+    const goal = newGoal(categories[0].id);
+    const onGoal = newTask(categories[0].id, { goalId: goal.id });
+    const plain = newTask(categories[0].id);
+    const ago = (days: number) =>
+      new Date(Date.now() - days * 86_400_000).toISOString();
+    await push(erik, [
+      op('goal', 'put', goal.id, goal),
+      op('task', 'put', onGoal.id, onGoal),
+      op('task', 'put', plain.id, plain),
+      ...[onGoal.id, plain.id].map((taskId) =>
+        op('completion', 'put', randomUUID(), {
+          taskId,
+          completedAt: ago(200),
+          dueDateWas: null,
+        }),
+      ),
+    ]);
+    const full = (await pull(erik)).body;
+    expect(full.completions.map((c: { taskId: string }) => c.taskId)).toEqual([
+      onGoal.id,
+    ]);
+  });
 });

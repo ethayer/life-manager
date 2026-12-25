@@ -29,7 +29,7 @@ export class Goal extends OwnedEntity {
   @Column('text', { nullable: true })
   why: string | null;
 
-  /** Editor JSON. */
+  /** Rich text, as sanitized HTML (a JSON string in this column). */
   @Column(JSON_TEXT, { nullable: true })
   notes: unknown;
 

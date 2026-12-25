@@ -19,6 +19,7 @@ import { SharedPhrases1796880000000 } from './1796880000000-SharedPhrases.js';
 import { HouseholdWeather1796910000000 } from './1796910000000-HouseholdWeather.js';
 import { NameInGreetings1796920000000 } from './1796920000000-NameInGreetings.js';
 import { TagsWithoutColor1796930000000 } from './1796930000000-TagsWithoutColor.js';
+import { GoalCountPer1796940000000 } from './1796940000000-GoalCountPer.js';
 import { PhraseIcons1796900000000 } from './1796900000000-PhraseIcons.js';
 import { StillWaitingWhenOverdue1796890000000 } from './1796890000000-StillWaitingWhenOverdue.js';
 import { SyncChanges1796607812659 } from './1796607812659-SyncChanges.js';
@@ -52,4 +53,5 @@ export const migrations: Function[] = [
   HouseholdWeather1796910000000,
   NameInGreetings1796920000000,
   TagsWithoutColor1796930000000,
+  GoalCountPer1796940000000,
 ];

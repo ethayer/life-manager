@@ -49,6 +49,18 @@ export const GoalStatus = {
 export type GoalStatus = (typeof GoalStatus)[keyof typeof GoalStatus];
 export const GOAL_STATUSES = values(GoalStatus);
 
+/**
+ * A repeating task on a goal never finishes, so its goal counts how often
+ * it was done in each period instead ("4 times this week").
+ */
+export const GoalCountPer = {
+  Week: 'week',
+  Month: 'month',
+  Year: 'year',
+} as const;
+export type GoalCountPer = (typeof GoalCountPer)[keyof typeof GoalCountPer];
+export const GOAL_COUNT_PERS = values(GoalCountPer);
+
 /** Adult or child: changes wording in the app, not permissions. */
 export const UserKind = {
   Adult: 'adult',

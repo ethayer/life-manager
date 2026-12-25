@@ -3,6 +3,7 @@ import type {
   CategoryRow,
   CompletionRow,
   DayPlacementRow,
+  GoalRow,
   SubTaskRow,
   SyncOp,
   TagRow,
@@ -33,6 +34,7 @@ export class SageDb extends Dexie {
   dayPlacements!: EntityTable<DayPlacementRow, 'id'>;
   affirmations!: EntityTable<AffirmationRow, 'id'>;
   tags!: EntityTable<TagRow, 'id'>;
+  goals!: EntityTable<GoalRow, 'id'>;
   outbox!: EntityTable<OutboxOp, 'seq'>;
   meta!: EntityTable<Meta, 'key'>;
 
@@ -56,6 +58,10 @@ export class SageDb extends Dexie {
     // Tags, and each task's tagIds: a full pull fills both.
     this.version(4)
       .stores({ tags: 'id' })
+      .upgrade((tx) => tx.table('meta').delete('cursor'));
+    // Goals, and each task's goal: a full pull fills both.
+    this.version(5)
+      .stores({ goals: 'id', tasks: 'id, categoryId, dueDate, status, goalId' })
       .upgrade((tx) => tx.table('meta').delete('cursor'));
   }
 

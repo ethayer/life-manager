@@ -3,12 +3,14 @@ import type {
   CategoryRow,
   CompletionRow,
   DayPlacementRow,
+  GoalRow,
   SubTaskRow,
   TagRow,
   TaskRow,
 } from '@sage/shared';
 import type { Affirmation } from '../affirmations/affirmation.entity.js';
 import type { Category } from '../categories/category.entity.js';
+import type { Goal } from '../goals/goal.entity.js';
 import type { Tag } from '../tags/tag.entity.js';
 import type { Completion } from '../tasks/entities/completion.entity.js';
 import type { DayPlacement } from '../tasks/entities/day-placement.entity.js';
@@ -29,10 +31,26 @@ export const categoryRow = (c: Category): CategoryRow => ({
   deletedAt: iso(c.deletedAt),
 });
 
+export const goalRow = (g: Goal): GoalRow => ({
+  id: g.id,
+  ownerUserId: g.ownerUserId,
+  categoryId: g.categoryId,
+  title: g.title,
+  why: g.why ?? null,
+  notes: typeof g.notes === 'string' ? g.notes : null,
+  status: g.status,
+  holdUntil: iso(g.holdUntil),
+  sortOrder: g.sortOrder,
+  version: g.version,
+  deletedAt: iso(g.deletedAt),
+});
+
 export const taskRow = (t: Task, tagIds: string[] = []): TaskRow => ({
   id: t.id,
   ownerUserId: t.ownerUserId,
   categoryId: t.categoryId,
+  goalId: t.goalId ?? null,
+  goalCountPer: t.goalCountPer,
   title: t.title,
   notes: typeof t.notes === 'string' ? t.notes : null,
   priority: t.priority,

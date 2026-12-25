@@ -3,6 +3,7 @@ import type {
   CategoryRow,
   CompletionRow,
   DayOrderPut,
+  GoalRow,
   PullResult,
   PushResult,
   SubTaskRow,
@@ -126,6 +127,31 @@ async function applyLocal(db: SageDb, op: SyncOp, userId: string) {
       else if (prev) await db.tags.put({ ...prev, ...data });
       return;
     }
+    case 'goal': {
+      const prev = await db.goals.get(op.id);
+      if (op.kind === 'patch' && data.coldStoredAt) {
+        await dropGoal(db, op.id);
+        return;
+      }
+      if (op.kind === 'put')
+        await db.goals.put({
+          ...(data as Omit<
+            GoalRow,
+            'id' | 'ownerUserId' | 'version' | 'deletedAt'
+          >),
+          id: op.id,
+          ownerUserId: prev?.ownerUserId ?? userId,
+          version: prev?.version ?? 0,
+          deletedAt: null,
+        });
+      else if (prev)
+        await db.goals.put(
+          op.kind === 'patch'
+            ? { ...prev, ...data }
+            : { ...prev, deletedAt: prev.deletedAt ?? now },
+        );
+      return;
+    }
     case 'affirmation': {
       const prev = await db.affirmations.get(op.id);
       if (op.kind === 'patch' && data.coldStoredAt) {
@@ -174,6 +200,12 @@ async function dropTag(db: SageDb, id: string) {
     });
 }
 
+/** A goal leaves this device for good, and its tasks let go of it. */
+async function dropGoal(db: SageDb, id: string) {
+  await db.goals.delete(id);
+  await db.tasks.where('goalId').equals(id).modify({ goalId: null });
+}
+
 export type SyncState = 'idle' | 'syncing' | 'offline';
 
 /**
@@ -215,6 +247,7 @@ export class SyncEngine {
         this.db.dayPlacements,
         this.db.affirmations,
         this.db.tags,
+        this.db.goals,
         this.db.outbox,
       ],
       async () => {
@@ -314,6 +347,7 @@ export class SyncEngine {
         db.dayPlacements,
         db.affirmations,
         db.tags,
+        db.goals,
         db.outbox,
         db.meta,
       ],
@@ -327,6 +361,7 @@ export class SyncEngine {
             db.affirmations.clear(),
             // An older server sends no tags; keep what's here.
             res.tags ? db.tags.clear() : undefined,
+            res.goals ? db.goals.clear() : undefined,
           ]);
         }
         await db.categories.bulkPut(res.categories);
@@ -336,6 +371,7 @@ export class SyncEngine {
         // An older server sends none; keep what's here.
         if (res.affirmations) await db.affirmations.bulkPut(res.affirmations);
         if (res.tags) await db.tags.bulkPut(res.tags);
+        if (res.goals) await db.goals.bulkPut(res.goals);
         if (res.dayPlacements) {
           await db.dayPlacements.clear();
           await db.dayPlacements.bulkPut(res.dayPlacements);
@@ -343,6 +379,7 @@ export class SyncEngine {
         for (const r of res.removed) {
           if (r.entity === 'task') await dropTask(db, r.id);
           else if (r.entity === 'tag') await dropTag(db, r.id);
+          else if (r.entity === 'goal') await dropGoal(db, r.id);
           else await tableFor(db, r.entity as SyncEntity)?.delete(r.id);
         }
         // Changes made while this pull was in flight still win locally.
@@ -368,6 +405,8 @@ function tableFor(db: SageDb, entity: SyncEntity) {
       return db.affirmations;
     case 'tag':
       return db.tags;
+    case 'goal':
+      return db.goals;
     default:
       return null;
   }

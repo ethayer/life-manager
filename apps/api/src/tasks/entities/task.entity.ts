@@ -1,4 +1,6 @@
 import {
+  GOAL_COUNT_PERS,
+  GoalCountPer,
   PRIORITIES,
   Priority,
   REPEAT_MODES,
@@ -59,6 +61,10 @@ export class Task extends OwnedEntity {
   @ManyToOne(() => Goal, { onDelete: 'SET NULL', nullable: true })
   @JoinColumn()
   goal?: Relation<Goal> | null;
+
+  /** A repeating task on a goal: done how often per week, month or year. */
+  @Column('simple-enum', { enum: GOAL_COUNT_PERS, default: GoalCountPer.Week })
+  goalCountPer: GoalCountPer;
 
   @Column('varchar', { length: 300 })
   title: string;

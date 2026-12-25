@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { affirmationConditionsSchema } from './affirmations.js';
 import {
   AFFIRMATION_BUCKETS,
+  GOAL_COUNT_PERS,
+  GOAL_STATUSES,
   PRIORITIES,
   REPEAT_MODES,
   REPEAT_UNITS,
@@ -71,11 +73,60 @@ const tagFields = { name: z.string().trim().min(1).max(TAG_NAME_MAX) };
 export const tagPutSchema = z.object({ id: z.uuid(), ...tagFields });
 export const tagPatchSchema = z.object(tagFields).partial();
 
+/**
+ * Something to work toward. No dates of its own: its tasks carry them.
+ * Archived goals (deletedAt) come along for the Archive; their tasks keep
+ * the link, so restoring a goal brings its tasks back with it.
+ */
+export const goalRowSchema = z.object({
+  id: z.uuid(),
+  ownerUserId: z.uuid().nullable(),
+  categoryId: z.uuid(),
+  title: z.string(),
+  /** A short "why it matters". */
+  why: z.string().nullable(),
+  /** Rich text (sanitized HTML), or null. */
+  notes: z.string().nullable(),
+  status: z.enum(GOAL_STATUSES),
+  holdUntil: instant.nullable(),
+  sortOrder: z.number().int(),
+  version: z.number().int(),
+  deletedAt: instant.nullable(),
+});
+export type GoalRow = z.infer<typeof goalRowSchema>;
+
+export const GOAL_TITLE_MAX = 200;
+export const GOAL_WHY_MAX = 500;
+const goalFields = {
+  categoryId: z.uuid(),
+  title: z.string().trim().min(1).max(GOAL_TITLE_MAX),
+  why: z.string().trim().max(GOAL_WHY_MAX).nullable(),
+  /** Rich text (HTML); the server sanitizes it. */
+  notes: z.string().max(20_000).nullable(),
+  status: z.enum(GOAL_STATUSES),
+  holdUntil: instant.nullable(),
+  sortOrder: z.number().int(),
+};
+export const goalPutSchema = z.object({ id: z.uuid(), ...goalFields });
+export const goalPatchSchema = z
+  .object({
+    ...goalFields,
+    /** Only ever null: brings it back from the Archive. */
+    deletedAt: z.null(),
+    /** Delete now: takes an archived one out of the Archive for good. */
+    coldStoredAt: instant,
+  })
+  .partial();
+
 /** A task's tags, all of them: setting it replaces the ones it had. */
 const tagIdsSchema = z.array(z.uuid()).max(50);
 
 const taskFields = {
   categoryId: z.uuid(),
+  /** The goal it moves forward, or null. Left out by older apps. */
+  goalId: z.uuid().nullable().optional(),
+  /** For a repeating task on a goal: how its goal counts it. Default week. */
+  goalCountPer: z.enum(GOAL_COUNT_PERS).optional(),
   title: z.string().trim().min(1).max(300),
   /** Rich text (HTML); the server sanitizes it. */
   notes: z.string().max(20_000).nullable(),
@@ -219,6 +270,7 @@ export const SYNC_ENTITIES = [
   'dayOrder',
   'affirmation',
   'tag',
+  'goal',
 ] as const;
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];
 
@@ -255,6 +307,8 @@ export const pullResultSchema = z.object({
   affirmations: z.array(affirmationRowSchema),
   /** An older server sends none. */
   tags: z.array(tagRowSchema).optional(),
+  /** An older server sends none. */
+  goals: z.array(goalRowSchema).optional(),
   /** When present, all of your recent My day placements: replace yours. */
   dayPlacements: z.array(dayPlacementRowSchema).optional(),
   removed: z.array(z.object({ entity: z.string(), id: z.uuid() })),

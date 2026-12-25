@@ -8,6 +8,8 @@ import {
   categoryPutSchema,
   completionPutSchema,
   DAY_ORDER_HISTORY_DAYS,
+  goalPatchSchema,
+  goalPutSchema,
   canEditPhrases,
   dayOrderPutSchema,
   type PullResult,
@@ -33,6 +35,7 @@ import { Affirmation } from '../affirmations/affirmation.entity.js';
 import type { AuthUser } from '../auth/auth-user.js';
 import { Category } from '../categories/category.entity.js';
 import { EventsService } from '../events/events.service.js';
+import { Goal } from '../goals/goal.entity.js';
 import { Completion } from '../tasks/entities/completion.entity.js';
 import { DayPlacement } from '../tasks/entities/day-placement.entity.js';
 import { SubTask } from '../tasks/entities/sub-task.entity.js';
@@ -46,6 +49,7 @@ import {
   categoryRow,
   completionRow,
   dayPlacementRow,
+  goalRow,
   subTaskRow,
   tagRow,
   taskRow,
@@ -55,6 +59,9 @@ const DAY = 86_400_000;
 
 /** Completions older than this stay on the server only. */
 const COMPLETION_DAYS = 60;
+
+/** Except for tasks on a goal, which count them per year at most. */
+const GOAL_COMPLETION_DAYS = 367;
 
 class Rejected extends Error {}
 
@@ -188,6 +195,8 @@ export class SyncService {
         return this.applyAffirmation(m, user, op);
       case 'tag':
         return this.applyTag(m, user, op);
+      case 'goal':
+        return this.applyGoal(m, user, op);
     }
   }
 
@@ -200,6 +209,97 @@ export class SyncService {
       where: this.visible(user).map((w) => ({ ...w, id: categoryId })),
     });
     if (!ok) throw new Rejected('That category isn’t available.');
+  }
+
+  /** A goal a task may join: yours or the household's, archived or not. */
+  private async checkGoal(m: EntityManager, user: AuthUser, goalId: string) {
+    const goal = await m.getRepository(Goal).findOne({
+      where: this.visible(user).map((w) => ({ ...w, id: goalId })),
+      withDeleted: true,
+    });
+    if (!goal || goal.coldStoredAt)
+      throw new Rejected('That goal isn’t available.');
+  }
+
+  /**
+   * A goal. Archiving one leaves its tasks linked, so restoring it brings
+   * them back together; devices treat an archived goal's tasks as having
+   * none. Once it leaves the Archive for good, its tasks let go of it.
+   */
+  private async applyGoal(m: EntityManager, user: AuthUser, op: SyncOp) {
+    const repo = m.getRepository(Goal);
+    const existing = await repo.findOne({
+      where: this.visible(user).map((w) => ({ ...w, id: op.id })),
+      withDeleted: true,
+    });
+    if (op.kind === 'delete') {
+      if (existing && !existing.deletedAt) {
+        existing.deletedAt = new Date();
+        await repo.save(existing);
+      }
+      return;
+    }
+    if (existing?.coldStoredAt) {
+      throw new Rejected('That goal isn’t here any more.');
+    }
+    if (op.kind === 'put') {
+      const data = withDates(
+        withCleanText(
+          this.parse(goalPutSchema, { ...op.data, id: op.id }),
+          'notes',
+        ),
+      );
+      await this.checkCategory(m, user, data.categoryId);
+      if (existing) {
+        await repo.save(repo.merge(existing, data as never));
+      } else {
+        if (await repo.exists({ where: { id: op.id }, withDeleted: true })) {
+          throw new Rejected('That goal isn’t yours.');
+        }
+        await repo.save(
+          repo.create({
+            ...(data as object),
+            householdId: user.householdId,
+            ownerUserId: user.id,
+          } as Partial<Goal>),
+        );
+      }
+      return;
+    }
+    if (!existing) throw new Rejected('That goal isn’t here any more.');
+    const patch = withCleanText(this.parse(goalPatchSchema, op.data), 'notes');
+    if (patch.categoryId) await this.checkCategory(m, user, patch.categoryId);
+    const { deletedAt, coldStoredAt, ...rest } = withDates(patch);
+    if (coldStoredAt) return this.removeNow(m, Goal, existing);
+    await repo.save(repo.merge(existing, rest as never));
+    if (deletedAt === null && existing.deletedAt)
+      await repo.restore(existing.id);
+  }
+
+  /** Tasks let go of goals that left the Archive for good. */
+  private async unlinkGoals(
+    m: EntityManager,
+    householdId: string,
+    goalIds: string[],
+  ) {
+    if (!goalIds.length) return;
+    const tasks = await m.getRepository(Task).find({
+      select: { id: true },
+      where: { householdId, goalId: In(goalIds) },
+      withDeleted: true,
+    });
+    if (!tasks.length) return;
+    await m
+      .createQueryBuilder()
+      .update(Task)
+      .set({ goalId: null })
+      .where({ id: In(tasks.map((t) => t.id)) })
+      .execute();
+    await m
+      .getRepository(Change)
+      .insert(
+        tasks.map((t) => ({ householdId, entity: 'task', entityId: t.id })),
+      );
   }
 
   private async applyCategory(m: EntityManager, user: AuthUser, op: SyncOp) {
@@ -271,6 +371,7 @@ export class SyncService {
         'notes',
       );
       await this.checkCategory(m, user, data.categoryId);
+      if (data.goalId) await this.checkGoal(m, user, data.goalId);
       if (existing) {
         await repo.save(repo.merge(existing, withDates(data) as never));
         if (tagIds) await this.setTaskTags(m, user, op.id, tagIds);
@@ -292,6 +393,8 @@ export class SyncService {
     if (!existing) throw new Rejected('That task isn’t here any more.');
     const patch = withCleanText(this.parse(taskPatchSchema, op.data), 'notes');
     if (patch.categoryId) await this.checkCategory(m, user, patch.categoryId);
+    if (patch.goalId && patch.goalId !== existing.goalId)
+      await this.checkGoal(m, user, patch.goalId);
     const { deletedAt, coldStoredAt, tagIds, ...rest } = withDates(patch);
     if (coldStoredAt) return this.removeNow(m, Task, existing);
     await repo.save(repo.merge(existing, rest as never));
@@ -329,7 +432,8 @@ export class SyncService {
     const repo = m.getRepository(TaskTag);
     await repo.delete({ taskId });
     const keep = ids.filter((id) => allowed.has(id));
-    if (keep.length) await repo.insert(keep.map((tagId) => ({ taskId, tagId })));
+    if (keep.length)
+      await repo.insert(keep.map((tagId) => ({ taskId, tagId })));
   }
 
   /**
@@ -364,7 +468,8 @@ export class SyncService {
       const clash = (await this.visibleTags(m, user)).find(
         (t) => t.id !== op.id && t.name.toLocaleLowerCase() === lower,
       );
-      if (clash) throw new Rejected(`You already have a tag called “${clash.name}”.`);
+      if (clash)
+        throw new Rejected(`You already have a tag called “${clash.name}”.`);
     }
     if (existing) {
       if (name !== undefined) await repo.save(repo.merge(existing, { name }));
@@ -440,8 +545,8 @@ export class SyncService {
   /** Delete now, from the Archive: kept in the database, shown nowhere. */
   private async removeNow(
     m: EntityManager,
-    target: typeof Category | typeof Task | typeof Affirmation,
-    row: Category | Task | Affirmation,
+    target: typeof Category | typeof Task | typeof Affirmation | typeof Goal,
+    row: Category | Task | Affirmation | Goal,
   ) {
     if (!row.deletedAt)
       throw new Rejected('Only archived things can be deleted.');
@@ -451,6 +556,7 @@ export class SyncService {
       .set({ coldStoredAt: new Date() })
       .where({ id: row.id })
       .execute();
+    if (target === Goal) await this.unlinkGoals(m, row.householdId, [row.id]);
   }
 
   /**
@@ -465,8 +571,11 @@ export class SyncService {
       ['category', Category],
       ['task', Task],
       ['affirmation', Affirmation],
+      ['goal', Goal],
     ] as const) {
-      const repo = this.db.getRepository<Category | Task | Affirmation>(target);
+      const repo = this.db.getRepository<Category | Task | Affirmation | Goal>(
+        target,
+      );
       const rows = await repo.find({
         select: { id: true },
         where: {
@@ -488,6 +597,7 @@ export class SyncService {
           await m
             .getRepository(Change)
             .insert(ids.map((entityId) => ({ householdId, entity, entityId })));
+          if (target === Goal) await this.unlinkGoals(m, householdId, ids);
         });
         swept = true;
       }
@@ -628,6 +738,7 @@ export class SyncService {
       completions: [],
       affirmations: [],
       tags: [],
+      goals: [],
       removed: [],
     };
 
@@ -723,6 +834,18 @@ export class SyncService {
       }
     }
 
+    const goalIds = ids('goal');
+    if (goalIds.length) {
+      const rows = await this.db.getRepository(Goal).find({
+        where: this.visible(user).map((w) => ({ ...w, id: In(goalIds) })),
+        withDeleted: true,
+      });
+      for (const g of rows) {
+        if (g.coldStoredAt) result.removed.push({ entity: 'goal', id: g.id });
+        else result.goals!.push(goalRow(g));
+      }
+    }
+
     if (ids('dayOrder').length) {
       result.dayPlacements = await this.dayPlacements(user);
     }
@@ -781,6 +904,11 @@ export class SyncService {
       where,
       withDeleted: true,
     });
+    const goals = await this.db.getRepository(Goal).find({
+      where,
+      order: { sortOrder: 'ASC' },
+      withDeleted: true,
+    });
     const taskIds = tasks.map((t) => t.id);
     const tagIds = await this.tagIdsByTask(taskIds);
     const tags = await this.visibleTags(this.db.manager, user);
@@ -791,14 +919,17 @@ export class SyncService {
     const subTasks: SubTask[] = [];
     const completions: Completion[] = [];
     const since = new Date(Date.now() - COMPLETION_DAYS * 86_400_000);
+    const goalSince = new Date(Date.now() - GOAL_COMPLETION_DAYS * 86_400_000);
+    const onGoal = new Set(tasks.filter((t) => t.goalId).map((t) => t.id));
     for (const part of chunks(taskIds)) {
       subTasks.push(
         ...(await this.db.getRepository(SubTask).findBy({ taskId: In(part) })),
       );
+      const done = await this.db
+        .getRepository(Completion)
+        .findBy({ taskId: In(part), completedAt: MoreThan(goalSince) });
       completions.push(
-        ...(await this.db
-          .getRepository(Completion)
-          .findBy({ taskId: In(part), completedAt: MoreThan(since) })),
+        ...done.filter((c) => onGoal.has(c.taskId) || c.completedAt > since),
       );
     }
     return {
@@ -810,6 +941,7 @@ export class SyncService {
       completions: completions.map(completionRow),
       affirmations: affirmations.map(affirmationRow),
       tags: tags.map(tagRow),
+      goals: goals.map(goalRow),
       dayPlacements: await this.dayPlacements(user),
       removed: [],
     };
