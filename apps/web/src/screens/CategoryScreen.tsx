@@ -181,8 +181,7 @@ export function CategoryScreen() {
             <TagChip
               key={t.id}
               label={t.name}
-              on={picked.includes(t.id)}
-              aria-pressed={picked.includes(t.id)}
+              selected={picked.includes(t.id)}
               onClick={() => togglePicked(t.id)}
             />
           ))}
