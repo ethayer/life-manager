@@ -6,6 +6,8 @@ import {
   formatSchedule,
   nextDueDate,
   parseSchedule,
+  staleSteps,
+  stepsFreshFrom,
   upcoming,
 } from './repeat.js';
 import { editPatch, todayView } from './views.js';
@@ -298,5 +300,84 @@ describe('Today', () => {
     expect(editPatch(held, later, now)).toEqual(later);
     const back = { ...held, holdUntil: '2026-12-07T16:00:00Z' };
     expect(editPatch(back, {}, now)).toEqual({});
+  });
+});
+
+describe('stepsFreshFrom', () => {
+  const interval = (every: number, unit: 'day' | 'week', dueDate: string) => ({
+    repeatMode: 'interval' as const,
+    repeatRule: null,
+    repeatEvery: every,
+    repeatUnit: unit,
+    dueDate,
+  });
+
+  it('is null while the task is not past its due date', () => {
+    expect(
+      stepsFreshFrom(schedule('FREQ=DAILY', '2026-12-25'), '2026-12-25'),
+    ).toBeNull();
+    expect(
+      stepsFreshFrom(schedule('FREQ=DAILY', '2026-12-26'), '2026-12-25'),
+    ).toBeNull();
+  });
+
+  it('is null for one-offs and tasks with no date', () => {
+    const oneOff = {
+      ...schedule('FREQ=DAILY', '2026-12-20'),
+      repeatMode: 'none' as const,
+    };
+    expect(stepsFreshFrom(oneOff, '2026-12-25')).toBeNull();
+    expect(
+      stepsFreshFrom(schedule('FREQ=DAILY', null), '2026-12-25'),
+    ).toBeNull();
+  });
+
+  it('a daily task left unchecked starts fresh each new day', () => {
+    expect(
+      stepsFreshFrom(schedule('FREQ=DAILY', '2026-12-24'), '2026-12-25'),
+    ).toBe('2026-12-25');
+    expect(
+      stepsFreshFrom(schedule('FREQ=DAILY', '2026-12-20'), '2026-12-25'),
+    ).toBe('2026-12-25');
+  });
+
+  it('a weekly task waits for its next weekday', () => {
+    // Mondays; due Mon 21 Dec.
+    const t = schedule('FREQ=WEEKLY;BYDAY=MO', '2026-12-21');
+    expect(stepsFreshFrom(t, '2026-12-25')).toBeNull();
+    expect(stepsFreshFrom(t, '2026-12-28')).toBe('2026-12-28');
+  });
+
+  it('a monthly task keeps its ticks until next month comes round', () => {
+    const t = schedule('FREQ=MONTHLY;BYMONTHDAY=15', '2026-12-15');
+    expect(stepsFreshFrom(t, '2026-12-20')).toBeNull();
+    expect(stepsFreshFrom(t, '2027-01-15')).toBe('2027-01-15');
+  });
+
+  it('counts every N units from the due date', () => {
+    const t = interval(3, 'day', '2026-12-20');
+    expect(stepsFreshFrom(t, '2026-12-22')).toBeNull();
+    expect(stepsFreshFrom(t, '2026-12-25')).toBe('2026-12-23');
+  });
+});
+
+describe('staleSteps', () => {
+  const daily = schedule('FREQ=DAILY', '2026-12-24');
+  it('unticks steps ticked before today on a daily task left unchecked', () => {
+    const steps = [
+      { id: 'a', done: true, doneOn: '2026-12-24' },
+      { id: 'b', done: true, doneOn: '2026-12-25' },
+      { id: 'c', done: false, doneOn: null },
+      { id: 'd', done: true, doneOn: null },
+    ];
+    expect(staleSteps(daily, steps, '2026-12-25').map((s) => s.id)).toEqual([
+      'a',
+      'd',
+    ]);
+  });
+  it('leaves steps alone while the occurrence is current', () => {
+    expect(
+      staleSteps(daily, [{ done: true, doneOn: '2026-12-23' }], '2026-12-24'),
+    ).toEqual([]);
   });
 });

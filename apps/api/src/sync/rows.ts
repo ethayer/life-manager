@@ -76,6 +76,7 @@ export const subTaskRow = (s: SubTask): SubTaskRow => ({
   taskId: s.taskId,
   title: s.title,
   done: s.done,
+  doneOn: s.doneOn ?? null,
   sortOrder: s.sortOrder,
   version: s.version,
 });

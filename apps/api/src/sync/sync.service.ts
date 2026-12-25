@@ -631,9 +631,10 @@ export class SyncService {
       return;
     }
     if (!existing) throw new Rejected('That step isn’t here any more.');
-    await repo.save(
-      repo.merge(existing, this.parse(subTaskPatchSchema, op.data)),
-    );
+    const patch = this.parse(subTaskPatchSchema, op.data);
+    // Older devices untick without saying when it was ticked.
+    if (patch.done === false && patch.doneOn === undefined) patch.doneOn = null;
+    await repo.save(repo.merge(existing, patch));
   }
 
   private async applyCompletion(m: EntityManager, user: AuthUser, op: SyncOp) {

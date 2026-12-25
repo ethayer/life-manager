@@ -10,6 +10,7 @@ import {
   QUICK_UNDO_MINUTES,
   isRepeating,
   nextDueDate,
+  staleSteps,
   Priority,
   RepeatMode,
   type CompletionRow,
@@ -123,6 +124,7 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
             taskId: task.id,
             title: st.title,
             done: st.done,
+            doneOn: st.done ? today() : null,
             sortOrder: i,
           },
         })),
@@ -204,7 +206,7 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
             entity: 'subTask' as const,
             kind: 'patch' as const,
             id: s.id,
-            data: { done: false },
+            data: { done: false, doneOn: null },
           })),
         ]);
       } else {
@@ -259,7 +261,7 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
           entity: 'subTask' as const,
           kind: 'patch' as const,
           id: s!.id,
-          data: { done: true },
+          data: { done: true, doneOn: today() },
         })),
       ]);
     },
@@ -301,13 +303,51 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
           entity: 'subTask',
           kind: 'put',
           id: uuid(),
-          data: { taskId, title: title.trim(), done: false, sortOrder },
+          data: {
+            taskId,
+            title: title.trim(),
+            done: false,
+            doneOn: null,
+            sortOrder,
+          },
         },
       ]);
     },
 
     updateStep(id: string, data: { title?: string; done?: boolean }) {
-      return engine.write([{ entity: 'subTask', kind: 'patch', id, data }]);
+      const when =
+        data.done === undefined ? {} : { doneOn: data.done ? today() : null };
+      return engine.write([
+        { entity: 'subTask', kind: 'patch', id, data: { ...data, ...when } },
+      ]);
+    },
+
+    /**
+     * A repeating task left unchecked past its date starts each new
+     * occurrence with its steps unticked, in the same order. Runs after
+     * every sync, so it sees ticks made on other devices first.
+     */
+    async freshenSteps() {
+      if (engine.readOnly) return;
+      const day = today();
+      const tasks = (await engine.db.tasks.toArray()).filter(
+        (t) => !t.deletedAt && isRepeating(t) && !!t.dueDate && t.dueDate < day,
+      );
+      const ops: Array<Omit<SyncOp, 'opId'>> = [];
+      for (const t of tasks) {
+        const steps = await engine.db.subTasks
+          .where('taskId')
+          .equals(t.id)
+          .toArray();
+        for (const st of staleSteps(t, steps, day))
+          ops.push({
+            entity: 'subTask',
+            kind: 'patch',
+            id: st.id,
+            data: { done: false, doneOn: null },
+          });
+      }
+      if (ops.length) await engine.write(ops);
     },
 
     /** Saves a task's steps in the order of `ids`, writing only the moved ones. */
@@ -490,7 +530,7 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
           entity: 'subTask',
           kind: 'patch',
           id: st.id,
-          data: { done: false },
+          data: { done: false, doneOn: null },
         });
       await engine.write(ops);
 
@@ -511,7 +551,7 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
             entity: 'subTask',
             kind: 'patch',
             id: st.id,
-            data: { done: true },
+            data: { done: true, doneOn: today() },
           });
         if (archived)
           back.push({ entity: 'task', kind: 'delete', id: task.id });

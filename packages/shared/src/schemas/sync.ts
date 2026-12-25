@@ -177,11 +177,18 @@ const subTaskFields = {
   taskId: z.uuid(),
   title: z.string().trim().min(1).max(300),
   done: z.boolean(),
+  /**
+   * The day (owner's time zone) it was ticked, or null. On a repeating
+   * task, steps ticked before its latest occurrence start fresh.
+   * Optional on writes so older devices can still sync.
+   */
+  doneOn: isoDate.nullable().optional(),
   sortOrder: z.number().int(),
 };
 export const subTaskRowSchema = z.object({
   id: z.uuid(),
   ...subTaskFields,
+  doneOn: isoDate.nullable(),
   version: z.number().int(),
 });
 export type SubTaskRow = z.infer<typeof subTaskRowSchema>;

@@ -6,6 +6,7 @@ import {
   ManyToOne,
   type Relation,
 } from 'typeorm';
+import { DATE } from '../../database/columns.js';
 import { HouseholdScopedEntity } from '../../database/base/household-scoped.entity.js';
 import { Task } from './task.entity.js';
 
@@ -25,6 +26,10 @@ export class SubTask extends HouseholdScopedEntity {
 
   @Column('boolean', { default: false })
   done: boolean;
+
+  /** `YYYY-MM-DD` it was ticked, in the owner's time zone; null when not. */
+  @Column(DATE, { nullable: true })
+  doneOn: string | null;
 
   @Column('integer', { default: 0 })
   sortOrder: number;

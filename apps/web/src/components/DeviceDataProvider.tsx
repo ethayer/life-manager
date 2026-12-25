@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useMemo } from 'react';
 import { SageDb } from '../lib/db';
 import { DeviceDataContext } from '../lib/device';
 import { SyncEngine } from '../lib/sync';
+import { taskActions } from '../lib/taskActions';
 import { useServerEvents } from '../lib/useServerEvents';
 
 const EVERY_MS = 60_000;
@@ -33,6 +34,16 @@ export function DeviceDataProvider({
     [engine],
   );
   const connection = useServerEvents(onEvent);
+
+  // After each sync, steps on repeating tasks whose day has gone by start
+  // fresh. Waiting for the sync means ticks from other devices count.
+  useEffect(() => {
+    const actions = taskActions(engine, user.timezone);
+    const stop = engine.subscribe((state) => {
+      if (state === 'idle') void actions.freshenSteps();
+    });
+    return () => void stop();
+  }, [engine, user.timezone]);
 
   useEffect(() => {
     const kick = () => void engine.sync();

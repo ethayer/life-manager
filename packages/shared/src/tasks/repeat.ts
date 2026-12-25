@@ -245,6 +245,55 @@ export function nextDueDate(task: Repeating, doneOn: IsoDate): IsoDate | null {
 export const isRepeating = (t: Pick<Repeating, 'repeatMode'>) =>
   t.repeatMode !== RepeatMode.None;
 
+/** The day a repeating task comes round after `date`, by its own rule. */
+function comesRoundAfter(task: Repeating, date: IsoDate): IsoDate | null {
+  if (task.repeatMode === RepeatMode.Interval) {
+    if (!task.repeatEvery || !task.repeatUnit) return null;
+    return addInterval(date, task.repeatEvery, task.repeatUnit);
+  }
+  if (task.repeatMode === RepeatMode.Schedule && task.repeatRule) {
+    const s = parseSchedule(task.repeatRule);
+    return s ? nextOccurrence(s, date, task.dueDate ?? date) : null;
+  }
+  return null;
+}
+
+/** Enough for a daily task left for a few years. */
+const MAX_MISSED = 2000;
+
+/**
+ * When a repeating task was left unchecked past its due date, the latest
+ * day it has come round again since (up to `today`), or null when it
+ * hasn't. Steps ticked before that day were for an occurrence that has
+ * gone by, so they start fresh. A daily task left yesterday starts fresh
+ * today; a monthly one stays as it is until next month's date arrives, so
+ * work spread over several days keeps its ticks.
+ */
+export function stepsFreshFrom(
+  task: Repeating,
+  today: IsoDate,
+): IsoDate | null {
+  if (!isRepeating(task) || !task.dueDate || task.dueDate >= today) return null;
+  let latest: IsoDate | null = null;
+  let day = task.dueDate;
+  for (let i = 0; i < MAX_MISSED; i++) {
+    const next = comesRoundAfter(task, day);
+    if (!next || next <= day || next > today) break;
+    latest = next;
+    day = next;
+  }
+  return latest;
+}
+
+/** The ticked steps that belong to an occurrence that has gone by. */
+export function staleSteps<
+  S extends { done: boolean; doneOn?: IsoDate | null },
+>(task: Repeating, steps: S[], today: IsoDate): S[] {
+  const from = stepsFreshFrom(task, today);
+  if (!from) return [];
+  return steps.filter((s) => s.done && (!s.doneOn || s.doneOn < from));
+}
+
 /** Ordinals for "the first Saturday"; index 0 is the last one. */
 export const NTH = ['last', 'first', 'second', 'third', 'fourth'];
 

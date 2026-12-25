@@ -1287,6 +1287,7 @@ function NewTask({
               taskId: draft.id,
               title,
               done: false,
+              doneOn: null,
               sortOrder,
               version: 0,
             },
