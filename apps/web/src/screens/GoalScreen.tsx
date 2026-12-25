@@ -89,7 +89,7 @@ const PRIORITY_GROUPS = [
 ] as const;
 
 const VIEWS = [
-  { value: GoalTaskView.MyOrder, label: 'My order' },
+  { value: GoalTaskView.MyOrder, label: 'My Path' },
   { value: GoalTaskView.Due, label: 'Due' },
   { value: GoalTaskView.Priority, label: 'Priority' },
   { value: GoalTaskView.Category, label: 'Category' },
