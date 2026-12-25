@@ -30,13 +30,18 @@ const CHOICES: Array<{ choice: HoldChoice; label: string }> = [
   { choice: HoldChoice.NextWeek, label: 'Next week' },
 ];
 
-/** The On Hold fly-out. A hold never moves the task's schedule. */
+/**
+ * The On Hold fly-out. A hold never moves the task's schedule. Given
+ * onPick instead of a task, it only says when (a goal uses it that way).
+ */
 export function HoldMenu({
   task,
+  onPick,
   anchor,
   onClose,
 }: {
-  task: TaskRow;
+  task?: TaskRow;
+  onPick?: (until: HoldChoice | IsoDate | null) => void;
   anchor: HTMLElement | null;
   onClose: () => void;
 }) {
@@ -47,7 +52,8 @@ export function HoldMenu({
   const [date, setDate] = useState<IsoDate>(addDays(today, 2));
 
   const hold = (until: HoldChoice | IsoDate | null) => {
-    void actions.hold(task, until);
+    if (onPick) onPick(until);
+    else if (task) void actions.hold(task, until);
     onClose();
     setPicking(false);
   };

@@ -9,6 +9,9 @@ import { ToastProvider } from './components/toast';
 import { CategoriesScreen } from './screens/CategoriesScreen';
 import { CategoryScreen } from './screens/CategoryScreen';
 import { TagScreen } from './screens/TagScreen';
+import { GoalScreen } from './screens/GoalScreen';
+import { GoalsScreen } from './screens/GoalsScreen';
+import { GoalsProvider } from './components/GoalsProvider';
 import { useSession } from './lib/session';
 import { EmailSignInScreen } from './screens/EmailSignInScreen';
 import { JoinScreen } from './screens/JoinScreen';
@@ -68,37 +71,40 @@ export function App() {
     case 'signedIn':
       return (
         <DeviceDataProvider key={state.user.id} user={state.user}>
-          <QuickAddProvider>
-            <ToastProvider>
-              <BringBackProvider>
-                <KindToasts />
-                <AppShell>
-                  <Routes>
-                    <Route path="/" element={<TodayScreen />} />
-                    <Route path="/categories" element={<CategoriesScreen />} />
-                    <Route
-                      path="/categories/:id"
-                      element={<CategoryScreen />}
-                    />
-                    <Route path="/tags/:id" element={<TagScreen />} />
-                    <Route
-                      path="/goals"
-                      element={<PlaceholderScreen title="Goals" kindWords />}
-                    />
-                    <Route
-                      path="/search"
-                      element={<PlaceholderScreen title="Search" kindWords />}
-                    />
-                    <Route path="/settings/*" element={<SettingsScreen />} />
-                    <Route
-                      path="*"
-                      element={<PlaceholderScreen title="Nothing here" />}
-                    />
-                  </Routes>
-                </AppShell>
-              </BringBackProvider>
-            </ToastProvider>
-          </QuickAddProvider>
+          <GoalsProvider>
+            <QuickAddProvider>
+              <ToastProvider>
+                <BringBackProvider>
+                  <KindToasts />
+                  <AppShell>
+                    <Routes>
+                      <Route path="/" element={<TodayScreen />} />
+                      <Route
+                        path="/categories"
+                        element={<CategoriesScreen />}
+                      />
+                      <Route
+                        path="/categories/:id"
+                        element={<CategoryScreen />}
+                      />
+                      <Route path="/tags/:id" element={<TagScreen />} />
+                      <Route path="/goals" element={<GoalsScreen />} />
+                      <Route path="/goals/:id" element={<GoalScreen />} />
+                      <Route
+                        path="/search"
+                        element={<PlaceholderScreen title="Search" kindWords />}
+                      />
+                      <Route path="/settings/*" element={<SettingsScreen />} />
+                      <Route
+                        path="*"
+                        element={<PlaceholderScreen title="Nothing here" />}
+                      />
+                    </Routes>
+                  </AppShell>
+                </BringBackProvider>
+              </ToastProvider>
+            </QuickAddProvider>
+          </GoalsProvider>
         </DeviceDataProvider>
       );
   }

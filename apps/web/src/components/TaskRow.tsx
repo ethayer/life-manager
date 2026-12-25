@@ -3,6 +3,7 @@ import {
   ArrowsClockwiseIcon,
   ListChecksIcon,
   PauseIcon,
+  PlantIcon,
 } from '@phosphor-icons/react';
 import {
   isBackFromHold,
@@ -14,6 +15,7 @@ import {
 import type { ReactNode } from 'react';
 import { categoryLook } from '../lib/categoryLook';
 import { useDevice } from '../lib/device';
+import { useGoalOf } from '../lib/goals';
 import { dueLabel, holdLabel, timeLabel } from '../lib/dueLabel';
 import { sage } from '../theme/tokens';
 import { CategoryIcon } from './CategoryIcon';
@@ -28,6 +30,8 @@ export interface TaskRowProps {
   showDate?: boolean;
   /** Show the category, off on a category's own page. */
   showCategory?: boolean;
+  /** Name the goal it moves forward; off on the goal's own page. */
+  showGoal?: boolean;
   done?: boolean;
   onToggle: () => void;
   onOpen: () => void;
@@ -113,6 +117,7 @@ export function TaskRow({
   // On by default, so every list shows its date the same way.
   showDate = true,
   showCategory = true,
+  showGoal = true,
   done,
   onToggle,
   onOpen,
@@ -121,7 +126,28 @@ export function TaskRow({
 }: TaskRowProps) {
   const { user } = useDevice();
   const held = task.status === TaskStatus.OnHold && !isBackFromHold(task);
+  const goal = useGoalOf(task);
   const meta: ReactNode[] = [];
+  if (showGoal && goal)
+    meta.push(
+      <Meta key="g">
+        <PlantIcon size={14} />
+        <Typography
+          variant="caption"
+          sx={{
+            maxWidth: '16em',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <Box component="span" sx={visuallyHidden}>
+            Goal:{' '}
+          </Box>
+          {goal.title}
+        </Typography>
+      </Meta>,
+    );
   // Medium is the usual, so only High and Low say so: a dot and a word.
   if (task.priority !== 'medium')
     meta.push(

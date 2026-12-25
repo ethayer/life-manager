@@ -144,7 +144,7 @@ export const NEW_TASK = 'new';
 
 /**
  * The task open in the detail panel lives in the address, as ?task=id, or
- * ?task=new (with &in=category and &someday) for a new one.
+ * ?task=new (with &in=category, &goal and &someday) for a new one.
  */
 export function useOpenTask() {
   const [params, setParams] = useSearchParams();
@@ -153,7 +153,7 @@ export function useOpenTask() {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        for (const k of ['task', 'in', 'someday']) next.delete(k);
+        for (const k of ['task', 'in', 'someday', 'goal']) next.delete(k);
         if (id) next.set('task', id);
         for (const [k, v] of Object.entries(extra)) next.set(k, v);
         return next;
@@ -164,6 +164,7 @@ export function useOpenTask() {
     openId,
     open,
     newIn: params.get('in'),
+    newGoal: params.get('goal'),
     newSomeday: params.has('someday'),
   };
 }

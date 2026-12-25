@@ -1,5 +1,7 @@
 import {
   dateInZone,
+  GoalStatus,
+  type GoalRow,
   holdUntil,
   holdUntilDate,
   type HoldChoice,
@@ -39,6 +41,7 @@ export function blankTask(): Omit<TaskRow, 'id' | 'createdAt' | 'updatedAt'> {
   return {
     ownerUserId: null,
     categoryId: '',
+    goalId: null,
     title: '',
     notes: null,
     priority: Priority.Medium,
@@ -58,10 +61,32 @@ export function blankTask(): Omit<TaskRow, 'id' | 'createdAt' | 'updatedAt'> {
   };
 }
 
+/** The fields a goal's form edits. */
+export interface GoalDraft {
+  title: string;
+  why: string | null;
+  categoryId: string;
+  notes: string | null;
+}
+
 export function taskActions(engine: SyncEngine, timeZone: string) {
   const patch = (id: string, data: TaskPatch) =>
     engine.write([{ entity: 'task', kind: 'patch', id, data }]);
   const today = () => dateInZone(timeZone);
+  /** When a hold ends: a fly-out choice, a picked date, or never (null). */
+  const holdEnd = (until: HoldChoice | IsoDate | null) =>
+    until === null
+      ? null
+      : (/^\d{4}-/.test(until)
+          ? holdUntilDate(until, timeZone)
+          : holdUntil(until as HoldChoice, timeZone)
+        ).toISOString();
+  const goalPatch = (id: string, data: Partial<GoalRow>) => ({
+    entity: 'goal' as const,
+    kind: 'patch' as const,
+    id,
+    data,
+  });
 
   const actions = {
     today,
@@ -239,16 +264,10 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
 
     /** Set aside until a time, or with no end date. The schedule stays. */
     hold(task: TaskRow, until: HoldChoice | IsoDate | null) {
-      const at =
-        until === null
-          ? null
-          : /^\d{4}-/.test(until)
-            ? holdUntilDate(until, timeZone)
-            : holdUntil(until as HoldChoice, timeZone);
       markMovedOn(today());
       return patch(task.id, {
         status: TaskStatus.OnHold,
-        holdUntil: at?.toISOString() ?? null,
+        holdUntil: holdEnd(until),
       });
     },
 
@@ -487,6 +506,97 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
       };
     },
 
+    async addGoal(v: GoalDraft, sortOrder: number) {
+      const id = uuid();
+      await engine.write([
+        {
+          entity: 'goal',
+          kind: 'put',
+          id,
+          data: {
+            ...v,
+            title: v.title.trim(),
+            why: v.why?.trim() || null,
+            status: GoalStatus.Active,
+            holdUntil: null,
+            sortOrder,
+          },
+        },
+      ]);
+      return id;
+    },
+
+    updateGoal(id: string, data: Partial<GoalDraft>) {
+      return engine.write([goalPatch(id, data)]);
+    },
+
+    /**
+     * Sets a goal aside. Its tasks are their own decision: only the ones
+     * passed in are held too, until the same time.
+     */
+    holdGoal(
+      goal: GoalRow,
+      until: HoldChoice | IsoDate | null,
+      alsoTasks: TaskRow[] = [],
+    ) {
+      const at = holdEnd(until);
+      if (alsoTasks.length) markMovedOn(today());
+      return engine.write([
+        goalPatch(goal.id, { status: GoalStatus.OnHold, holdUntil: at }),
+        ...alsoTasks.map((t) => ({
+          entity: 'task' as const,
+          kind: 'patch' as const,
+          id: t.id,
+          data: { status: TaskStatus.OnHold, holdUntil: at },
+        })),
+      ]);
+    },
+
+    /** Back from a hold, with whichever of its held tasks you choose. */
+    bringBackGoal(goal: GoalRow, alsoTasks: TaskRow[] = []) {
+      return engine.write([
+        goalPatch(goal.id, { status: GoalStatus.Active, holdUntil: null }),
+        ...alsoTasks.map((t) => ({
+          entity: 'task' as const,
+          kind: 'patch' as const,
+          id: t.id,
+          data: { status: TaskStatus.Open, holdUntil: null },
+        })),
+      ]);
+    },
+
+    /** Achieved, or (undone) back to working toward it. */
+    setAchieved(goal: GoalRow, achieved: boolean) {
+      return engine.write([
+        goalPatch(goal.id, {
+          status: achieved ? GoalStatus.Achieved : GoalStatus.Active,
+          holdUntil: null,
+        }),
+      ]);
+    },
+
+    /** Into the Archive. Its tasks stay where they are, linked, for a restore. */
+    removeGoal(id: string) {
+      return engine.write([{ entity: 'goal', kind: 'delete', id }]);
+    },
+
+    restoreGoal(id: string) {
+      return engine.write([goalPatch(id, { deletedAt: null })]);
+    },
+
+    /** Attach a task to a goal, or (null) take it off. */
+    setGoal(taskId: string, goalId: string | null) {
+      return patch(taskId, { goalId });
+    },
+
+    /** Saves a new order: each goal's place in the list. */
+    reorderGoals(ids: string[], current: Map<string, number>) {
+      const ops = ids.flatMap((id, i) =>
+        current.get(id) === i ? [] : [goalPatch(id, { sortOrder: i })],
+      );
+      return ops.length ? engine.write(ops) : Promise.resolve();
+    },
+
     restoreCategory(id: string) {
       return engine.write([
         { entity: 'category', kind: 'patch', id, data: { deletedAt: null } },
@@ -494,7 +604,7 @@ export function taskActions(engine: SyncEngine, timeZone: string) {
     },
 
     /** Delete now: out of the Archive for good (kept on the server only). */
-    deleteNow(entity: 'task' | 'category', id: string) {
+    deleteNow(entity: 'task' | 'category' | 'goal', id: string) {
       return engine.write([
         {
           entity,

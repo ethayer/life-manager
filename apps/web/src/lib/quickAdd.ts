@@ -2,6 +2,8 @@ import { createContext, useContext } from 'react';
 
 export interface QuickAddOptions {
   categoryId?: string;
+  /** Starts on this goal. */
+  goalId?: string;
   /** Today unless asked otherwise. */
   someday?: boolean;
 }

@@ -11,6 +11,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
   const start = (o: QuickAddOptions = {}) =>
     open(NEW_TASK, {
       ...(o.categoryId && { in: o.categoryId }),
+      ...(o.goalId && { goal: o.goalId }),
       ...(o.someday && { someday: '1' }),
     });
   return <QuickAddContext value={start}>{children}</QuickAddContext>;

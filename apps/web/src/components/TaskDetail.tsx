@@ -719,7 +719,12 @@ function Tags({
           />
           <ButtonBase
             onClick={() => setOpen(false)}
-            sx={{ ...linkSx, alignSelf: 'flex-start', py: 0.5, borderRadius: 1 }}
+            sx={{
+              ...linkSx,
+              alignSelf: 'flex-start',
+              py: 0.5,
+              borderRadius: 1,
+            }}
           >
             Done
           </ButtonBase>
@@ -1207,12 +1212,14 @@ function EditTask({
 function NewTask({
   layout,
   categoryId,
+  goalId,
   someday,
   onClose,
   onCreated,
 }: {
   layout: Layout;
   categoryId: string | null;
+  goalId: string | null;
   someday: boolean;
   onClose: () => void;
   onCreated: (task: TaskRow) => void;
@@ -1231,6 +1238,7 @@ function NewTask({
       ...blankTask(),
       id: crypto.randomUUID(),
       categoryId: categoryId ?? localStorage.getItem(LAST_CATEGORY) ?? '',
+      goalId,
       dueDate: someday ? null : actions.today(),
       createdAt: now,
       updatedAt: now,
@@ -1310,7 +1318,7 @@ const PANE_WIDTH_KEY = 'sage.taskPaneWidth';
 export function TaskDetailHost() {
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('md'));
-  const { openId, open, newIn, newSomeday } = useOpenTask();
+  const { openId, open, newIn, newGoal, newSomeday } = useOpenTask();
   const creating = openId === NEW_TASK;
   const task = useTask(creating ? null : openId);
   const toast = useToast();
@@ -1320,9 +1328,10 @@ export function TaskDetailHost() {
   const body = (layout: Layout) =>
     creating ? (
       <NewTask
-        key={`new-${newIn}`}
+        key={`new-${newIn}-${newGoal}`}
         layout={layout}
         categoryId={newIn}
+        goalId={newGoal}
         someday={newSomeday}
         onClose={close}
         onCreated={(t) => {
